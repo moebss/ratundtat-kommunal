@@ -1,0 +1,1 @@
+"""Kommunal-Fraktions-Agent package."""
