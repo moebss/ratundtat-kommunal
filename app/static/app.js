@@ -2850,7 +2850,7 @@ async function init() {
         ...daySessions.map((s) => {
           const cnt = (s.attached_motions || []).length;
           const cntTxt = cnt ? ` (${cnt})` : "";
-          return `<button type="button" class="cal-pill cal-pill-session" data-cal-jump="${s.id}" data-drop-session-pill="${s.id}" title="${escapeHtml(s.title)} · ${escapeHtml(s.start_time || "18:00")} Uhr">${escapeHtml(s.start_time || "")} ${escapeHtml(s.title)}${cntTxt}</button>`;
+          return `<span role="button" tabindex="0" class="cal-pill cal-pill-session" data-cal-jump="${s.id}" data-drop-session-pill="${s.id}" title="${escapeHtml(s.title)} · ${escapeHtml(s.start_time || "18:00")} Uhr">${escapeHtml(s.start_time || "")} ${escapeHtml(s.title)}${cntTxt}</span>`;
         }),
         ...dayDeadlines.map(
           (s) => `<span class="cal-pill cal-pill-deadline" title="Antragsfrist für ${escapeHtml(s.title)} (${escapeHtml(s.session_date)})">Frist: ${escapeHtml(s.title)}</span>`
