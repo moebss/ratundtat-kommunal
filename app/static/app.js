@@ -109,8 +109,8 @@ function fillExtendedForm(ext) {
   const opHint = document.getElementById("profOparlHint");
   if (opHint) {
     opHint.textContent = ext.oparl_url
-      ? "OParl-Ratsinformationssystem verknüpft — Drucksachen, Sitzungen und TOPs lassen sich direkt abrufen."
-      : "Wird beim Einrichten automatisch gesucht (falls eure Kommune eine öffentliche OParl-Schnittstelle anbietet).";
+      ? "Ratsportal verbunden ✓ — Vorlagen, Sitzungen und Tagesordnungen lassen sich direkt laden."
+      : "Wird beim Einrichten automatisch gesucht (falls eure Stadt ein offenes Ratsportal anbietet).";
   }
   set("profLeitbild", ext.leitbild);
   set("profProgramm", ext.programm_kernforderungen);
@@ -526,13 +526,13 @@ function renderResult(result) {
   // Full Sources Audit List
   const typeBadge = {
     pdf: "PDF-Vorlage",
-    archive_pdf: "Archiv-PDF (FTS5)",
-    oparl_archive: "OParl-Archiv (FTS5)",
-    ris_html: "RIS-Archiv (FTS5)",
-    demo_archive: "Beispiel-Ratsarchiv (FTS5)",
-    url: "Web-Quelle",
-    oparl: "OParl-RIS",
-    manual: "Lokale Unterlage",
+    archive_pdf: "Eigene Unterlage (PDF)",
+    oparl_archive: "Ratsportal",
+    ris_html: "Ratsportal / Webseite",
+    demo_archive: "Beispiel-Unterlage",
+    url: "Webseite",
+    oparl: "Ratsportal",
+    manual: "Eigene Notiz",
     law: "Gemeinde-/Kreisordnung",
     profile: "Fraktionsprofil (Eigenangabe)",
     funding_law: "Fachgesetz / Förderprogramm",
@@ -825,14 +825,14 @@ async function init() {
   el("btnSyncOparlArchive").addEventListener("click", async () => {
     const city = el("cityInput").value.trim();
     const customUrl = el("oparlCustomUrl").value.trim();
-    showSourceStatus(`Synchronisiere OParl-Archiv für ${city} (bis zu 5 Seiten) …`);
+    showSourceStatus(`Lade aktuelle Vorlagen aus dem Ratsportal für ${city} …`);
     const r = await fetch("/api/archive/sync-oparl", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ city, custom_oparl_url: customUrl, max_pages: 5 }),
     });
     const d = await r.json();
-    showSourceStatus(d.message || "OParl-Sync abgeschlossen.", !d.connected);
+    showSourceStatus(d.message || "Vorlagen aus dem Ratsportal übernommen.", !d.connected);
     await refreshArchiveStats();
   });
 
@@ -3042,30 +3042,29 @@ async function init() {
 
       const buildAgendaRowHtml = (ag = {}) => {
         const positions = ["Offen", "Zustimmung", "Änderungsantrag", "Ablehnung", "Enthaltung"];
-        const results = ["", "Beschlossen", "Vertagt", "Abgelehnt", "Zur Kenntnis"];
         const curPos = positions.includes(ag.position) ? ag.position : "Offen";
-        const curRes = results.includes(ag.result || "") ? (ag.result || "") : "";
-        return `<div class="cal-agenda-row" style="border:1px solid var(--border);border-radius:6px;padding:7px 8px;margin-bottom:8px;background:var(--surface);">
-          <div class="cal-agenda-grid-main" style="display:grid;grid-template-columns:76px 1fr 110px 140px 120px auto 26px;gap:6px;align-items:center;">
-            <input type="text" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="padding:5px 7px;font-size:12.5px;" aria-label="TOP-Nummer" />
-            <input type="text" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" style="padding:5px 7px;font-size:12.5px;" aria-label="Tagesordnungspunkt" />
-            <input type="text" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="DS-Nr." style="padding:5px 7px;font-size:12px;" aria-label="Drucksachen-Nummer" />
-            <select data-ag-field="position" class="select-compact" style="padding:5px 6px;font-size:12.5px;" aria-label="Fraktionshaltung">
+        const resBadge = ag.result
+          ? `<span class="badge-subtle" style="font-size:11px;">Ergebnis: ${escapeHtml(ag.result)}</span>`
+          : "";
+        return `<div class="cal-agenda-row" data-ag-result="${escapeHtml(ag.result || "")}" style="border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:var(--surface);">
+          <div class="cal-agenda-grid-main" style="display:grid;grid-template-columns:76px 1fr 145px 26px;gap:6px;align-items:center;">
+            <input type="text" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="padding:5px 7px;font-size:12.5px;font-weight:600;" aria-label="TOP-Nummer" />
+            <input type="text" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" style="padding:5px 7px;font-size:13px;" aria-label="Tagesordnungspunkt" />
+            <select data-ag-field="position" class="select-compact" style="padding:5px 6px;font-size:12.5px;" aria-label="Haltung der Fraktion">
               ${positions.map((p) => `<option value="${p}" ${p === curPos ? "selected" : ""}>${p}</option>`).join("")}
             </select>
-            <input type="text" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" style="padding:5px 7px;font-size:12.5px;" aria-label="Redner oder Rednerin" />
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#991b1b;white-space:nowrap;cursor:pointer;" title="Nichtöffentlicher Teil (NÖ)">
-              <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
-            </label>
             <button type="button" class="btn-remove" data-ag-remove title="TOP entfernen" aria-label="TOP entfernen">&times;</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 135px auto;gap:6px;align-items:center;margin-top:5px;">
-            <input type="text" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte / Argumente für den Ratssaal (optional) …" style="padding:4px 7px;font-size:12px;" aria-label="Kernpunkte" />
-            <select data-ag-field="result" class="select-compact" style="padding:4px 6px;font-size:12px;" aria-label="Abstimmungsergebnis">
-              ${results.map((rv) => `<option value="${rv}" ${rv === curRes ? "selected" : ""}>${rv || "Ergebnis (offen)"}</option>`).join("")}
-            </select>
+          <div style="display:grid;grid-template-columns:135px 105px 1fr auto auto;gap:6px;align-items:center;margin-top:6px;">
+            <input type="text" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" style="padding:4px 7px;font-size:12px;" aria-label="Redner oder Rednerin" />
+            <input type="text" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" style="padding:4px 7px;font-size:12px;" aria-label="Drucksachen-Nummer" />
+            <input type="text" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" style="padding:4px 7px;font-size:12px;" aria-label="Kernpunkte" />
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#991b1b;white-space:nowrap;cursor:pointer;" title="Nichtöffentlicher Teil">
+              <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
+            </label>
             <button type="button" class="btn-link" data-ag-check-vorlage style="font-size:12px;white-space:nowrap;">Vorlage prüfen →</button>
           </div>
+          ${resBadge ? `<div style="margin-top:4px;">${resBadge}</div>` : ""}
         </div>`;
       };
 
@@ -3319,7 +3318,7 @@ async function init() {
               const speaker = (row.querySelector('[data-ag-field="speaker"]')?.value || "").trim();
               const is_non_public = !!row.querySelector('[data-ag-field="is_non_public"]')?.checked;
               const notes = (row.querySelector('[data-ag-field="notes"]')?.value || "").trim();
-              const result = row.querySelector('[data-ag-field="result"]')?.value || "";
+              const result = row.getAttribute("data-ag-result") || "";
               if (title) agendaItems.push({ top: top || "TOP", title, ref, position, speaker, is_non_public, notes, result });
             });
           }

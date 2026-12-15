@@ -177,16 +177,12 @@
         </button>
       </div>
 
-      <div id="homeMemoryBox" class="jurisdiction-card" style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <h3 style="margin:0;font-size:14.5px;">Fraktions-Gedächtnis fragen</h3>
-          <span class="helper-text" style="margin:0;">Durchsucht Haushalt, Unterlagen, eigene Anträge, Sitzungen &amp; Kontakte</span>
-        </div>
+      <div id="homeMemoryBox" style="margin-bottom:14px;">
         <div class="inline-form">
-          <input id="memoryQueryInput" type="search" aria-label="Frage an das Fraktions-Gedächtnis" placeholder="z. B. Was haben wir zu Radwegen im Haushalt oder in eigenen Anträgen?" />
-          <button type="button" id="btnAskMemory" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;white-space:nowrap;">Fragen</button>
+          <input id="memoryQueryInput" type="search" aria-label="In Unterlagen, Haushalt, Anträgen und Sitzungen suchen oder fragen" placeholder="Fraktions-Gedächtnis: z. B. Was haben wir zu Radwegen im Haushalt oder in Anträgen?" />
+          <button type="button" id="btnAskMemory" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;white-space:nowrap;">Nachschlagen</button>
         </div>
-        <div id="memoryResultBox" class="hidden" style="margin-top:10px;"></div>
+        <div id="memoryResultBox" class="hidden" style="margin-top:10px;padding:12px 14px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:var(--radius-md);"></div>
       </div>
 
       <div id="homeHintsSection" class="section-block" style="margin-bottom:14px;">
@@ -203,20 +199,6 @@
           </div>
         </div>
         <div id="weeklyOverviewBody" class="helper-text" style="margin:0;">Lade Übersicht …</div>
-      </div>
-
-      <div id="homeTasksCard" class="jurisdiction-card" style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <h3 style="margin:0;font-size:14.5px;">Fraktions-Aufgaben (To-Dos)</h3>
-          <span id="homeTasksBadge" class="count-pill">0 offen</span>
-        </div>
-        <div class="task-quick-add" style="display:grid;grid-template-columns:1fr 135px 128px auto;gap:6px;margin-bottom:10px;">
-          <input id="homeTaskTitle" type="text" placeholder="z. B. Vertretung beim Ratsbüro melden, Elternbeirat anrufen …" aria-label="Neue Aufgabe" style="padding:7px 9px;font-size:13px;" />
-          <input id="homeTaskAssignee" type="text" list="factionPeopleSuggestions" placeholder="Wer? (optional)" aria-label="Zuständige Person" style="padding:7px 9px;font-size:13px;" />
-          <input id="homeTaskDue" type="date" aria-label="Fällig bis" style="padding:6px 8px;font-size:12.5px;" />
-          <button type="button" id="btnAddHomeTask" class="btn-secondary btn-small" style="white-space:nowrap;">+ Aufgabe</button>
-        </div>
-        <div id="homeTasksList" class="sources-audit-list"></div>
       </div>
 
       <details id="quickSetupDetails" class="prof-group" open style="margin-bottom:0;">
@@ -287,6 +269,20 @@
     </section>
 
     <section class="panel panel-output">
+      <div id="homeTasksCard" class="jurisdiction-card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h2 style="margin:0;font-size:15.5px;">Offene Aufgaben der Fraktion</h2>
+          <span id="homeTasksBadge" class="count-pill">0 offen</span>
+        </div>
+        <div class="task-quick-add" style="display:grid;grid-template-columns:1fr 130px 125px auto;gap:6px;margin-bottom:10px;">
+          <input id="homeTaskTitle" type="text" placeholder="z. B. Vertretung beim Ratsbüro melden, Elternbeirat anrufen …" aria-label="Neue Aufgabe" style="padding:7px 9px;font-size:13px;" />
+          <input id="homeTaskAssignee" type="text" list="factionPeopleSuggestions" placeholder="Wer? (optional)" aria-label="Zuständige Person" style="padding:7px 9px;font-size:13px;" />
+          <input id="homeTaskDue" type="date" aria-label="Fällig bis" style="padding:6px 8px;font-size:12.5px;" />
+          <button type="button" id="btnAddHomeTask" class="btn-secondary btn-small" style="white-space:nowrap;">+ Eintragen</button>
+        </div>
+        <div id="homeTasksList" class="sources-audit-list"></div>
+      </div>
+
       <div class="section-title-row" style="margin-bottom:10px;">
         <div>
           <h2 style="margin:0;">Aktuelles aus der Region &amp; Themen-Impulse</h2>
@@ -791,13 +787,13 @@
       <div id="calMotionPool" class="sources-audit-list"></div>
 
       <details class="prof-group" style="margin-top:14px;">
-        <summary>Sitzungen automatisch laden (Ratsinfo / OParl &amp; .ics)</summary>
+        <summary>Termine aus Ratsportal oder Kalender übernehmen</summary>
         <p class="helper-text" style="margin:8px 0;">
-          Übernimmt anstehende Sitzungen inkl. Tagesordnung direkt aus eurem Ratsinformationssystem (OParl) oder aus Google Kalender / Outlook (.ics).
+          Übernimmt anstehende Sitzungen samt Tagesordnung direkt aus dem Ratsportal eurer Stadt oder aus Google Kalender / Outlook.
         </p>
         <div style="margin-bottom:10px;">
           <button type="button" id="btnImportOparlSessions" class="btn-secondary btn-small">
-            Sitzungen &amp; TOPs aus Ratsinfo (OParl) abrufen
+            Sitzungen direkt aus dem Ratsportal laden
           </button>
         </div>
         <label class="dropzone dropzone-compact" for="calIcsFile" style="margin-bottom:8px;">
@@ -997,14 +993,17 @@
         <label for="profPartei">Partei / Wählergemeinschaft (optional)</label>
         <select id="profPartei"></select>
       </div>
-      <div class="field">
-        <div class="label-row">
-          <label for="profOparlUrl">Ratsinformationssystem (OParl-Adresse, wird automatisch erkannt)</label>
-          <button type="button" id="btnAutoDetectOparl" class="btn-link">Für Kommune suchen</button>
+      <details class="prof-group" style="margin-bottom:12px;">
+        <summary>Ratsportal eurer Stadt verbinden <span class="helper-text">(wird automatisch erkannt)</span></summary>
+        <div class="field" style="margin-top:8px;margin-bottom:0;">
+          <div class="label-row">
+            <label for="profOparlUrl">Schnittstellen-Adresse des Ratsportals (optional)</label>
+            <button type="button" id="btnAutoDetectOparl" class="btn-link">Automatisch suchen</button>
+          </div>
+          <input id="profOparlUrl" type="url" placeholder="Wird beim Einrichten automatisch eingetragen (falls verfügbar)" />
+          <div id="profOparlHint" class="helper-text" style="margin:4px 0 0;">Damit kann RatUndTat Sitzungen, Tagesordnungen und Vorlagen direkt aus dem Ratsportal eurer Stadt laden.</div>
         </div>
-        <input id="profOparlUrl" type="url" placeholder="Wird beim Einrichten automatisch eingetragen (falls öffentlich verfügbar)" />
-        <div id="profOparlHint" class="helper-text" style="margin:4px 0 0;">Ermöglicht den direkten Abruf von Drucksachen, Sitzungen und Tagesordnungen aus eurem Ratsportal.</div>
-      </div>
+      </details>
       <label class="dropzone dropzone-compact" for="manifestoPdfInput" style="margin-bottom:12px;">
         <input id="manifestoPdfInput" type="file" accept="application/pdf,.pdf" hidden />
         <strong id="manifestoPdfLabel">Eigenes Wahlprogramm / Koalitionsvertrag als PDF hochladen</strong>

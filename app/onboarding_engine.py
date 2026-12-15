@@ -262,18 +262,18 @@ def run_auto_onboarding(
             if discovered_portal_url:
                 cur_ext["ris_portal_url"] = discovered_portal_url
             save_profile({**cur_prof, "city": c, "state_code": st, "extended": cur_ext})
-            steps_log.append(f"Ratsinformationssystem (OParl) automatisch verknüpft: {discovered_oparl_url}")
+            steps_log.append(f"Ratsportal eurer Stadt automatisch verbunden ({c})")
         except Exception:
             pass
     else:
         steps_log.append(
-            f"Für {c} ist noch kein öffentlicher OParl-Endpunkt im Verzeichnis hinterlegt (PDF-/Link-Import & eigene OParl-Adresse jederzeit nutzbar)."
+            f"Für {c} ist kein offenes Ratsportal hinterlegt — Vorlagen und Tagesordnungen lassen sich jederzeit als PDF oder Text einlesen."
         )
 
     if try_oparl_sync and discovered_oparl_url:
         op = sync_oparl_to_archive(city=c, custom_oparl_url=discovered_oparl_url, max_pages=2)
         total_added += op.get("indexed_count", 0)
-        steps_log.append(f"OParl Live-Sync: {op.get('message')}")
+        steps_log.append(f"Ratsportal-Abruf: {op.get('message')}")
 
     return {
         "city": c,
@@ -285,7 +285,7 @@ def run_auto_onboarding(
         "oparl_found": bool(discovered_oparl_url),
         "steps": steps_log,
         "message": (
-            f"Schnell-Einrichtung für {c} abgeschlossen ({total_added} Einträge bereitgestellt"
-            + ("; OParl-Ratsinfo automatisch verknüpft)." if discovered_oparl_url else ").")
+            f"Einrichtung für {c} abgeschlossen ({total_added} Einträge bereitgestellt"
+            + ("; Ratsportal automatisch verbunden)." if discovered_oparl_url else ").")
         ),
     }

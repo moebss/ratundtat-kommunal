@@ -188,13 +188,13 @@ def ask_faction_memory(
 
     # Optional EU-LLM synthesis (HARD BLOCKED whenever any NÖ document/TOP is in the hit set!)
     ai_answer = ""
-    engine_used = "Lokal (Quellenabgleich)"
+    engine_used = "Aus euren Unterlagen"
     effective_cfg = resolve_llm_config(llm_config)
     provider = str(effective_cfg.get("provider") or "local").lower()
 
     if total_hits > 0 and provider not in ("local", ""):
         if has_non_public and provider != "ollama":
-            engine_used = "Lokal (NÖ-Schutz aktiv – keine Cloud-KI)"
+            engine_used = "Nur lokal (NÖ-Schutz aktiv – keine Cloud-KI)"
         else:
             evidence_lines: List[str] = []
             for m in motion_hits[:4]:
@@ -216,7 +216,7 @@ def ask_faction_memory(
             llm_res = call_llm_json(effective_cfg, sys_prompt, user_prompt, timeout=30)
             if isinstance(llm_res, dict) and isinstance(llm_res.get("answer"), str) and llm_res["answer"].strip():
                 ai_answer = llm_res["answer"].strip()[:1400]
-                engine_used = f"KI-Synthese ({provider.upper()}, quellengebunden)"
+                engine_used = "Zusammenfassung mit Quellenbeleg"
                 try:
                     check_and_log_ai_usage(get_current_faction_id(), provider=provider, action="memory_ask")
                 except Exception:
