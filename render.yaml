@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: ratundtat-kommunal
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: ratundtat-data
+      mountPath: /app/data
+      sizeGB: 5
+    envVars:
+      - key: REQUIRE_AUTH
+        value: "false"
+      - key: CENTRAL_LLM_PROVIDER
+        value: "mistral"
+      - key: CENTRAL_LLM_MODEL
+        value: "mistral-small-latest"
+      - key: CENTRAL_LLM_API_KEY
+        sync: false

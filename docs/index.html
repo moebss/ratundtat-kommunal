@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./static/styles.css" />
 </head>
 <body>
+  <div style="background:#1b3b5f;color:#ffffff;font-size:12.5px;padding:7px 16px;text-align:center;line-height:1.4;"><strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in deinem Browser. Für echte PDF-Haushaltspläne, Team-Sync &amp; EU-KI läuft RatUndTat auf einem deutschen Server. <a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#dbeafe;text-decoration:underline;margin-left:6px;">GitHub &amp; Hosting-Infos →</a></div>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
   <div id="landingGate" class="landing-gate">
     <div class="landing-inner">
@@ -40,9 +41,20 @@
       </div>
 
       <div class="landing-card panel">
-        <div class="source-tabs" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
+        <div style="margin-bottom:16px;">
+          <button type="button" id="btnEnterGuestDemo" class="btn-primary" style="width:100%;margin:0;">
+            Interaktive Demo sofort starten (ohne Konto)
+          </button>
+          <p class="helper-text" style="margin:7px 0 0;text-align:center;">
+            Direkt testen mit Muster-Fraktion, Ratssaal-Spickzettel &amp; Vorlagenprüfung.
+          </p>
+        </div>
+
+        <hr class="divider" style="margin:16px 0;" />
+
+        <div class="source-tabs" style="grid-template-columns:1fr 1fr;margin-bottom:14px;">
           <button type="button" class="stab active" id="tabGateLogin">Anmelden</button>
-          <button type="button" class="stab" id="tabGateRegister">Neue Fraktion / Registrieren</button>
+          <button type="button" class="stab" id="tabGateRegister">Neue Fraktion</button>
         </div>
 
         <div id="paneGateLogin">
@@ -54,7 +66,7 @@
             <label for="gateLoginPassword">Passwort</label>
             <input id="gateLoginPassword" type="password" placeholder="••••••" autocomplete="current-password" />
           </div>
-          <button type="button" id="btnGateLogin" class="btn-primary">Anmelden &amp; öffnen</button>
+          <button type="button" id="btnGateLogin" class="btn-secondary" style="width:100%;">Mit Fraktionskonto anmelden</button>
         </div>
 
         <div id="paneGateRegister" class="hidden">
@@ -82,19 +94,10 @@
             <label for="gateRegInvite">Einladungscode (falls du einer bestehenden Fraktion beitrittst)</label>
             <input id="gateRegInvite" type="text" placeholder="Optional, z. B. FRK-A1B2C3" />
           </div>
-          <button type="button" id="btnGateRegister" class="btn-primary">Fraktions-Umgebung anlegen</button>
+          <button type="button" id="btnGateRegister" class="btn-secondary" style="width:100%;">Fraktions-Umgebung anlegen</button>
         </div>
 
         <div id="gateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-
-        <hr class="divider" />
-
-        <div style="text-align:center;">
-          <p class="helper-text" style="margin-bottom:8px;">Erst einmal unverbindlich reinschauen?</p>
-          <button type="button" id="btnEnterGuestDemo" class="btn-secondary" style="width:100%;">
-            Unverbindlich testen (ohne Konto)
-          </button>
-        </div>
       </div>
     </div>
   </div>

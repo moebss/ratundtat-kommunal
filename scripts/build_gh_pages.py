@@ -16,6 +16,15 @@ def main() -> None:
 
     html = (SRC / "index.html").read_text(encoding="utf-8")
     html = html.replace('"/static/', '"./static/')
+    demo_banner = (
+        '<body>\n'
+        '  <div style="background:#1b3b5f;color:#ffffff;font-size:12.5px;padding:7px 16px;text-align:center;line-height:1.4;">'
+        '<strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in deinem Browser. '
+        'Für echte PDF-Haushaltspläne, Team-Sync &amp; EU-KI läuft RatUndTat auf einem deutschen Server. '
+        '<a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#dbeafe;text-decoration:underline;margin-left:6px;">GitHub &amp; Hosting-Infos →</a>'
+        '</div>'
+    )
+    html = html.replace("<body>", demo_banner, 1)
     html = html.replace(
         '<script src="./static/app.js"></script>',
         '<script src="./static/demo-mock.js"></script>\n  <script src="./static/app.js"></script>',

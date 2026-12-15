@@ -3208,6 +3208,7 @@ async function init() {
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
               <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
               <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
+              <button type="button" class="btn-secondary btn-small btn-docx" data-cal-protokoll="${s.id}">Fraktionsprotokoll (.docx)</button>
               <a href="${escapeHtml(s.google_calendar_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-small" style="text-decoration:none;">
                 In Google Kalender ↗
               </a>
@@ -3350,6 +3351,59 @@ async function init() {
           const s = sessions.find((x) => Number(x.id) === sid);
           if (!s) return;
           openRatssaalModal(s);
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-cal-protokoll]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = Number(btn.getAttribute("data-cal-protokoll"));
+          const s = sessions.find((x) => Number(x.id) === sid);
+          if (!s) return;
+          withBusyButton(btn, "Erstelle Protokoll …", async () => {
+            let openTasks = [];
+            try {
+              const tr = await fetch("/api/tasks?include_done=false");
+              if (tr.ok) openTasks = (await tr.json()).items || [];
+            } catch (_) {}
+            const agLines = (s.agenda_items || []).length
+              ? s.agenda_items.map(
+                  (ag) =>
+                    `- **${ag.top || "TOP"}${ag.is_non_public ? " [NÖ]" : ""}: ${ag.title}**${ag.ref ? ` (${ag.ref})` : ""} — Beschlossene Fraktionslinie: **${ag.position}**${
+                      ag.speaker ? ` · Redner/in: ${ag.speaker}` : ""
+                    }${ag.result ? ` · Ergebnis: ${ag.result}` : ""}${ag.notes ? `\n  - Kernpunkte: ${ag.notes}` : ""}`
+                )
+              : ["- Keine Tagesordnungspunkte protokolliert."];
+            const motLines = (s.attached_motions || []).length
+              ? s.attached_motions.map((m) => `- **[${m.motion_type}] ${m.title}** (Status: ${m.status})`)
+              : ["- Keine eigenen Anträge für diese Sitzung zugeordnet."];
+            const taskLines = openTasks.length
+              ? openTasks.map((t) => `- **${t.title}**${t.assignee ? ` (Zuständig: ${t.assignee})` : ""}${t.due_date ? ` – bis ${t.due_date}` : ""}`)
+              : ["- Keine offenen Fraktions-Aufgaben eingetragen."];
+            const md = [
+              `# Ergebnisprotokoll der Fraktionssitzung zur Vorbereitung: ${s.title}`,
+              `**Sitzungstermin Gremium:** ${s.session_date} um ${s.start_time || "18:00"} Uhr · **Ort:** ${s.location || "Rathaus"}  `,
+              `**Teilnahme & Vertretungsregelung:** ${s.attendance_notes || "Reguläre Besetzung"}`,
+              "",
+              "## 1. Beschlossene Fraktionslinie je Tagesordnungspunkt",
+              ...agLines,
+              "",
+              "## 2. Eigene Anträge & Anfragen",
+              ...motLines,
+              "",
+              "## 3. Offene Aufgaben & Zuständigkeiten aus der Fraktion",
+              ...taskLines,
+            ].join("\n");
+            await triggerDocxDownload(
+              md,
+              {
+                city: s.city || el("cityInput").value.trim() || "Kommune",
+                council_type: el("councilSelect").value.trim() || "Rat der Stadt",
+                faction_name: el("factionInput").value.trim() || "Ratsfraktion",
+                topic: `Fraktionsprotokoll ${s.title} (${s.session_date})`,
+              },
+              "fraktionsprotokoll"
+            );
+          });
         });
       });
 
@@ -3798,6 +3852,7 @@ async function init() {
 
     el("trackerList").querySelectorAll("[data-tr-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
+        if (!confirm("Diesen Vorgang wirklich aus den laufenden Anträgen löschen?")) return;
         const id = btn.getAttribute("data-tr-del");
         await fetch(`/api/tracker/${id}`, { method: "DELETE" });
         refreshTrackerList();
@@ -4252,7 +4307,7 @@ async function init() {
           `<div style="margin-bottom:8px;"><strong style="font-size:13px;">Nächste Sitzungen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.upcoming_sessions
             .map((s) => {
               const att = s.attendance_notes ? ` · <em>${escapeHtml(s.attendance_notes)}</em>` : "";
-              return `<li><strong>${escapeHtml(s.session_date)} (${escapeHtml(s.start_time || "18:00")} Uhr):</strong> ${escapeHtml(s.title)} (${(s.attached_motions || []).length} Anträge)${att}</li>`;
+              return `<li style="margin-bottom:4px;"><strong>${escapeHtml(s.session_date)} (${escapeHtml(s.start_time || "18:00")} Uhr):</strong> ${escapeHtml(s.title)} (${(s.attached_motions || []).length} Anträge)${att} <button type="button" class="btn-link" data-week-ratssaal="${s.id}" style="font-size:12px;margin-left:6px;">Im Ratssaal →</button></li>`;
             })
             .join("")}</ul></div>`
         );
@@ -4276,6 +4331,13 @@ async function init() {
         );
       }
       body.innerHTML = parts.join("");
+      body.querySelectorAll("[data-week-ratssaal]").forEach((rsBtn) => {
+        rsBtn.addEventListener("click", () => {
+          const sid = Number(rsBtn.getAttribute("data-week-ratssaal"));
+          const sess = (d.upcoming_sessions || []).find((x) => Number(x.id) === sid);
+          if (sess && typeof openRatssaalModal === "function") openRatssaalModal(sess);
+        });
+      });
       card.classList.remove("hidden");
     } catch (_) {
       // ignore transient error
