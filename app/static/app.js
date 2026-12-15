@@ -1830,6 +1830,7 @@ async function init() {
     el("btnEnterGuestDemo").addEventListener("click", async () => {
       sessionStorage.setItem("ratspilot_guest", "1");
       showAppShell(false);
+      switchMode("uebersicht");
       try {
         const r = await fetch("/api/demo/seed-showcase", {
           method: "POST",
@@ -3619,7 +3620,7 @@ async function init() {
       offen: { text: "Offen", cls: "badge-subtle" },
     };
     if (!items.length) {
-      el("trackerList").innerHTML = `<div class="helper-text">Noch keine laufenden Anträge gespeichert. Lege links einen an oder klicke bei einem Entwurf auf „Unter Laufende Anträge merken“.</div>`;
+      el("trackerList").innerHTML = `<div class="helper-text">Noch keine laufenden Anträge gespeichert. Klicke oben auf „+ Antrag manuell nachtragen“ oder übernimm einen Entwurf direkt aus „Anträge & Vorlagen“.</div>`;
       return;
     }
     if (!filtered.length) {
