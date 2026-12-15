@@ -123,6 +123,7 @@ from .storage import (
     parse_agenda_text,
     save_dossier,
     save_profile,
+    seed_showcase_demo,
     update_calendar_session,
     update_contact,
     update_task,
@@ -1687,6 +1688,58 @@ def api_delete_task(task_id: int) -> Dict[str, Any]:
     if not delete_task(task_id):
         raise HTTPException(status_code=404, detail="Aufgabe nicht gefunden.")
     return {"deleted": True}
+
+
+class DemoShowcaseRequest(BaseModel):
+    force: bool = False
+
+
+@app.post("/api/demo/seed-showcase")
+def api_demo_seed_showcase(req: DemoShowcaseRequest) -> Dict[str, Any]:
+    return seed_showcase_demo(force=req.force)
+
+
+@app.get("/api/info/vorstand-infoblatt.docx")
+def api_vorstand_infoblatt_docx() -> Response:
+    """Generate a 1-page Word briefing for the faction board covering features, GDPR, and technical NÖ protection."""
+    import datetime as _dt
+    prof = get_profile()
+    city = prof.get("city") or "unserer Kommune"
+    faction = prof.get("faction_name") or "Ratsfraktion"
+    council = prof.get("council_type") or "Rat der Stadt"
+    today_de = _dt.date.today().strftime("%d.%m.%Y")
+    md = "\n".join([
+        f"# Informationsblatt für Fraktionsvorstand & Geschäftsführung",
+        f"**Thema:** Einsatz von *RatUndTat Kommunal* für die digitale Fraktionsarbeit ({faction}, {city})  ",
+        f"**Stand:** {today_de}",
+        "",
+        "## 1. Wofür nutzt die Fraktion RatUndTat?",
+        "- **Sitzungen & Ratssaal-Spickzettel:** Tagesordnungen (Text/PDF/Ratsportal) werden eingelesen, das Fraktionsvotum pro TOP sowie Redner/innen und Vertretungen festgehalten und als kompakter Spickzettel (Handy & Word) bereitgestellt.",
+        "- **Verwaltungsvorlagen gegenlesen:** Kosten, Fristen, Risiken, 5 Ausschussfragen und Änderungsanträge werden seitengenau geprüft und automatisch mit unserem Haushalt sowie früheren Anträgen abgeglichen.",
+        "- **Anträge, Anfragen & Beschluss-Controlling:** Förmliche Entwürfe passend zur Gemeindeordnung inkl. Briefkopf-Export (.docx), Wiedervorlage-Erinnerung, Sachstandsanfrage und Bürgerantworten.",
+        "- **Fraktions-Gedächtnis & Amtsübergabe:** Zentrale Suche über alle Unterlagen, Haushaltspläne, Anträge und Kontakte — inkl. 1-Klick-Übergabepaket (.zip) für Vertretung oder Wechsel.",
+        "",
+        "## 2. Datenschutz (DSGVO) & technischer Schutz nichtöffentlicher Unterlagen (§ 30 GO)",
+        "- **Strikte Mandantentrennung:** Jede Fraktion arbeitet in einer eigenen, getrennten Umgebung mit Rollenrechten (Fraktionsleitung / Mitglied / Sachkundige Bürger).",
+        "- **Technisch erzwungene NÖ-Sperre:** Erkennt das System nichtöffentliche oder vertrauliche Unterlagen (z. B. *nichtöffentlich*, *NÖ*, *§ 30 GO*), werden externe Cloud-KI-Aufrufe **technisch blockiert** — die Auswertung erfolgt ausschließlich lokal. Sachkundige Bürger sehen keine als NÖ gekennzeichneten Fraktionsunterlagen.",
+        "- **Automatische Schwärzung:** Personenbezogene Daten in Bürgeranfragen (Namen, Adressen, Telefonnummern, E-Mails, IBAN) werden vor der Weiterverarbeitung automatisch geschwärzt.",
+        "- **EU-Betrieb & Auftragsverarbeitung:** Konzipiert für den Betrieb auf Servern in Deutschland/EU (optional mit EU-Sprachmodell, z. B. Mistral Frankreich) auf Basis eines AV-Vertrags nach Art. 28 DSGVO.",
+        "",
+        "## 3. Hinweis zur Finanzierung & Prüfung vor Ort",
+        "- Digitale Arbeitsmittel für Geschäftsführung, Sitzungsvorbereitung und Antragsarbeit sind regelmäßig Sachaufwand der Fraktionsarbeit. Die konkrete Abrechnungsfähigkeit aus kommunalen Fraktionszuwendungen ist anhand der örtlichen Zuwendungsrichtlinien der Kommune zu prüfen.",
+    ])
+    docx_bytes = build_parliamentary_docx(
+        markdown_text=md,
+        meta={"city": city, "council_type": council, "faction_name": faction, "topic": "Vorstands-Infoblatt Datenschutz & Einsatz"},
+        doc_kind="infoblatt",
+        letterhead_address=prof.get("letterhead_address", ""),
+        signatory_name=prof.get("signatory_name", ""),
+    )
+    return Response(
+        content=docx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": 'attachment; filename="RatUndTat-Infoblatt-Fraktionsvorstand.docx"'},
+    )
 
 
 @app.get("/api/calendar/export.ics")

@@ -1390,6 +1390,239 @@ def delete_task(task_id: int) -> bool:
         return cur.rowcount > 0
 
 
+def seed_showcase_demo(force: bool = False) -> Dict[str, Any]:
+    """Populate a realistic, ready-to-click municipal faction showcase (sessions, TOPs, motions, tasks, contacts, budget)."""
+    existing_sessions = list_calendar_sessions()
+    existing_motions = list_tracked_motions()
+    if not force and (existing_sessions or existing_motions):
+        return {
+            "seeded": False,
+            "message": "Es sind bereits eigene Sitzungen oder Anträge vorhanden.",
+        }
+
+    prof = get_profile()
+    city = str(prof.get("city") or "Kerpen").strip()
+    state_code = str(prof.get("state_code") or "NW").strip().upper() or "NW"
+    today = dt.date.today()
+    s1_date = (today + dt.timedelta(days=9)).isoformat()
+    s2_date = (today + dt.timedelta(days=20)).isoformat()
+    overdue_date = (today - dt.timedelta(days=12)).isoformat()
+    due_soon_date = (today + dt.timedelta(days=4)).isoformat()
+
+    # 1. Realistic Contacts (Fraktion, Sachkundige, Ratsbüro, Kämmerei)
+    existing_names = {c.get("name", "").lower() for c in list_contacts()}
+    sample_contacts = [
+        {
+            "name": "Lisa Schneider",
+            "category": "fraktion",
+            "role_or_department": "Fraktionsvorsitzende",
+            "committee": "Haupt- und Finanzausschuss, Rat",
+            "email": "l.schneider@muster-fraktion.de",
+            "phone": "0171 4401201",
+            "notes": "Spricht zu Haushalt & Verkehr.",
+        },
+        {
+            "name": "Markus Weber",
+            "category": "fraktion",
+            "role_or_department": "Stellv. Fraktionsvorsitzender",
+            "committee": "Bau- und Verkehrsausschuss",
+            "email": "m.weber@muster-fraktion.de",
+            "phone": "0172 8832104",
+            "notes": "Vertritt Lisa Schneider im Hauptausschuss.",
+        },
+        {
+            "name": "Sabine Klein",
+            "category": "sachkundig",
+            "role_or_department": "Sachkundige Bürgerin",
+            "committee": "Schul- und Kitaausschuss",
+            "email": "s.klein@muster-fraktion.de",
+            "phone": "0176 5510922",
+            "notes": "Ansprechpartnerin für Elternbeiräte.",
+        },
+        {
+            "name": "Ratsbüro / Sitzungsdienst",
+            "category": "verwaltung",
+            "role_or_department": "Einreichung Anträge & Vertretungen",
+            "committee": "Rat & alle Fachausschüsse",
+            "email": "ratsbuero@muster-kommune.de",
+            "phone": "02237 58-100",
+            "notes": "Anträge fristgerecht per E-Mail als PDF/Word einreichen.",
+        },
+        {
+            "name": "Kämmerei / Haushaltsabteilung",
+            "category": "verwaltung",
+            "role_or_department": "Finanzen & Produktkonten",
+            "committee": "Haupt- und Finanzausschuss",
+            "email": "kaemmerei@muster-kommune.de",
+            "phone": "02237 58-210",
+            "notes": "Rückfragen zu Deckungsvorschlägen & Fördermitteln.",
+        },
+    ]
+    contacts_added = 0
+    for c in sample_contacts:
+        if c["name"].lower() not in existing_names:
+            create_contact(c)
+            contacts_added += 1
+
+    # 2. Two realistic upcoming sessions with rich TOPs, Ampel-Votum, Redner & NÖ
+    sess1 = create_calendar_session({
+        "city": city,
+        "title": "Bau- und Verkehrsausschuss",
+        "committee": "Bau- und Verkehrsausschuss",
+        "session_date": s1_date,
+        "start_time": "18:00",
+        "location": "Rathaus, Großer Sitzungssaal",
+        "attendance_notes": "Regulär: Markus Weber, Lisa Schneider (Vertretung bei Ausfall: Sabine Klein)",
+        "agenda_items": [
+            {
+                "top": "TOP 1",
+                "title": "Sanierung Schulweg & Radweg Nordstraße",
+                "ref": "DS 0214/2026",
+                "position": "Zustimmung",
+                "speaker": "Markus Weber",
+                "is_non_public": False,
+                "notes": "Wichtige Schulwegsicherheit; Förderquote 80 % aus Landesprogramm hervorheben.",
+                "result": "",
+            },
+            {
+                "top": "TOP 2",
+                "title": "Erhöhung der Parkgebühren im Ortskern",
+                "ref": "DS 0219/2026",
+                "position": "Änderungsantrag",
+                "speaker": "Lisa Schneider",
+                "is_non_public": False,
+                "notes": "Erste 30 Minuten Brötchentaste kostenfrei erhalten, damit Einzelhandel nicht leidet.",
+                "result": "",
+            },
+            {
+                "top": "TOP 3",
+                "title": "Neubau Kita Süd – Kostenfortschreibung (+420.000 EUR)",
+                "ref": "DS 0223/2026",
+                "position": "Offen",
+                "speaker": "Sabine Klein",
+                "is_non_public": False,
+                "notes": "Nachfragen zu Folgekosten, Zeitplan und Deckung im Produktkonto 0601.",
+                "result": "",
+            },
+            {
+                "top": "TOP 4",
+                "title": "Rückbau von 12 öffentlichen Sitzbänken am Marktplatz",
+                "ref": "DS 0225/2026",
+                "position": "Ablehnung",
+                "speaker": "Markus Weber",
+                "is_non_public": False,
+                "notes": "Seniorenbeirat wurde nicht beteiligt — Aufenthaltsqualität erhalten.",
+                "result": "",
+            },
+            {
+                "top": "TOP 5",
+                "title": "Grundstücksankauf Erweiterungsfläche Grundschule West",
+                "ref": "DS 0228/2026",
+                "position": "Zustimmung",
+                "speaker": "Lisa Schneider",
+                "is_non_public": True,
+                "notes": "Nichtöffentlich (§ 30 GO): Kaufpreis im Rahmen des Bodenrichtwerts.",
+                "result": "",
+            },
+        ],
+    })
+    create_calendar_session({
+        "city": city,
+        "title": "Rat der Stadt",
+        "committee": "Rat der Stadt",
+        "session_date": s2_date,
+        "start_time": "17:30",
+        "location": "Rathaus, Ratssaal",
+        "attendance_notes": "Vollständige Fraktion eingeplant",
+        "agenda_items": [
+            {
+                "top": "TOP 1",
+                "title": "Haushaltssatzung & Stellenplan 2026",
+                "ref": "DS 0200/2026",
+                "position": "Änderungsantrag",
+                "speaker": "Lisa Schneider",
+                "is_non_public": False,
+                "notes": "Eigene Schwerpunkte: Schultoiletten, Radwege, solide Finanzen.",
+                "result": "",
+            },
+            {
+                "top": "TOP 2",
+                "title": "Bericht der Verwaltung zum Stand der Schultoiletten-Sanierung",
+                "ref": "DS 0231/2026",
+                "position": "Offen",
+                "speaker": "Sabine Klein",
+                "is_non_public": False,
+                "notes": "Konkrete Fertigstellungstermine je Schule abfragen.",
+                "result": "",
+            },
+        ],
+    })
+
+    # 3. Three realistic tracked motions (1 in Abstimmung + comment, 1 Beschlossen + overdue, 1 Eingereicht + admin reply)
+    m1 = create_tracked_motion({
+        "city": city,
+        "title": "Sichere Querungshilfe & Tempo 30 vor der Grundschule West",
+        "motion_type": "Prüfantrag",
+        "status": "In Abstimmung",
+        "owner": "Markus Weber",
+        "committee": "Bau- und Verkehrsausschuss",
+        "reference": "Entwurf-01",
+        "session_date": s1_date,
+        "notes": "Verwaltung soll Querungshilfe und zeitlich begrenztes Tempo 30 prüfen inkl. Kostenschätzung.",
+        "draft_text": f"# Prüfantrag: Sichere Querungshilfe & Tempo 30 vor der Grundschule West\n\n**An den Bürgermeister / die Bürgermeisterin der Stadt {city}**\n\n## Beschlussvorschlag\nDie Verwaltung wird beauftragt, bis zur übernächsten Sitzung des Bau- und Verkehrsausschusses die Einrichtung einer Querungshilfe sowie von Tempo 30 vor der Grundschule West zu prüfen und die voraussichtlichen Kosten darzustellen.\n\n## Begründung\nElternbeirat und Anwohner melden regelmäßig gefährliche Überholmanöver zum Schulbeginn. Die Maßnahme stärkt die Schulwegsicherheit ohne großen baulichen Aufwand.",
+    })
+    if m1.get("id") and sess1.get("id"):
+        assign_motion_to_session(int(m1["id"]), int(sess1["id"]))
+        add_motion_comment(int(m1["id"]), "Lisa Schneider", "Sehr guter Entwurf — bitte noch kurz mit dem Elternbeirat abstimmen, dann geben wir ihn am Montag frei.")
+
+    create_tracked_motion({
+        "city": city,
+        "title": "Sanierungsplan für Schultoiletten an allen Grundschulen",
+        "motion_type": "Beschlussantrag",
+        "status": "Beschlossen",
+        "owner": "Sabine Klein",
+        "committee": "Schul- und Kitaausschuss",
+        "reference": "DS 0142/2025",
+        "followup_date": overdue_date,
+        "notes": "Einstimmig beschlossen — Verwaltung sollte nach 6 Monaten den Maßnahmenplan vorlegen.",
+        "draft_text": f"# Beschlussantrag: Sanierungsplan Schultoiletten\n\nDer Rat der Stadt {city} beschließt die Erstellung eines verbindlichen Prioritäten- und Zeitplans für die Sanierung der Schultoiletten an allen städtischen Grundschulen.",
+    })
+
+    m3 = create_tracked_motion({
+        "city": city,
+        "title": "Trinkwasserbrunnen am Bahnhof und im Stadtpark",
+        "motion_type": "Anfrage",
+        "status": "Eingereicht",
+        "owner": "Lisa Schneider",
+        "committee": "Umweltausschuss",
+        "reference": "DS 0198/2026",
+        "notes": "Anfrage zu Fördermöglichkeiten über Landesprogramm Klimaanpassung.",
+    })
+    if m3.get("id"):
+        update_tracked_motion(int(m3["id"]), {
+            "admin_reply": "Verwaltung teilt mit: Zwei Standorte (Bahnhofsvorplatz & Stadtpark) sind technisch geeignet; Förderantrag beim Land (80 % Quote) ist für Q2 in Vorbereitung.",
+        })
+
+    # 4. Three realistic operational faction tasks
+    create_task({"title": "Vertretung im Bauausschuss beim Ratsbüro melden", "assignee": "Lisa Schneider", "due_date": due_soon_date})
+    create_task({"title": "Elternbeirat Grundschule West wegen Tempo-30-Antrag anrufen", "assignee": "Sabine Klein", "due_date": due_soon_date})
+    create_task({"title": "Pressemitteilung zur Radweg-Sanierung vorbereiten", "assignee": "Markus Weber", "due_date": s1_date})
+
+    # 5. Seed sample budget & base sources so Fraktions-Gedächtnis works immediately
+    try:
+        from .federal_connectors import seed_four_level_sample_budgets
+        seed_four_level_sample_budgets(city=city, state_code=state_code)
+    except Exception:
+        pass
+
+    return {
+        "seeded": True,
+        "city": city,
+        "contacts_added": contacts_added,
+        "message": f"Muster-Fraktion für {city} geladen: 2 Sitzungen mit TOPs, 3 Anträge, 3 Aufgaben, Kontakte & Beispiel-Haushalt stehen bereit.",
+    }
+
+
 def get_weekly_overview() -> Dict[str, Any]:
     """Home overview ('Übersicht') for a Fraktionsgeschäftsführer:
     upcoming sessions, active & expired deadlines, open drafts, submitted motions, overdue followups,

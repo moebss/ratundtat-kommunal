@@ -239,10 +239,13 @@
             </div>
           </div>
           <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
-            <summary>Optional: Internetseite deiner Stadt einlesen</summary>
-            <div class="field" style="margin:8px 0 0;">
+            <summary>Optional: Internetseite deiner Stadt einlesen oder Muster-Fraktion laden</summary>
+            <div class="field" style="margin:8px 0 8px;">
               <input id="quickCityWebUrl" type="url" aria-label="Optionale Internetseite deiner Stadt" placeholder="z. B. https://www.stadt-kerpen.de" />
             </div>
+            <button type="button" id="btnLoadDemoShowcase" class="btn-secondary btn-small">
+              Muster-Fraktion (Beispieldaten für Demo) laden
+            </button>
           </details>
           <div id="quickSetupMsg" class="status-msg hidden" style="margin-top:8px;margin-bottom:0;"></div>
 
@@ -558,6 +561,7 @@
               <button type="button" id="btnToggleEdit" class="btn-secondary btn-small">Text bearbeiten</button>
               <button type="button" id="btnCopyDoc" class="btn-secondary btn-small">Kopieren</button>
               <button type="button" id="btnDownloadDocx" class="btn-secondary btn-small btn-docx">Als Word (.docx)</button>
+              <button type="button" id="btnEmailDraft" class="btn-secondary btn-small" title="Öffnet dein Mailprogramm mit der im Kontaktbuch gespeicherten Ratsbüro-Adresse">Per E-Mail</button>
               <button type="button" id="btnSaveDraftLibrary" class="btn-link" style="font-size:12.5px;">In Unterlagen ablegen</button>
               <button type="button" id="btnPrintDoc" class="btn-link" style="font-size:12.5px;">Drucken</button>
             </div>
@@ -945,6 +949,7 @@
           <div class="doc-actions">
             <button type="button" id="btnCopyFollowup" class="btn-secondary btn-small">Kopieren</button>
             <button type="button" id="btnDownloadFollowupDocx" class="btn-secondary btn-small btn-docx">Als Word (.docx)</button>
+            <button type="button" id="btnEmailFollowup" class="btn-secondary btn-small">Per E-Mail</button>
           </div>
         </div>
         <div id="followupViewer" class="doc-viewer"></div>
@@ -1128,6 +1133,19 @@
     </section>
 
     <section class="panel panel-output">
+      <div class="section-block">
+        <div class="section-title-row" style="margin-bottom:6px;">
+          <h2 style="margin:0;">Datenschutz, NÖ-Schutz &amp; Vorstands-Infoblatt</h2>
+          <span class="votum-pill votum-pill--zustimmung">NÖ-Schutz technisch aktiv</span>
+        </div>
+        <p class="helper-text">
+          Nichtöffentliche Unterlagen (§ 30 GO) werden technisch niemals an externe Cloud-KI gesendet. Lade hier das kompakte 1-Seiten-Infoblatt für eure nächste Fraktionssitzung herunter.
+        </p>
+        <a href="/api/info/vorstand-infoblatt.docx" class="btn-secondary btn-small btn-docx" style="display:inline-block;text-decoration:none;">
+          Infoblatt für Fraktionsvorstand (.docx) herunterladen
+        </a>
+      </div>
+
       <div class="section-block">
         <h2>Übergabe-Paket &amp; Datensicherung</h2>
         <p class="helper-text">Für Vertretung oder Amtsübergabe: ein sofort lesbares Paket mit Word-Übergabebericht, Excel-Listen (CSV) aller Anträge &amp; Sitzungen sowie der Kalenderdatei (.ics).</p>
@@ -1711,6 +1729,7 @@
       <div class="tutorial-modal-foot" style="margin-top:12px;">
         <button type="button" id="btnRatssaalSaveResults" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;">Abstimmungsergebnisse speichern</button>
         <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="btnEmailRatssaal" class="btn-secondary btn-small" title="Rundmail mit TOPs &amp; Fraktionsvotum an alle Fraktionsmitglieder im Kontaktbuch">An Fraktion mailen</button>
           <button type="button" id="btnPrintRatssaal" class="btn-secondary btn-small">Drucken</button>
           <button type="button" id="btnCloseRatssaalFoot" class="btn-secondary btn-small">Schließen</button>
         </div>

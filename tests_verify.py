@@ -1436,11 +1436,26 @@ def run_verification() -> None:
         assert r_tp65.status_code == 200 and r_tp65.json()["done"] is True
         assert http.delete(f"{base}/api/tasks/{tid65}", headers={"X-Session-Token": tok_a}).status_code == 200
 
+        # 66. Demo Showcase Seeding (idempotent per tenant)
+        r_sh66 = http.post(f"{base}/api/demo/seed-showcase", headers={"X-Session-Token": tok_b}, json={"force": False})
+        assert r_sh66.status_code == 200 and r_sh66.json()["seeded"] is True, r_sh66.text
+        r_sh66_again = http.post(f"{base}/api/demo/seed-showcase", headers={"X-Session-Token": tok_b}, json={"force": False})
+        assert r_sh66_again.status_code == 200 and r_sh66_again.json()["seeded"] is False, r_sh66_again.text
+        assert len(http.get(f"{base}/api/calendar/sessions", headers={"X-Session-Token": tok_b}).json()["items"]) >= 2
+        assert len(http.get(f"{base}/api/contacts", headers={"X-Session-Token": tok_b}).json()["items"]) >= 5
+        assert len(http.get(f"{base}/api/tasks", headers={"X-Session-Token": tok_b}).json()["items"]) >= 3
+
+        # 67. 1-Page Board Info Sheet (.docx) Download
+        r_info67 = http.get(f"{base}/api/info/vorstand-infoblatt.docx", headers={"X-Session-Token": tok_a})
+        assert r_info67.status_code == 200, r_info67.text
+        assert "wordprocessingml.document" in r_info67.headers.get("content-type", "")
+        assert r_info67.content[:2] == b"PK" and len(r_info67.content) > 5000
+
         # Restore original profile & clean test archive
         http.put(f"{base}/api/profile", json={**orig_profile, "seed_base_sources": False})
         http.delete(f"{base}/api/archive/{test_city}")
 
-        print("ALL 65 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
+        print("ALL 67 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
     finally:
         server.should_exit = True
         thread.join(timeout=3)

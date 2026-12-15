@@ -1827,9 +1827,26 @@ async function init() {
   }
 
   if (el("btnEnterGuestDemo")) {
-    el("btnEnterGuestDemo").addEventListener("click", () => {
+    el("btnEnterGuestDemo").addEventListener("click", async () => {
       sessionStorage.setItem("ratspilot_guest", "1");
       showAppShell(false);
+      try {
+        const r = await fetch("/api/demo/seed-showcase", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ force: false }),
+        });
+        if (r.ok) {
+          const d = await r.json().catch(() => ({}));
+          if (d.seeded) {
+            if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+            if (typeof refreshCalendarView === "function") refreshCalendarView();
+            if (typeof refreshTrackerList === "function") refreshTrackerList();
+            if (typeof refreshContacts === "function") refreshContacts();
+            if (typeof refreshHomeTasks === "function") refreshHomeTasks();
+          }
+        }
+      } catch (_) {}
       if (typeof openTutorialModal === "function") openTutorialModal(0);
     });
   }
@@ -5573,6 +5590,111 @@ async function init() {
   }
   bindEnter("homeTaskTitle", "btnAddHomeTask");
   refreshHomeTasks();
+
+  // --- 1-KLICK MUSTER-FRAKTION LADEN ---
+  if (el("btnLoadDemoShowcase")) {
+    el("btnLoadDemoShowcase").addEventListener("click", () => {
+      withBusyButton(el("btnLoadDemoShowcase"), "Lade Muster-Fraktion …", async () => {
+        const r = await fetch("/api/demo/seed-showcase", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ force: true }),
+        });
+        const d = await r.json().catch(() => ({}));
+        const msgEl = el("quickSetupMsg");
+        if (msgEl) {
+          msgEl.textContent = d.message || "Muster-Fraktion geladen ✓";
+          msgEl.classList.remove("hidden", "error");
+        }
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+        if (typeof refreshCalendarView === "function") refreshCalendarView();
+        if (typeof refreshTrackerList === "function") refreshTrackerList();
+        if (typeof refreshContacts === "function") refreshContacts();
+        if (typeof refreshHomeTasks === "function") refreshHomeTasks();
+      });
+    });
+  }
+
+  // --- 1-KLICK PER E-MAIL ÖFFNEN (VERKNÜPFT MIT KONTAKTBUCH: RATSBÜRO & FRAKTION) ---
+  function getRatsbueroEmail() {
+    const list = cachedContacts || [];
+    const exact = list.find(
+      (c) => c.email && c.category === "verwaltung" && /ratsb|sitzung|gremien/i.test(`${c.name} ${c.role_or_department}`)
+    );
+    if (exact) return exact.email;
+    const anyAdmin = list.find((c) => c.email && c.category === "verwaltung");
+    return anyAdmin ? anyAdmin.email : "";
+  }
+
+  function getFactionEmails() {
+    const list = cachedContacts || [];
+    return list
+      .filter((c) => c.email && (c.category === "fraktion" || c.category === "sachkundig"))
+      .map((c) => c.email.trim())
+      .filter(Boolean)
+      .join(",");
+  }
+
+  function openMailClient({ to = "", subject = "", body = "" }) {
+    const cleanBody = String(body || "").replace(/[#*`]/g, "").trim();
+    const maxLen = 1750;
+    const finalBody =
+      cleanBody.length > maxLen
+        ? cleanBody.slice(0, maxLen) + "\n\n[… gekürzt – bitte das exportierte Word-Dokument (.docx) anhängen]"
+        : cleanBody;
+    const href = `mailto:${encodeURIComponent(to).replace(/%2C/g, ",")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(finalBody)}`;
+    window.location.href = href;
+  }
+
+  if (el("btnEmailDraft")) {
+    el("btnEmailDraft").addEventListener("click", () => {
+      const txt = el("docEditor") && !el("docEditor").classList.contains("hidden")
+        ? el("docEditor").value
+        : (state.currentResult?.documents?.[state.activeDoc] || "");
+      const topic = state.currentResult?.meta?.topic || el("topicInput")?.value.trim() || "Antrag der Fraktion";
+      const faction = el("factionInput")?.value.trim() || "Fraktion";
+      openMailClient({
+        to: getRatsbueroEmail(),
+        subject: `${faction}: ${topic}`,
+        body: txt || `Sehr geehrte Damen und Herren,\n\nanbei übersenden wir unseren Antrag zum Thema „${topic}“.\n\nMit freundlichen Grüßen\n${faction}`,
+      });
+    });
+  }
+
+  if (el("btnEmailFollowup")) {
+    el("btnEmailFollowup").addEventListener("click", () => {
+      const md = state.currentFollowup?.markdown || "";
+      const subj = state.currentFollowup?.meta?.topic || "Sachstandsanfrage / Mitteilung der Fraktion";
+      openMailClient({
+        to: getRatsbueroEmail(),
+        subject: subj,
+        body: md,
+      });
+    });
+  }
+
+  if (el("btnEmailRatssaal")) {
+    el("btnEmailRatssaal").addEventListener("click", () => {
+      if (!activeRatssaalSession) return;
+      const s = activeRatssaalSession;
+      const lines = [
+        `Sitzungsvorbereitung: ${s.title}`,
+        `Datum: ${s.session_date} um ${s.start_time || "18:00"} Uhr${s.location ? ` · Ort: ${s.location}` : ""}`,
+        s.attendance_notes ? `Teilnahme / Vertretung: ${s.attendance_notes}` : "",
+        "",
+        "Tagesordnung & Fraktionslinie:",
+        ...(s.agenda_items || []).map(
+          (ag) =>
+            `- ${ag.top || "TOP"}${ag.is_non_public ? " [NÖ]" : ""}: ${ag.title}${ag.ref ? ` (${ag.ref})` : ""} -> ${ag.position}${ag.speaker ? ` | Redner/in: ${ag.speaker}` : ""}${ag.notes ? ` | ${ag.notes}` : ""}`
+        ),
+      ].filter((x) => x !== undefined);
+      openMailClient({
+        to: getFactionEmails(),
+        subject: `Sitzungsvorbereitung: ${s.title} (${s.session_date})`,
+        body: lines.join("\n"),
+      });
+    });
+  }
 }
 
 document.addEventListener("DOMContentLoaded", init);
