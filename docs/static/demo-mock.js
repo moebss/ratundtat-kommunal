@@ -1,0 +1,656 @@
+/* RatUndTat Kommunal – Interaktiver Client-Demo-Adapter für GitHub Pages (läuft 100 % im Browser ohne Server) */
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "ratundtat_ghpages_demo_v1";
+  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const addDaysIso = (days) => {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
+
+  function defaultState() {
+    const s1 = addDaysIso(9);
+    const s2 = addDaysIso(20);
+    const overdue = addDaysIso(-12);
+    const soon = addDaysIso(4);
+    return {
+      nextId: 100,
+      profile: {
+        city: "Kerpen",
+        state_code: "NW",
+        council_type: "Rat der Stadt",
+        faction_name: "Ratsfraktion Musterstadt",
+        letterhead_address: "Rathausplatz 1 · 50171 Kerpen · fraktion@musterstadt.de",
+        signatory_name: "Lisa Schneider, Fraktionsvorsitzende",
+        motion_deadline_days: 14,
+        manifesto_notes: "Schulwegsicherheit, solide Finanzen, Klimaanpassung, moderne Schulen.",
+        updated_at: new Date().toISOString().slice(0, 19),
+        extended: {
+          partei: "freie_waehler",
+          leitbild: "Pragmatische, bürgernahe Kommunalpolitik mit soliden Finanzen und starken Schulen.",
+          programm_kernforderungen: "Tempo 30 vor allen Grundschulen\nSanierungsplan für Schultoiletten\nSichere Radwege in allen Ortsteilen",
+          rote_linien: "Keine Erhöhung der Grundsteuer B ohne Sparprüfung",
+          ausschuesse: "Bau- und Verkehrsausschuss – Markus Weber, Lisa Schneider\nSchulausschuss – Sabine Klein",
+          rolle: "Wechselnde Mehrheiten",
+          haushaltslinie: "Ausgewogen",
+          oparl_url: "https://kerpen.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+          schwerpunkte: [],
+        },
+      },
+      contacts: [
+        { id: 1, name: "Lisa Schneider", category: "fraktion", role_or_department: "Fraktionsvorsitzende", committee: "Haupt- und Finanzausschuss, Rat", email: "l.schneider@muster-fraktion.de", phone: "0171 4401201", notes: "Spricht zu Haushalt & Verkehr." },
+        { id: 2, name: "Markus Weber", category: "fraktion", role_or_department: "Stellv. Fraktionsvorsitzender", committee: "Bau- und Verkehrsausschuss", email: "m.weber@muster-fraktion.de", phone: "0172 8832104", notes: "Vertritt Lisa Schneider im Hauptausschuss." },
+        { id: 3, name: "Sabine Klein", category: "sachkundig", role_or_department: "Sachkundige Bürgerin", committee: "Schul- und Kitaausschuss", email: "s.klein@muster-fraktion.de", phone: "0176 5510922", notes: "Ansprechpartnerin für Elternbeiräte." },
+        { id: 4, name: "Ratsbüro / Sitzungsdienst", category: "verwaltung", role_or_department: "Einreichung Anträge & Vertretungen", committee: "Rat & alle Fachausschüsse", email: "ratsbuero@muster-kommune.de", phone: "02237 58-100", notes: "Anträge fristgerecht per E-Mail als Word/PDF einreichen." },
+        { id: 5, name: "Kämmerei / Haushaltsabteilung", category: "verwaltung", role_or_department: "Finanzen & Produktkonten", committee: "Haupt- und Finanzausschuss", email: "kaemmerei@muster-kommune.de", phone: "02237 58-210", notes: "Rückfragen zu Deckungsvorschlägen & Fördermitteln." },
+      ],
+      sessions: [
+        {
+          id: 1,
+          city: "Kerpen",
+          title: "Bau- und Verkehrsausschuss",
+          committee: "Bau- und Verkehrsausschuss",
+          session_date: s1,
+          start_time: "18:00",
+          location: "Rathaus, Großer Sitzungssaal",
+          notes: "",
+          attendance_notes: "Regulär: Markus Weber, Lisa Schneider (Vertretung bei Ausfall: Sabine Klein)",
+          agenda_items: [
+            { top: "TOP 1", title: "Sanierung Schulweg & Radweg Nordstraße", ref: "DS 0214/2026", position: "Zustimmung", speaker: "Markus Weber", is_non_public: false, notes: "Wichtige Schulwegsicherheit; 80 % Förderquote hervorheben.", result: "" },
+            { top: "TOP 2", title: "Erhöhung der Parkgebühren im Ortskern", ref: "DS 0219/2026", position: "Änderungsantrag", speaker: "Lisa Schneider", is_non_public: false, notes: "Erste 30 Minuten Brötchentaste kostenfrei erhalten.", result: "" },
+            { top: "TOP 3", title: "Neubau Kita Süd – Kostenfortschreibung (+420.000 EUR)", ref: "DS 0223/2026", position: "Offen", speaker: "Sabine Klein", is_non_public: false, notes: "Nachfragen zu Folgekosten & Deckung im Produktkonto 0601.", result: "" },
+            { top: "TOP 4", title: "Rückbau von 12 Sitzbänken am Marktplatz", ref: "DS 0225/2026", position: "Ablehnung", speaker: "Markus Weber", is_non_public: false, notes: "Seniorenbeirat wurde nicht beteiligt.", result: "" },
+            { top: "TOP 5", title: "Grundstücksankauf Erweiterungsfläche Grundschule West", ref: "DS 0228/2026", position: "Zustimmung", speaker: "Lisa Schneider", is_non_public: true, notes: "Nichtöffentlich (§ 30 GO): Kaufpreis im Rahmen des Bodenrichtwerts.", result: "" },
+          ],
+        },
+        {
+          id: 2,
+          city: "Kerpen",
+          title: "Rat der Stadt",
+          committee: "Rat der Stadt",
+          session_date: s2,
+          start_time: "17:30",
+          location: "Rathaus, Ratssaal",
+          notes: "",
+          attendance_notes: "Vollständige Fraktion eingeplant",
+          agenda_items: [
+            { top: "TOP 1", title: "Haushaltssatzung & Stellenplan 2026", ref: "DS 0200/2026", position: "Änderungsantrag", speaker: "Lisa Schneider", is_non_public: false, notes: "Schwerpunkte: Schultoiletten, Radwege, solide Finanzen.", result: "" },
+            { top: "TOP 2", title: "Bericht der Verwaltung zum Stand der Schultoiletten-Sanierung", ref: "DS 0231/2026", position: "Offen", speaker: "Sabine Klein", is_non_public: false, notes: "Konkrete Fertigstellungstermine je Schule abfragen.", result: "" },
+          ],
+        },
+      ],
+      motions: [
+        {
+          id: 1,
+          city: "Kerpen",
+          council_type: "Rat der Stadt",
+          title: "Sichere Querungshilfe & Tempo 30 vor der Grundschule West",
+          motion_type: "Prüfantrag",
+          reference: "Entwurf-01",
+          committee: "Bau- und Verkehrsausschuss",
+          status: "In Abstimmung",
+          owner: "Markus Weber",
+          session_id: 1,
+          session_date: s1,
+          followup_date: addDaysIso(120),
+          notes: "Verwaltung soll Querungshilfe und Tempo 30 prüfen inkl. Kostenschätzung.",
+          draft_text: "# Prüfantrag: Sichere Querungshilfe & Tempo 30 vor der Grundschule West\n\n## Beschlussvorschlag\nDie Verwaltung wird beauftragt, bis zur übernächsten Sitzung des Bau- und Verkehrsausschusses die Einrichtung einer Querungshilfe sowie von Tempo 30 vor der Grundschule West zu prüfen.\n\n## Begründung\nElternbeirat und Anwohner melden regelmäßig gefährliche Überholmanöver zum Schulbeginn.",
+          admin_reply: "",
+          history_log: `${todayIso()}: Entwurf angelegt (Demo)`,
+          comments: [{ id: 1, motion_id: 1, author_name: "Lisa Schneider", body: "Sehr guter Entwurf — bitte noch kurz mit dem Elternbeirat abstimmen, dann geben wir ihn am Montag frei.", created_at: todayIso() }],
+        },
+        {
+          id: 2,
+          city: "Kerpen",
+          council_type: "Rat der Stadt",
+          title: "Sanierungsplan für Schultoiletten an allen Grundschulen",
+          motion_type: "Beschlussantrag",
+          reference: "DS 0142/2025",
+          committee: "Schul- und Kitaausschuss",
+          status: "Beschlossen",
+          owner: "Sabine Klein",
+          session_id: null,
+          session_date: "",
+          followup_date: overdue,
+          notes: "Einstimmig beschlossen — Verwaltung sollte nach 6 Monaten den Maßnahmenplan vorlegen.",
+          draft_text: "# Beschlussantrag: Sanierungsplan Schultoiletten\n\nDer Rat beschließt die Erstellung eines verbindlichen Prioritäten- und Zeitplans für die Sanierung der Schultoiletten an allen städtischen Grundschulen.",
+          admin_reply: "",
+          history_log: `${todayIso()}: Beschlossen – Wiedervorlage aktiv`,
+          comments: [],
+        },
+        {
+          id: 3,
+          city: "Kerpen",
+          council_type: "Rat der Stadt",
+          title: "Trinkwasserbrunnen am Bahnhof und im Stadtpark",
+          motion_type: "Anfrage",
+          reference: "DS 0198/2026",
+          committee: "Umweltausschuss",
+          status: "Eingereicht",
+          owner: "Lisa Schneider",
+          session_id: null,
+          session_date: "",
+          followup_date: addDaysIso(45),
+          notes: "Anfrage zu Fördermöglichkeiten über Landesprogramm Klimaanpassung.",
+          draft_text: "# Anfrage: Trinkwasserbrunnen am Bahnhof\n\nWelche Standorte sind technisch geeignet und welche Landesförderprogramme können genutzt werden?",
+          admin_reply: "Verwaltung teilt mit: Zwei Standorte (Bahnhofsvorplatz & Stadtpark) sind technisch geeignet; Förderantrag beim Land (80 % Quote) ist für Q2 in Vorbereitung.",
+          history_log: `${todayIso()}: Antwort der Verwaltung eingegangen`,
+          comments: [],
+        },
+      ],
+      tasks: [
+        { id: 1, title: "Vertretung im Bauausschuss beim Ratsbüro melden", assignee: "Lisa Schneider", due_date: soon, done: false },
+        { id: 2, title: "Elternbeirat Grundschule West wegen Tempo-30-Antrag anrufen", assignee: "Sabine Klein", due_date: soon, done: false },
+        { id: 3, title: "Pressemitteilung zur Radweg-Sanierung vorbereiten", assignee: "Markus Weber", due_date: s1, done: false },
+      ],
+      library: [
+        { id: 1, city: "Kerpen", source_type: "archive_pdf", reference: "Haushalt 2026", paper_type: "Haushaltsplan · Kommune", title: "Haushaltsplan 2026 – Produktbereich 12 (Verkehrsflächen & Radwege)", publisher: "Kämmerei", doc_date: "2026-01-15", page_no: 142, level: "kommune", is_budget: true, fiscal_year: "2026", excerpt: "Produktkonto 1201.785200: Investitionen Radwege & Schulwegsicherheit Ansatz 2026: 480.000 EUR (davon 80 % Landeszuweisung). Produktkonto 0301.524100: Bauunterhaltung Grundschulen & Schultoiletten: 620.000 EUR." },
+        { id: 2, city: "Kerpen", source_type: "manifesto_pdf", reference: "Wahlprogramm", paper_type: "Wahlprogramm", title: "Kommunalwahlprogramm 2025–2030 – Sichere Schulwege & starke Stadtteile", publisher: "Ratsfraktion", doc_date: "2025-09-01", page_no: 8, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Wir setzen uns für Tempo 30 vor allen Grundschulen, moderne Schultoiletten, sichere Radwege und solide Kommunalfinanzen ohne neue Steuererhöhungen ein." },
+        { id: 3, city: "Kerpen", source_type: "satzung_pdf", reference: "GeschO", paper_type: "Geschäftsordnung", title: "Geschäftsordnung des Rates (Antragsfristen & § 30 GO NÖ-Schutz)", publisher: "Ratsbüro", doc_date: "2025-11-01", page_no: 4, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Anträge müssen spätestens 14 Tage vor der Sitzung schriftlich beim Bürgermeister eingehen. Nichtöffentliche Vorlagen unterliegen der Verschwiegenheitspflicht." },
+      ],
+      briefing: {
+        id: 1,
+        meta: { city: "Kerpen", briefing_date: todayIso(), new_hits_count: 2 },
+        impulses: [
+          {
+            topic: "Schulwegsicherheit & Radweg Nordstraße",
+            summary: "Lokalpresse berichtet über gefährliche Situationen vor der Grundschule West und geplante Landeszuschüsse für Radwege.",
+            suggested_measure: { title: "Prüfantrag: Querungshilfe & Tempo 30 Grundschule West", type: "Prüfantrag" },
+            source_title: "Lokalzeitung Region · Heute",
+          },
+          {
+            topic: "Klimaanpassung & Trinkwasserbrunnen",
+            summary: "Neues Landesprogramm fördert kommunale Hitzeschutz-Maßnahmen (Trinkbrunnen, Schattenplätze) mit bis zu 80 %.",
+            suggested_measure: { title: "Anfrage: Fördermittel für Trinkwasserbrunnen abrufen", type: "Anfrage" },
+            source_title: "Regionalportal · Aktuell",
+          },
+        ],
+      },
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const st = defaultState();
+    saveState(st);
+    return st;
+  }
+
+  function saveState(st) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    } catch (_) {}
+  }
+
+  function daysDiff(iso) {
+    if (!iso) return null;
+    const t = new Date(todayIso() + "T00:00:00");
+    const d = new Date(iso + "T00:00:00");
+    if (Number.isNaN(d.getTime())) return null;
+    return Math.round((d - t) / 86400000);
+  }
+
+  function enrichSession(s, motions, deadlineDays) {
+    const dSess = daysDiff(s.session_date);
+    let dlDate = "";
+    let dDl = null;
+    let dlState = "ok";
+    if (s.session_date) {
+      const dObj = new Date(s.session_date + "T00:00:00");
+      if (!Number.isNaN(dObj.getTime())) {
+        dObj.setDate(dObj.getDate() - (Number(deadlineDays) || 14));
+        dlDate = dObj.toISOString().slice(0, 10);
+        dDl = daysDiff(dlDate);
+        if (dSess < 0) dlState = "vergangen";
+        else if (dDl < 0) dlState = "ueberfaellig";
+        else if (dDl <= 7) dlState = "bald";
+      }
+    }
+    const attached = motions.filter((m) => Number(m.session_id) === Number(s.id));
+    const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(s.title)}&location=${encodeURIComponent(s.location || "")}`;
+    return {
+      ...s,
+      deadline_date: dlDate,
+      days_until_session: dSess,
+      days_until_deadline: dDl,
+      deadline_state: dlState,
+      attached_motions: attached,
+      google_calendar_url: gcal,
+    };
+  }
+
+  function enrichMotion(m) {
+    const d = daysDiff(m.followup_date);
+    let due_state = "offen";
+    if (["Umgesetzt", "Abgelehnt"].includes(m.status)) due_state = "erledigt";
+    else if (d !== null && d < 0) due_state = "ueberfaellig";
+    else if (d !== null && d <= 14) due_state = "bald_faellig";
+    else if (d !== null) due_state = "im_zeitplan";
+    return { ...m, due_state, comments: m.comments || [] };
+  }
+
+  function jsonResp(data, status = 200) {
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+    });
+  }
+
+  function downloadTextDoc(filename, text) {
+    return new Response(text, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/msword; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+      },
+    });
+  }
+
+  const BUNDESLAENDER = [
+    { code: "NW", name: "Nordrhein-Westfalen", law_short: "GO NRW" },
+    { code: "BY", name: "Bayern", law_short: "BayGO" },
+    { code: "BW", name: "Baden-Württemberg", law_short: "GemO BW" },
+    { code: "NI", name: "Niedersachsen", law_short: "NKomVG" },
+    { code: "HE", name: "Hessen", law_short: "HGO" },
+    { code: "RP", name: "Rheinland-Pfalz", law_short: "GemO RP" },
+    { code: "SN", name: "Sachsen", law_short: "SächsGemO" },
+    { code: "SH", name: "Schleswig-Holstein", law_short: "GO SH" },
+    { code: "BB", name: "Brandenburg", law_short: "BbgKVerf" },
+    { code: "TH", name: "Thüringen", law_short: "ThürKO" },
+    { code: "ST", name: "Sachsen-Anhalt", law_short: "KVG LSA" },
+    { code: "MV", name: "Mecklenburg-Vorpommern", law_short: "KV M-V" },
+    { code: "SL", name: "Saarland", law_short: "KSVG" },
+    { code: "BE", name: "Berlin", law_short: "BezVG" },
+    { code: "HH", name: "Hamburg", law_short: "BezVG HH" },
+    { code: "HB", name: "Bremen", law_short: "Ortsgesetz" },
+  ];
+
+  const PARTIES = [
+    { id: "", label: "Überparteilich / Neutral" },
+    { id: "cdu_csu", label: "CDU / CSU" },
+    { id: "spd", label: "SPD" },
+    { id: "gruene", label: "Bündnis 90 / Die Grünen" },
+    { id: "fdp", label: "FDP" },
+    { id: "freie_waehler", label: "Freie Wähler / UWG" },
+    { id: "eigene_liste", label: "Eigene lokale Liste" },
+  ];
+
+  const MUNIS = [
+    { name: "Kerpen", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Rhein-Erft-Kreis", state: "NW", kind: "Kreis", council: "Kreistag" },
+    { name: "Köln", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Bonn", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Düsseldorf", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Münster", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "München", state: "BY", kind: "Stadt", council: "Stadtrat" },
+    { name: "Freiburg im Breisgau", state: "BW", kind: "Stadt", council: "Gemeinderat" },
+    { name: "Frankfurt am Main", state: "HE", kind: "Stadt", council: "Stadtverordnetenversammlung" },
+    { name: "Hannover", state: "NI", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Leipzig", state: "SN", kind: "Stadt", council: "Stadtrat" },
+    { name: "Kiel", state: "SH", kind: "Stadt", council: "Ratsversammlung" },
+  ];
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+    if (!urlStr.startsWith("/api/")) return origFetch(input, init);
+
+    const method = ((init && init.method) || "GET").toUpperCase();
+    const u = new URL(urlStr, window.location.origin);
+    const path = u.pathname;
+    let body = {};
+    if (init && init.body && typeof init.body === "string") {
+      try { body = JSON.parse(init.body); } catch (_) {}
+    }
+
+    const st = loadState();
+    const dlDays = st.profile.motion_deadline_days || 14;
+
+    if (path === "/api/health") return jsonResp({ status: "ok", mode: "github-pages-demo" });
+
+    if (path === "/api/config") {
+      return jsonResp({
+        bundeslaender: BUNDESLAENDER,
+        parties: PARTIES,
+        municipalities: MUNIS,
+        glossary: [
+          { term: "Prüfantrag", explanation: "Beauftragt die Verwaltung, eine Idee fachlich, rechtlich und finanziell zu prüfen, bevor endgültig entschieden wird." },
+          { term: "Nichtöffentlich (NÖ)", explanation: "Beratungspunkte nach § 30 GO (z. B. Grundstücks- oder Personalfragen), die streng vertraulich sind." },
+          { term: "Wiedervorlage", explanation: "Erinnerungsdatum, ab dem die Fraktion den Umsetzungsstand eines Beschlusses bei der Verwaltung abfragt." },
+        ],
+      });
+    }
+
+    if (path === "/api/auth/me") return jsonResp({ authenticated: false, provider: "demo", user: null, faction: null });
+    if (path === "/api/saas/status") {
+      return jsonResp({
+        require_auth: false,
+        auth_mode: "demo",
+        supabase_configured: false,
+        central_llm: { configured: false, provider: "local", label: "Interaktive Browser-Demo (lokal)" },
+        tenant: { authenticated: false, faction_id: "gh-demo", faction_name: st.profile.faction_name },
+        usage: { used_this_month: 0, monthly_limit: 500 },
+      });
+    }
+
+    if (path === "/api/profile") {
+      if (method === "PUT") {
+        st.profile = { ...st.profile, ...body, extended: { ...(st.profile.extended || {}), ...(body.extended || {}) } };
+        saveState(st);
+      }
+      return jsonResp({ ...st.profile, completeness: { percent: 85, missing: [] } });
+    }
+
+    if (path === "/api/detect-state") {
+      const c = (u.searchParams.get("city") || "").toLowerCase();
+      const found = MUNIS.find((m) => m.name.toLowerCase().includes(c)) || MUNIS[0];
+      const bl = BUNDESLAENDER.find((b) => b.code === found.state) || BUNDESLAENDER[0];
+      return jsonResp({ state_code: bl.code, law_short: bl.law_short, council_type: found.council });
+    }
+
+    if (path === "/api/oparl/resolve") {
+      const c = (u.searchParams.get("city") || "").toLowerCase();
+      if (c.includes("kerpen") || c.includes("köln") || c.includes("münster") || c.includes("münchen") || c.includes("freiburg")) {
+        return jsonResp({ found: true, label: `Ratsportal ${u.searchParams.get("city")}`, system_url: "https://kerpen.ratsinfomanagement.net/webservice/oparl/v1.1/system" });
+      }
+      return jsonResp({ found: false, system_url: "" });
+    }
+
+    if (path === "/api/demo/seed-showcase") {
+      if (body.force) {
+        const fresh = defaultState();
+        saveState(fresh);
+        return jsonResp({ seeded: true, message: "Muster-Fraktion mit Sitzungen, TOPs, Anträgen, Aufgaben & Kontakten neu geladen ✓" });
+      }
+      return jsonResp({ seeded: true, message: "Muster-Fraktion bereit ✓" });
+    }
+
+    if (path === "/api/overview/week") {
+      const sessions = st.sessions.map((s) => enrichSession(s, st.motions, dlDays));
+      const motions = st.motions.map(enrichMotion);
+      const openTasks = st.tasks.filter((t) => !t.done);
+      const upcoming = sessions.filter((s) => s.days_until_session !== null && s.days_until_session >= 0);
+      const urgentDl = upcoming.filter((s) => s.days_until_deadline !== null && s.days_until_deadline >= 0 && s.days_until_deadline <= 14);
+      const expiredDl = upcoming.filter((s) => s.days_until_deadline !== null && s.days_until_deadline < 0);
+      const dueM = motions.filter((m) => ["ueberfaellig", "bald_faellig"].includes(m.due_state));
+      const openD = motions.filter((m) => ["Entwurf", "In Abstimmung", "Freigegeben"].includes(m.status));
+      const hints = [];
+      if (dueM.length) hints.push({ level: "danger", text: `${dueM.length} Vorgang hat das Wiedervorlage-Datum erreicht — Sachstand bei der Verwaltung abfragen.`, target_mode: "tracker", action_label: "Sachstand prüfen" });
+      if (expiredDl.length) hints.push({ level: "warn", text: `Bei ${expiredDl.length} anstehenden Sitzung ist die reguläre Antragsfrist abgelaufen (Anfrage oder Dringlichkeit prüfen).`, target_mode: "kalender", action_label: "Sitzung prüfen" });
+      return jsonResp({
+        today: todayIso(),
+        profile_summary: { city: st.profile.city, state_code: st.profile.state_code, council_type: st.profile.council_type, faction_name: st.profile.faction_name, motion_deadline_days: dlDays },
+        has_items: true,
+        upcoming_sessions: upcoming,
+        urgent_deadlines: urgentDl,
+        expired_deadlines: expiredDl,
+        due_motions: dueM,
+        open_drafts: openD,
+        submitted_motions: motions.filter((m) => ["Eingereicht", "Im Ausschuss"].includes(m.status)),
+        open_tasks: openTasks,
+        hints,
+        checklist: { completed_count: 3, total_count: 6, percent: 50 },
+        latest_briefing: st.briefing,
+        counts: { sessions: upcoming.length, deadlines: urgentDl.length, expired_deadlines: expiredDl.length, due_motions: dueM.length, open_drafts: openD.length, contacts: st.contacts.length, open_tasks: openTasks.length },
+      });
+    }
+
+    if (path === "/api/calendar/sessions" && method === "GET") {
+      return jsonResp({ count: st.sessions.length, items: st.sessions.map((s) => enrichSession(s, st.motions, dlDays)) });
+    }
+    if (path === "/api/calendar/sessions" && method === "POST") {
+      const ns = { id: ++st.nextId, city: st.profile.city, title: body.title || "Neue Sitzung", committee: body.title || "Gremium", session_date: body.session_date || addDaysIso(14), start_time: body.start_time || "18:00", location: body.location || "", notes: body.notes || "", attendance_notes: "", agenda_items: [] };
+      st.sessions.push(ns);
+      saveState(st);
+      return jsonResp(enrichSession(ns, st.motions, dlDays));
+    }
+    const sessMatch = path.match(/^\/api\/calendar\/sessions\/(\d+)$/);
+    if (sessMatch) {
+      const sid = Number(sessMatch[1]);
+      if (method === "PATCH") {
+        const s = st.sessions.find((x) => x.id === sid);
+        if (!s) return jsonResp({ detail: "Sitzung nicht gefunden." }, 404);
+        Object.assign(s, body);
+        saveState(st);
+        return jsonResp(enrichSession(s, st.motions, dlDays));
+      }
+      if (method === "DELETE") {
+        st.sessions = st.sessions.filter((x) => x.id !== sid);
+        saveState(st);
+        return jsonResp({ deleted: true });
+      }
+    }
+    const impAgMatch = path.match(/^\/api\/calendar\/sessions\/(\d+)\/import-agenda$/);
+    if (impAgMatch && method === "POST") {
+      const sid = Number(impAgMatch[1]);
+      const s = st.sessions.find((x) => x.id === sid);
+      if (!s) return jsonResp({ detail: "Sitzung nicht gefunden." }, 404);
+      let isNo = false;
+      const added = [];
+      for (const raw of String(body.agenda_text || "").split(/\r?\n/)) {
+        const ln = raw.trim();
+        if (!ln) continue;
+        if (/nichtöffentlich|nö-teil/i.test(ln)) { isNo = true; continue; }
+        if (/öffentlicher teil/i.test(ln)) { isNo = false; continue; }
+        const m = ln.match(/^(?:TOP\s*)?(\d{1,2}(?:\.\d)?)[.):\s]+(.+)$/i);
+        if (m) {
+          const refM = m[2].match(/\b(?:DS|VO|BV)\s*[-/]?\s*\d{1,5}(?:\/\d{2,4})?\b/i);
+          added.push({ top: `TOP ${m[1]}`, title: m[2].trim(), ref: refM ? refM[0] : "", position: "Offen", speaker: "", is_non_public: isNo, notes: "", result: "" });
+        }
+      }
+      s.agenda_items = [...(s.agenda_items || []), ...added];
+      saveState(st);
+      return jsonResp({ imported_count: added.length, session: enrichSession(s, st.motions, dlDays), message: `${added.length} Tagesordnungspunkt(e) übernommen ✓` });
+    }
+
+    if (path === "/api/tracker" && method === "GET") {
+      return jsonResp({ count: st.motions.length, items: st.motions.map(enrichMotion) });
+    }
+    if (path === "/api/tracker" && method === "POST") {
+      const nm = { id: ++st.nextId, city: body.city || st.profile.city, council_type: st.profile.council_type, title: body.title || "Neuer Antrag", motion_type: body.motion_type || "Prüfantrag", reference: body.reference || "", committee: body.committee || "", status: body.status || "Entwurf", owner: body.owner || "", session_id: body.session_id || null, session_date: body.session_date || "", followup_date: body.followup_date || addDaysIso(180), notes: body.notes || "", draft_text: body.draft_text || "", admin_reply: "", history_log: `${todayIso()}: Angelegt`, comments: [] };
+      st.motions.unshift(nm);
+      saveState(st);
+      return jsonResp(enrichMotion(nm));
+    }
+    const trMatch = path.match(/^\/api\/tracker\/(\d+)$/);
+    if (trMatch) {
+      const mid = Number(trMatch[1]);
+      if (method === "PATCH") {
+        const m = st.motions.find((x) => x.id === mid);
+        if (!m) return jsonResp({ detail: "Nicht gefunden." }, 404);
+        Object.assign(m, body);
+        saveState(st);
+        return jsonResp(enrichMotion(m));
+      }
+      if (method === "DELETE") {
+        st.motions = st.motions.filter((x) => x.id !== mid);
+        saveState(st);
+        return jsonResp({ deleted: true });
+      }
+    }
+    const trCmt = path.match(/^\/api\/tracker\/(\d+)\/comments$/);
+    if (trCmt && method === "POST") {
+      const mid = Number(trCmt[1]);
+      const m = st.motions.find((x) => x.id === mid);
+      if (!m) return jsonResp({ detail: "Nicht gefunden." }, 404);
+      const cm = { id: ++st.nextId, motion_id: mid, author_name: body.author_name || "Fraktion", body: body.body || "", created_at: todayIso() };
+      m.comments = [...(m.comments || []), cm];
+      saveState(st);
+      return jsonResp(cm);
+    }
+    const trFollow = path.match(/^\/api\/tracker\/(\d+)\/followup$/);
+    if (trFollow && method === "POST") {
+      const mid = Number(trFollow[1]);
+      const m = st.motions.find((x) => x.id === mid);
+      const md = `# Sachstandsanfrage zum Beschluss „${m ? m.title : "Antrag"}“\n\n**An den Bürgermeister / die Bürgermeisterin der Stadt ${st.profile.city}**\n\nSehr geehrte Damen und Herren,\n\nwir bitten um Mitteilung zum aktuellen Umsetzungsstand unseres Vorgangs **${m ? m.title : ""}** (${m && m.reference ? m.reference : "o. Nr."}) bis zur nächsten Sitzung des ${m && m.committee ? m.committee : "zuständigen Fachausschusses"}.\n\nMit freundlichen Grüßen\n${st.profile.signatory_name}`;
+      return jsonResp({ markdown: md, meta: { city: st.profile.city, faction_name: st.profile.faction_name, council_type: st.profile.council_type, topic: `Sachstandsanfrage – ${m ? m.title : ""}` } });
+    }
+
+    if (path === "/api/tasks" && method === "GET") return jsonResp({ count: st.tasks.length, items: st.tasks });
+    if (path === "/api/tasks" && method === "POST") {
+      const nt = { id: ++st.nextId, title: body.title || "", assignee: body.assignee || "", due_date: body.due_date || "", done: false };
+      st.tasks.unshift(nt);
+      saveState(st);
+      return jsonResp(nt);
+    }
+    const tMatch = path.match(/^\/api\/tasks\/(\d+)$/);
+    if (tMatch) {
+      const tid = Number(tMatch[1]);
+      if (method === "PATCH") {
+        const t = st.tasks.find((x) => x.id === tid);
+        if (t) Object.assign(t, body);
+        saveState(st);
+        return jsonResp(t || {});
+      }
+      if (method === "DELETE") {
+        st.tasks = st.tasks.filter((x) => x.id !== tid);
+        saveState(st);
+        return jsonResp({ deleted: true });
+      }
+    }
+
+    if (path === "/api/contacts" && method === "GET") return jsonResp({ count: st.contacts.length, items: st.contacts });
+    if (path === "/api/contacts" && method === "POST") {
+      const nc = { id: ++st.nextId, ...body };
+      st.contacts.push(nc);
+      saveState(st);
+      return jsonResp(nc);
+    }
+    const cMatch = path.match(/^\/api\/contacts\/(\d+)$/);
+    if (cMatch) {
+      const cid = Number(cMatch[1]);
+      if (method === "PATCH") {
+        const c = st.contacts.find((x) => x.id === cid);
+        if (c) Object.assign(c, body);
+        saveState(st);
+        return jsonResp(c || {});
+      }
+      if (method === "DELETE") {
+        st.contacts = st.contacts.filter((x) => x.id !== cid);
+        saveState(st);
+        return jsonResp({ deleted: true });
+      }
+    }
+
+    if (path === "/api/memory/ask" && method === "POST") {
+      const q = String(body.question || "").toLowerCase();
+      const terms = q.split(/\W+/).filter((w) => w.length >= 3);
+      const hit = (txt) => !terms.length || terms.some((t) => String(txt || "").toLowerCase().includes(t));
+      const mHits = st.motions.filter((m) => hit(`${m.title} ${m.notes} ${m.admin_reply} ${m.committee}`));
+      const bHits = st.library.filter((d) => d.is_budget && hit(`${d.title} ${d.excerpt}`)).map((d) => ({ ...d, citation: `${d.title}, S. ${d.page_no}` }));
+      const dHits = st.library.filter((d) => !d.is_budget && hit(`${d.title} ${d.excerpt}`)).map((d) => ({ ...d, citation: `${d.title}, S. ${d.page_no}` }));
+      const sHits = st.sessions.filter((s) => hit(`${s.title} ${(s.agenda_items || []).map((a) => a.title).join(" ")}`)).map((s) => ({ ...s, matched_tops: (s.agenda_items || []).filter((a) => hit(a.title)) }));
+      const cHits = st.contacts.filter((c) => hit(`${c.name} ${c.role_or_department} ${c.committee}`));
+      const bullets = [];
+      if (mHits.length) bullets.push(`Eigene Anträge (${mHits.length} Treffer): „${mHits[0].title}“ [${mHits[0].status}${mHits[0].owner ? " · " + mHits[0].owner : ""}]`);
+      if (bHits.length) bullets.push(`Haushalt (${bHits.length} Fundstellen): [${bHits[0].citation}] – ${bHits[0].excerpt.slice(0, 150)}`);
+      if (dHits.length) bullets.push(`Unterlagen (${dHits.length} Fundstellen): [${dHits[0].citation}] – ${dHits[0].excerpt.slice(0, 150)}`);
+      if (sHits.length) bullets.push(`Sitzungen (${sHits.length} Treffer): ${sHits[0].title} am ${sHits[0].session_date}`);
+      if (cHits.length) bullets.push(`Ansprechpartner: ${cHits[0].name} (${cHits[0].role_or_department})`);
+      return jsonResp({
+        question: body.question,
+        city: st.profile.city,
+        total_hits: mHits.length + bHits.length + dHits.length + sHits.length + cHits.length,
+        has_non_public: false,
+        engine_used: "Aus euren Unterlagen (Interaktive Demo)",
+        ai_answer: "",
+        summary_bullets: bullets,
+        budget_hits: bHits,
+        doc_hits: dHits,
+        motion_hits: mHits,
+        session_hits: sHits,
+        contact_hits: cHits,
+      });
+    }
+
+    if (path === "/api/generate" && method === "POST") {
+      const topic = body.topic || "Maßnahme vor Ort";
+      const city = body.city || st.profile.city;
+      const faction = body.faction_name || st.profile.faction_name;
+      return jsonResp({
+        meta: { city, state_code: st.profile.state_code, council_type: st.profile.council_type, faction_name: faction, topic, engine_used: "Interaktive Browser-Demo (quellengebunden)" },
+        jurisdiction: { level: "Kommune (eigener Wirkungskreis)", law: "GO NRW", warning: "", summary: `Kommunale Zuständigkeit in ${city} geprüft.` },
+        ideas: [
+          { title: `Prüfauftrag: ${topic}`, instrument: "Prüfantrag", summary: "Verwaltung prüft Machbarkeit, Fördermittel und konkrete Kosten bis zur nächsten Ausschusssitzung." },
+          { title: `Sachstand & Zahlen zu „${topic}“`, instrument: "Anfrage", summary: "Klärung bestehender Haushaltsmittel und laufender Planungen vor einem Beschluss." },
+        ],
+        documents: {
+          pruefantrag: `# Prüfantrag: ${topic}\n\n**An den Bürgermeister / die Bürgermeisterin der Stadt ${city}**\n\n## Beschlussvorschlag\nDie Verwaltung wird beauftragt, bis zur nächsten Sitzung des zuständigen Fachausschusses ein Konzept sowie eine Kostenschätzung zur Umsetzung von **„${topic}“** vorzulegen [Q1]. Dabei sind mögliche Förderprogramme von Land und Bund zu prüfen.\n\n## Begründung\nDie Maßnahme entspricht dem kommunalen Handlungsbedarf vor Ort und knüpft an unsere hinterlegten Unterlagen [Q1] an.\n\n*${faction}*`,
+          anfrage: `# Anfrage nach Geschäftsordnung: ${topic}\n\n1. Welche Maßnahmen oder Planungen bestehen in ${city} bereits zum Thema **${topic}**?\n2. Welche Mittel stehen im aktuellen Haushalt [Q1] dafür bereit?\n3. Welche Förderprogramme kommen in Betracht?`,
+          beschlussantrag: `# Beschlussantrag: ${topic}\n\nDer ${st.profile.council_type} ${city} beschließt die Umsetzung von **${topic}** im Rahmen der verfügbaren Haushaltsmittel [Q1] und beauftragt die Verwaltung mit dem Bericht zum Umsetzungsstand in 6 Monaten.`,
+          oeffentlichkeit: `# 2-Minuten-Rede & Presse: ${topic}\n\nSehr geehrter Herr Bürgermeister, liebe Kolleginnen und Kollegen,\n\nbei **${topic}** geht es um eine ganz konkrete Verbesserung im Alltag der Menschen in ${city}. Mit unserem Antrag sorgen wir dafür, dass zügig geprüft, sauber finanziert und transparent entschieden wird.`,
+        },
+        sources: [{ id: "Q1", source_type: "archive_pdf", title: st.library[0].title, publisher: "Kämmerei", date: "2026-01-15", citation_label: `${st.library[0].title}, S. 142`, primary_quote: st.library[0].excerpt, primary_page: 142 }],
+        open_checks: ["Konkrete Maßnahmenkosten vor Beschluss durch Kämmerei beziffern lassen [OFFEN]."],
+      });
+    }
+
+    if (path === "/api/vorlage/analyze" && method === "POST") {
+      const txt = String(body.raw_text || "");
+      const isNo = /nichtöffentlich|nicht-öffentlich|vertraulich|§\s*30/i.test(txt);
+      const amounts = (txt.match(/\b\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:€|EUR|Euro)\b/gi) || []).slice(0, 6);
+      return jsonResp({
+        meta: { title: body.title || "Verwaltungsvorlage", reference: body.reference || "DS Demo", city: st.profile.city, pages: 1, engine_used: isNo ? "Nur lokal (NÖ-Schutz aktiv – keine Cloud-KI)" : "Interaktive Browser-Demo" },
+        risks: [
+          isNo ? { level: "danger", text: "Nichtöffentliche Unterlage erkannt (§ 30 GO) — Weitergabe an externe Cloud-KI technisch blockiert." } : { level: "warn", text: "Folgekosten und laufende Unterhaltung sollten im Ausschuss konkret beziffert werden." },
+          { level: "info", text: "Deckungsvorschlag im Haushalt und mögliche Landesförderung abfragen." },
+        ],
+        finances: amounts.length ? amounts.map((a) => ({ label: "Genannter Betrag", value: a, page: 1 })) : [{ label: "Hinweis", value: "Keine eindeutigen Euro-Beträge im eingefügten Text erkannt.", page: 1 }],
+        committee_questions: [
+          "Wie hoch sind die jährlichen Folgekosten ab dem nächsten Haushaltsjahr?",
+          "Aus welchem Produktkonto erfolgt die genaue Deckung?",
+          "Wurden Förderprogramme von Land oder Bund vollständig geprüft?",
+          "Welcher verbindliche Zeitplan gilt für die Umsetzung?",
+          "Welche Alternativen wurden von der Verwaltung geprüft und warum verworfen?",
+        ],
+        amendment_markdown: `# Änderungsantrag zur Vorlage ${body.reference || ""} (${body.title || "Verwaltungsvorlage"})\n\nDer Beschlussvorschlag wird wie folgt ergänzt:\n1. Die Verwaltung legt vor Vergabe eine verbindliche Übersicht der jährlichen Folgekosten vor.\n2. Mögliche Fördermittel von Land und Bund sind vorrangig auszuschöpfen.`,
+        budget_comparison: st.library.filter((d) => d.is_budget),
+        related_motions: st.motions.slice(0, 2),
+        related_archive: st.library.slice(0, 2),
+      });
+    }
+
+    if (path === "/api/citizen/reply" && method === "POST") {
+      const cleaned = String(body.inquiry_text || "")
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[E-MAIL GESCHWÄRZT]")
+        .replace(/(?:\+49|0)\s?\d{2,5}[\s/\-]?\d{3,8}/g, "[TELEFON GESCHWÄRZT]");
+      return jsonResp({
+        subject: "Rückmeldung zu Ihrem Anliegen",
+        cleaned_inquiry: cleaned,
+        total_redacted: cleaned !== body.inquiry_text ? 1 : 0,
+        reply_markdown: `# Antwortentwurf\n\nSehr geehrte Bürgerin, sehr geehrter Bürger,\n\nvielen Dank für Ihren Hinweis an die ${st.profile.faction_name} in ${st.profile.city}. Wir nehmen Ihr Anliegen sehr ernst und prüfen es auf Basis unserer aktuellen Ratsunterlagen.\n\nGerne halten wir Sie über die nächsten Schritte im zuständigen Fachausschuss auf dem Laufenden.\n\nMit freundlichen Grüßen\n${st.profile.signatory_name}`,
+        archive_sources: st.library.slice(0, 2),
+      });
+    }
+
+    if (path === "/api/library") return jsonResp({ count: st.library.length, items: st.library });
+    if (path === "/api/library/checklist") {
+      return jsonResp({
+        completed_count: 3,
+        total_count: 6,
+        percent: 50,
+        items: [
+          { key: "haushalt", label: "Haushaltsplan", done: true, hint: "Vorhanden (Demo-Haushalt 2026)" },
+          { key: "wahlprogramm", label: "Wahlprogramm / Koalitionsvertrag", done: true, hint: "Vorhanden (Demo)" },
+          { key: "geschaeftsordnung", label: "Hauptsatzung & Geschäftsordnung", done: true, hint: "Vorhanden (Demo)" },
+          { key: "fachkonzept", label: "Fachkonzept (z. B. Mobilität / Schule)", done: false, hint: "In der Vollversion als PDF hochladbar" },
+          { key: "sitzungsvorlage", label: "Aktuelle Sitzungsvorlagen", done: false, hint: "Direkt aus dem Ratsportal oder als PDF" },
+          { key: "beschluss", label: "Frühere Ratsbeschlüsse", done: false, hint: "Für automatischen Abgleich" },
+        ],
+      });
+    }
+    if (path === "/api/budget/search") return jsonResp({ count: 1, items: st.library.filter((d) => d.is_budget) });
+    if (path === "/api/radar/briefings") return jsonResp({ count: 1, items: [st.briefing] });
+    if (path === "/api/radar/run") return jsonResp(st.briefing);
+    if (path === "/api/radar/config") return jsonResp({ enabled: false, run_time: "07:30", topics: [], include_news: true });
+    if (path === "/api/storage/stats") return jsonResp({ total_mb: 0.2, dossiers_count: 0, motions_count: st.motions.length, sessions_count: st.sessions.length });
+    if (path === "/api/export/docx") return downloadTextDoc("RatUndTat-Entwurf.doc", body.markdown_text || "Entwurf");
+
+    return jsonResp({ ok: true, items: [], count: 0 });
+  };
+})();

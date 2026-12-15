@@ -1,0 +1,5701 @@
+/* Frontend controller for RatUndTat – Kommunaler Fraktions-Agent */
+
+// Automatically attach logged-in X-Session-Token to all /api/* requests for strict tenant isolation
+(() => {
+  const origFetch = window.fetch.bind(window);
+  window.fetch = (input, init = {}) => {
+    const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+    if (urlStr.startsWith("/api/")) {
+      const tok = localStorage.getItem("ratspilot_token") || "";
+      if (tok) {
+        const hdrs = new Headers(init.headers || {});
+        if (!hdrs.has("X-Session-Token")) hdrs.set("X-Session-Token", tok);
+        init = { ...init, headers: hdrs };
+      }
+    }
+    return origFetch(input, init);
+  };
+})();
+
+async function withBusyButton(btn, busyLabel, fn) {
+  if (!btn || btn.disabled) return;
+  const old = btn.textContent;
+  btn.disabled = true;
+  if (busyLabel) btn.textContent = busyLabel;
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+const state = {
+  bundeslaender: [],
+  demos: [],
+  attachedSources: [],
+  currentResult: null,
+  activeDocTab: "pruefantrag",
+  editMode: false,
+  vorlagePdfBase64: "",
+  vorlagePdfFilename: "",
+  currentVorlageResult: null,
+  currentCitizenResult: null,
+  budgetPdfBase64: "",
+  budgetPdfFilename: "",
+  currentFollowup: null,
+  profile: null,
+};
+
+// ---- Erweitertes Fraktionsprofil: Formular <-> Datenobjekt ----
+function addSchwerpunktRow(item = {}) {
+  const row = document.createElement("div");
+  row.className = "schwerpunkt-row";
+  row.innerHTML = `
+    <input type="text" class="sp-topic" placeholder="Thema (z. B. Schulwegsicherheit)" value="${escapeHtml(item.topic || "")}" />
+    <input type="text" class="sp-position" placeholder="Position der Fraktion" value="${escapeHtml(item.position || "")}" />
+    <select class="sp-prio" title="Priorität">
+      <option value="1" ${Number(item.prioritaet) === 1 ? "selected" : ""}>Prio 1</option>
+      <option value="2" ${!item.prioritaet || Number(item.prioritaet) === 2 ? "selected" : ""}>Prio 2</option>
+      <option value="3" ${Number(item.prioritaet) === 3 ? "selected" : ""}>Prio 3</option>
+    </select>
+    <button type="button" class="btn-remove" title="Entfernen">&times;</button>`;
+  row.querySelector(".btn-remove").addEventListener("click", () => row.remove());
+  document.getElementById("profSchwerpunkte").appendChild(row);
+}
+
+function collectExtended() {
+  const g = (id) => document.getElementById(id).value.trim();
+  const schwerpunkte = Array.from(document.querySelectorAll(".schwerpunkt-row"))
+    .map((row) => ({
+      topic: row.querySelector(".sp-topic").value.trim(),
+      position: row.querySelector(".sp-position").value.trim(),
+      prioritaet: parseInt(row.querySelector(".sp-prio").value, 10) || 2,
+    }))
+    .filter((s) => s.topic);
+  return {
+    partei: g("profPartei"),
+    leitbild: g("profLeitbild"),
+    programm_kernforderungen: g("profProgramm"),
+    rote_linien: g("profRoteLinien"),
+    schwerpunkte,
+    rolle: g("profRolle"),
+    haushaltslinie: g("profHaushaltslinie"),
+    sitze_fraktion: g("profSitzeFraktion"),
+    sitze_gesamt: g("profSitzeGesamt"),
+    ausschuesse: g("profAusschuesse"),
+    einwohner: g("profEinwohner"),
+    haushaltssicherung: document.getElementById("profHaushaltssicherung").checked,
+    ortsteile_zielgruppen: g("profOrtsteile"),
+    erfolge_projekte: g("profErfolge"),
+    netzwerk_partner: g("profNetzwerk"),
+    ton_stil: g("profTon"),
+    oparl_url: document.getElementById("profOparlUrl") ? g("profOparlUrl") : "",
+  };
+}
+
+function fillExtendedForm(ext) {
+  ext = ext || {};
+  const set = (id, v) => {
+    const n = document.getElementById(id);
+    if (n) n.value = v === 0 || v ? String(v) : "";
+  };
+  set("profPartei", ext.partei);
+  if (document.getElementById("quickPartySelect")) set("quickPartySelect", ext.partei);
+  set("profOparlUrl", ext.oparl_url);
+  if (ext.oparl_url && document.getElementById("oparlCustomUrl") && !document.getElementById("oparlCustomUrl").value.trim()) {
+    document.getElementById("oparlCustomUrl").value = ext.oparl_url;
+  }
+  const opHint = document.getElementById("profOparlHint");
+  if (opHint) {
+    opHint.textContent = ext.oparl_url
+      ? "Ratsportal verbunden ✓ — Vorlagen, Sitzungen und Tagesordnungen lassen sich direkt laden."
+      : "Wird beim Einrichten automatisch gesucht (falls eure Stadt ein offenes Ratsportal anbietet).";
+  }
+  set("profLeitbild", ext.leitbild);
+  set("profProgramm", ext.programm_kernforderungen);
+  set("profRoteLinien", ext.rote_linien);
+  set("profRolle", ext.rolle);
+  set("profHaushaltslinie", ext.haushaltslinie);
+  set("profSitzeFraktion", ext.sitze_fraktion || "");
+  set("profSitzeGesamt", ext.sitze_gesamt || "");
+  set("profAusschuesse", ext.ausschuesse);
+  set("profEinwohner", ext.einwohner || "");
+  document.getElementById("profHaushaltssicherung").checked = !!ext.haushaltssicherung;
+  set("profOrtsteile", ext.ortsteile_zielgruppen);
+  set("profErfolge", ext.erfolge_projekte);
+  set("profNetzwerk", ext.netzwerk_partner);
+  set("profTon", ext.ton_stil);
+  document.getElementById("profSchwerpunkte").innerHTML = "";
+  (ext.schwerpunkte || []).forEach((s) => addSchwerpunktRow(s));
+}
+
+function updateCompleteness(c) {
+  if (!c) return;
+  document.getElementById("profPercent").textContent = `${c.percent} %`;
+  document.getElementById("profBar").style.width = `${c.percent}%`;
+  document.getElementById("profMissing").textContent = (c.missing || []).length
+    ? `Noch offen: ${c.missing.join(", ")}`
+    : "Profil vollständig.";
+}
+
+function renderProfileInsights(ins) {
+  const box = document.getElementById("profileInsightsCard");
+  if (!ins || !ins.used) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  const items = [];
+  (ins.red_lines_hit || []).forEach((r) =>
+    items.push(`<li class="warn-line">Berührt rote Linie: ${escapeHtml(r)} – vor Einreichung intern klären</li>`)
+  );
+  if (ins.strategy && ins.strategy.advice) {
+    const st = ins.strategy;
+    const seats = st.sitze_fraktion && st.sitze_gesamt
+      ? ` (${st.sitze_fraktion} von ${st.sitze_gesamt} Sitzen${st.anteil_prozent ? `, ${st.anteil_prozent} %` : ""})`
+      : "";
+    items.push(`<li><strong>Empfohlenes Instrument:</strong> ${escapeHtml(st.preferred_instrument)}${escapeHtml(seats)}<br>${escapeHtml(st.advice)}</li>`);
+  }
+  (ins.matched_schwerpunkte || []).forEach((m) =>
+    items.push(`<li><strong>Fraktions-Schwerpunkt „${escapeHtml(m.topic)}“</strong> (Prio ${m.prioritaet}): ${escapeHtml(m.position || "keine Position hinterlegt")}</li>`)
+  );
+  (ins.hints || []).forEach((h) => items.push(`<li>${escapeHtml(h)}</li>`));
+  if (ins.haushaltssicherung) {
+    items.push(`<li class="warn-line">Haushaltssicherung: neue freiwillige Ausgaben sind genehmigungspflichtig – Prüfantrag oder kostenneutrale Deckung bevorzugen.</li>`);
+  }
+  if (ins.framing && ins.framing.active) {
+    items.push(
+      `<li><strong>Programmatische Akzentuierung (${escapeHtml(ins.framing.active)} · ${escapeHtml(ins.framing.party_label)}):</strong> ${escapeHtml(ins.framing.paragraph)}</li>`
+    );
+  }
+  box.innerHTML = `<h3>Aus dem Fraktionsprofil</h3><ul>${items.join("")}</ul>`;
+  box.classList.remove("hidden");
+}
+
+async function triggerDocxDownload(markdownText, meta, docKind) {
+  const token = localStorage.getItem("ratspilot_token") || "";
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers["X-Session-Token"] = token;
+  const r = await fetch("/api/export/docx", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      markdown_text: markdownText,
+      meta: meta || {},
+      doc_kind: docKind || "antrag",
+    }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.detail || "Word-Export fehlgeschlagen.");
+  }
+  const blob = await r.blob();
+  const citySlug = (meta?.city || "kommune").toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${docKind}-${citySlug}.docx`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+const el = (id) => document.getElementById(id);
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderRichTextWithBadges(text) {
+  let html = escapeHtml(text);
+  // Highlight [Q1], [Q2] as clickable citation pills
+  html = html.replace(/\[(Q\d+)\]/g, (_, qid) => {
+    return `<a href="#src-${qid}" class="cite-pill" data-qid="${qid}" title="Zur Belegstelle ${qid} springen">[${qid}]</a>`;
+  });
+  // Highlight [OFFEN: ...] markers
+  html = html.replace(/\[OFFEN:([^\]]+)\]/g, (_, inner) => {
+    return `<span class="open-pill">[OFFEN:${inner}]</span>`;
+  });
+  return html;
+}
+
+function markdownToHtml(md) {
+  const lines = String(md || "").split(/\r?\n/);
+  const out = [];
+  let inList = false;
+
+  const closeList = () => {
+    if (inList) {
+      out.push("</ul>");
+      inList = false;
+    }
+  };
+
+  const formatInline = (line) => {
+    let s = renderRichTextWithBadges(line);
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(
+      /(https?:\/\/[^\s<)]+)/g,
+      '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
+    );
+    return s;
+  };
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+    if (trimmed === "---") {
+      closeList();
+      out.push("<hr class='divider' />");
+      continue;
+    }
+    if (trimmed.startsWith("# ")) {
+      closeList();
+      out.push(`<h1>${formatInline(trimmed.slice(2))}</h1>`);
+      continue;
+    }
+    if (trimmed.startsWith("## ")) {
+      closeList();
+      out.push(`<h2>${formatInline(trimmed.slice(3))}</h2>`);
+      continue;
+    }
+    if (trimmed.startsWith("### ")) {
+      closeList();
+      out.push(`<h3>${formatInline(trimmed.slice(4))}</h3>`);
+      continue;
+    }
+    if (trimmed.startsWith("> ")) {
+      closeList();
+      out.push(`<blockquote>${formatInline(trimmed.slice(2))}</blockquote>`);
+      continue;
+    }
+    if (/^[-*]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
+      if (!inList) {
+        out.push("<ul>");
+        inList = true;
+      }
+      const content = trimmed.replace(/^([-*]|\d+\.)\s+/, "");
+      out.push(`<li>${formatInline(content)}</li>`);
+      continue;
+    }
+    closeList();
+    out.push(`<p>${formatInline(trimmed)}</p>`);
+  }
+  closeList();
+  return out.join("\n");
+}
+
+function showSourceStatus(msg, isError = false) {
+  const box = el("sourceStatusMsg");
+  box.textContent = msg;
+  box.classList.toggle("error", isError);
+  box.classList.remove("hidden");
+}
+
+function updateActiveContextSummary() {
+  const sum = el("activeContextSummary");
+  if (!sum) return;
+  const city = (el("cityInput")?.value || "").trim() || "Ort wählen";
+  const council = (el("councilSelect")?.value || "").trim() || "Gremium";
+  sum.textContent = `${city} · ${council}`;
+}
+
+async function copyWithFeedback(btn, text) {
+  if (!text) return;
+  await navigator.clipboard.writeText(text);
+  const old = btn.textContent;
+  btn.textContent = "Kopiert ✓";
+  setTimeout(() => (btn.textContent = old), 1500);
+}
+
+function updateStateLawBadge(detected = true) {
+  updateActiveContextSummary();
+  const code = el("stateSelect").value;
+  const bl = state.bundeslaender.find((b) => b.code === code);
+  const pill = el("lawBadge");
+  if (!bl) {
+    pill.textContent = "Bundesland wählen!";
+    pill.classList.add("warn");
+    return;
+  }
+  const councilVal = (el("councilSelect").value || "").toLowerCase();
+  const isCounty = councilVal.includes("kreis") || councilVal.includes("landkreis");
+  if (!detected) {
+    pill.textContent = `Bundesland prüfen (${bl.law_short})`;
+    pill.classList.add("warn");
+  } else {
+    pill.textContent = isCounty ? `Kreisrecht (${bl.name})` : `${bl.law_short} (${bl.name})`;
+    pill.classList.remove("warn");
+  }
+  const dl = el("councilSuggestions");
+  dl.innerHTML = (bl.councils || []).map((c) => `<option value="${escapeHtml(c)}"></option>`).join("");
+}
+
+async function refreshArchiveStats() {
+  const city = el("cityInput").value.trim();
+  try {
+    const r = await fetch(`/api/archive/stats?city=${encodeURIComponent(city)}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    el("archiveCountInfo").textContent = `${d.city_count || 0} Einträge für ${city || "Ort"} (Gesamt: ${d.total_all || 0})`;
+  } catch (_) {
+    // ignore
+  }
+}
+
+function renderAttachedSources() {
+  const container = el("attachedSourcesList");
+  const count = state.attachedSources.length;
+  el("sourceCountBadge").textContent = `${count} eigene Quelle${count === 1 ? "" : "n"}`;
+
+  if (!count) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const typeLabel = {
+    pdf: "PDF-Dokument",
+    url: "Web-Quelle",
+    oparl: "OParl-RIS",
+    manual: "Textauszug",
+  };
+
+  container.innerHTML = state.attachedSources
+    .map(
+      (s, idx) => `
+      <div class="source-chip">
+        <div>
+          <div class="source-chip-title">[Lokal ${idx + 1}] ${escapeHtml(s.title)}</div>
+          <div class="source-chip-meta">
+            ${escapeHtml(typeLabel[s.source_type] || "Quelle")} · ${escapeHtml(s.publisher || "")}
+            ${s.page_count ? ` · ${s.page_count} Seite(n)` : ""}
+          </div>
+        </div>
+        <button type="button" class="btn-remove" data-remove-idx="${idx}" title="Quelle entfernen">&times;</button>
+      </div>`
+    )
+    .join("");
+
+  container.querySelectorAll("[data-remove-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-remove-idx"));
+      state.attachedSources.splice(idx, 1);
+      renderAttachedSources();
+    });
+  });
+}
+
+async function refreshHistoryDropdown() {
+  // History dropdown replaced by explicit per-idea / per-draft saving into Library & Tracker
+}
+
+function renderResult(result) {
+  state.currentResult = result;
+  el("emptyState").classList.add("hidden");
+  el("resultContainer").classList.remove("hidden");
+
+  const meta = result.meta || {};
+  const comp = result.competency_check || {};
+  const audit = result.audit || {};
+
+  if (meta.pii_redacted_count > 0) {
+    const piiBox = el("piiNotice");
+    piiBox.textContent = `DSGVO-Schutz aktiv: ${meta.pii_redacted_count} personenbezogene Angabe(n) (E-Mail/Telefon/IBAN) wurden automatisch geschwärzt.`;
+    piiBox.classList.remove("hidden");
+  }
+
+  const nonPublicWarn =
+    (meta.non_public_markers || []).length > 0
+      ? `<div class="open-pill" style="margin-top:6px;">Nicht-öffentlicher Hinweis erkannt (${escapeHtml(
+          meta.non_public_markers.join(", ")
+        )}) – Cloud-KI gesperrt, nur lokale Verarbeitung.</div>`
+      : "";
+  const archiveInfo =
+    meta.archive_hits_added > 0
+      ? `<span class="j-tag" style="background:#e4f4ee;border-color:#9fd6c4;color:#0c5e47;">+${meta.archive_hits_added} Archiv-Vorbeschluss/Quelle automatisch eingebunden</span>`
+      : "";
+
+  el("jurisdictionCard").innerHTML = `
+    <h3>Kommunalrechtliche Einordnung &amp; Zuständigkeit (${escapeHtml(meta.city)} · ${escapeHtml(meta.state_name)})</h3>
+    <div class="jurisdiction-meta">
+      <span class="j-tag">Rechtsrahmen (${escapeHtml(meta.legal_scope || "Kommune")}): ${escapeHtml(meta.law_short)}</span>
+      <span class="j-tag">Gremium: ${escapeHtml(meta.council_type)}</span>
+      <span class="j-tag">Fachausschuss: ${escapeHtml(comp.committee || "")}</span>
+      <span class="j-tag">Status: ${escapeHtml(comp.status || "")}</span>
+      ${archiveInfo}
+    </div>
+    <p style="margin:0 0 6px;">${escapeHtml(comp.explanation || "")}</p>
+    <div style="font-size:12px;color:#334e68;">
+      <strong>Antragsrecht:</strong> ${escapeHtml(comp.legal_basis_motion || "")} ·
+      <strong>Fragerecht:</strong> ${escapeHtml(comp.legal_basis_inquiry || "")}
+    </div>
+    ${nonPublicWarn}
+  `;
+
+  el("engineBadge").textContent = result.engine_used || "";
+  renderProfileInsights(result.profile_insights);
+
+  // Ideas Grid (each idea can be saved individually to Tracker/Calendar or Library)
+  const ideasArr = result.ideas || [];
+  el("ideasGrid").innerHTML = ideasArr
+    .map(
+      (idea, idx) => `
+      <article class="idea-card">
+        <div class="idea-top">
+          <span class="idea-instrument">${escapeHtml(idea.instrument)}</span>
+          <span class="idea-horizon">${escapeHtml(idea.effort_horizon)}</span>
+        </div>
+        <h3>${escapeHtml(idea.title)}</h3>
+        <p>${renderRichTextWithBadges(idea.summary)}</p>
+        <div class="idea-open"><strong>Vor Ort zu klären:</strong> ${escapeHtml(idea.open_facts)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;">
+          <button type="button" class="btn-secondary btn-small" data-save-idea-tracker="${idx}">Unter Laufende Anträge merken</button>
+          <button type="button" class="btn-link" data-save-idea-lib="${idx}" style="font-size:12.5px;">In Bibliothek ablegen</button>
+        </div>
+      </article>`
+    )
+    .join("");
+
+  el("ideasGrid").querySelectorAll("[data-save-idea-tracker]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idea = ideasArr[Number(btn.getAttribute("data-save-idea-tracker"))];
+      if (!idea) return;
+      const r = await fetch("/api/tracker", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          city: meta.city || el("cityInput").value.trim(),
+          council_type: meta.council_type || el("councilSelect").value.trim(),
+          title: idea.title,
+          motion_type: idea.instrument || "Prüfantrag",
+          committee: comp.committee || "",
+          status: "Entwurf",
+          notes: `${idea.summary}\nOffen: ${idea.open_facts}`,
+        }),
+      });
+      if (r.ok) {
+        btn.textContent = "Unter Laufende Anträge ✓";
+        btn.disabled = true;
+      }
+    });
+  });
+
+  el("ideasGrid").querySelectorAll("[data-save-idea-lib]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idea = ideasArr[Number(btn.getAttribute("data-save-idea-lib"))];
+      if (!idea) return;
+      const r = await fetch("/api/library/save-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          city: meta.city || el("cityInput").value.trim(),
+          title: idea.title,
+          doc_kind: "idee",
+          markdown_text: `${idea.title}\n\nInstrument: ${idea.instrument}\n\n${idea.summary}\n\nVor Ort zu klären: ${idea.open_facts}`,
+          faction_name: meta.faction_name || el("factionInput").value.trim(),
+        }),
+      });
+      if (r.ok) {
+        btn.textContent = "In Bibliothek ✓";
+        btn.disabled = true;
+        refreshArchiveStats();
+      }
+    });
+  });
+
+  // Active Document Tab
+  renderActiveDocument();
+
+  // Open Verifications Box
+  const checks = audit.open_verifications || [];
+  el("openChecksBox").innerHTML = `
+    <h4>Offene Prüfpunkte vor Einreichung im Ratsbüro (${checks.length})</h4>
+    <ul>
+      ${checks.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}
+    </ul>
+  `;
+
+  // Full Sources Audit List
+  const typeBadge = {
+    pdf: "PDF-Vorlage",
+    archive_pdf: "Eigene Unterlage (PDF)",
+    oparl_archive: "Ratsportal",
+    ris_html: "Ratsportal / Webseite",
+    demo_archive: "Beispiel-Unterlage",
+    url: "Webseite",
+    oparl: "Ratsportal",
+    manual: "Eigene Notiz",
+    law: "Gemeinde-/Kreisordnung",
+    profile: "Fraktionsprofil (Eigenangabe)",
+    funding_law: "Fachgesetz / Förderprogramm",
+  };
+
+  el("sourcesAuditList").innerHTML = (result.sources || [])
+    .map(
+      (s) => `
+      <div class="audit-source-card" id="src-${escapeHtml(s.id)}">
+        <div class="audit-source-head">
+          <div>
+            <span class="cite-pill">[${escapeHtml(s.id)}]</span>
+            <strong>${escapeHtml(s.citation_label)}</strong>
+          </div>
+          <span class="badge-subtle">${escapeHtml(typeBadge[s.source_type] || s.source_type)}</span>
+        </div>
+        <div style="font-size:12.5px;color:#52606d;">
+          Herausgeber/Quelle: ${escapeHtml(s.publisher)} · Stand/Abruf: ${escapeHtml(s.date)}
+          ${
+            s.url
+              ? ` · <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">Originalquelle öffnen ↗</a>`
+              : ""
+          }
+        </div>
+        <div class="audit-quote">
+          <strong>Extrahierte Belegstelle:</strong> „${escapeHtml(s.primary_quote || "")}“
+        </div>
+      </div>`
+    )
+    .join("");
+
+  bindCitationJumpLinks();
+  if (typeof refreshDraftSessionSelect === "function") refreshDraftSessionSelect();
+}
+
+async function refreshDraftSessionSelect() {
+  const sels = [el("draftAssignSession"), el("vorlageAssignSession")].filter(Boolean);
+  if (!sels.length) return;
+  try {
+    const r = await fetch("/api/calendar/sessions");
+    if (!r.ok) return;
+    const d = await r.json();
+    const upcoming = (d.items || []).filter((s) => s.days_until_session === null || s.days_until_session >= 0);
+    const optsHtml =
+      `<option value="">Ziel-Sitzung (optional später)</option>` +
+      upcoming
+        .map(
+          (s) =>
+            `<option value="${s.id}">${escapeHtml(s.session_date)} · ${escapeHtml(s.title)}${
+              s.deadline_date ? ` (Frist: ${escapeHtml(s.deadline_date)})` : ""
+            }</option>`
+        )
+        .join("");
+    sels.forEach((sel) => {
+      const curVal = sel.value;
+      sel.innerHTML = optsHtml;
+      if (curVal && upcoming.some((s) => String(s.id) === String(curVal))) sel.value = curVal;
+    });
+  } catch (_) {}
+}
+
+const DRAFT_AUTOSAVE_KEY = "ratundtat_draft_autosave";
+let draftAutosaveTimer = null;
+
+function saveDraftAutosaveNow() {
+  try {
+    if (state.editMode && state.currentResult && state.currentResult.documents && el("docEditor")) {
+      state.currentResult.documents[state.activeDocTab] = el("docEditor").value;
+    }
+    const topic = el("topicInput") ? el("topicInput").value : "";
+    const context = el("contextInput") ? el("contextInput").value : "";
+    if (!topic.trim() && !context.trim() && !state.currentResult) {
+      localStorage.removeItem(DRAFT_AUTOSAVE_KEY);
+      return;
+    }
+    const snapshot = {
+      topic,
+      context,
+      activeDocTab: state.activeDocTab || "pruefantrag",
+      editMode: !!state.editMode,
+      currentResult: state.currentResult || null,
+      savedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(DRAFT_AUTOSAVE_KEY, JSON.stringify(snapshot));
+  } catch (_) {
+    // ignore storage quota errors
+  }
+}
+
+function scheduleDraftAutosave() {
+  clearTimeout(draftAutosaveTimer);
+  draftAutosaveTimer = setTimeout(saveDraftAutosaveNow, 250);
+}
+
+function clearDraftAutosave() {
+  clearTimeout(draftAutosaveTimer);
+  try {
+    localStorage.removeItem(DRAFT_AUTOSAVE_KEY);
+  } catch (_) {}
+}
+
+function renderActiveDocument() {
+  if (!state.currentResult) return;
+  const docs = state.currentResult.documents || {};
+  const rawMd = docs[state.activeDocTab] || "";
+  const viewer = el("docViewer");
+  const editor = el("docEditor");
+
+  editor.value = rawMd;
+  viewer.innerHTML = markdownToHtml(rawMd);
+
+  viewer.classList.toggle("hidden", state.editMode);
+  editor.classList.toggle("hidden", !state.editMode);
+  el("btnToggleEdit").textContent = state.editMode ? "Vorschau anzeigen" : "Text bearbeiten";
+  document.querySelectorAll(".dtab").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-doc") === state.activeDocTab);
+  });
+  bindCitationJumpLinks();
+}
+
+function bindCitationJumpLinks() {
+  document.querySelectorAll(".cite-pill[data-qid]").forEach((link) => {
+    link.addEventListener("click", (ev) => {
+      const qid = link.getAttribute("data-qid");
+      const target = document.getElementById(`src-${qid}`);
+      if (target) {
+        ev.preventDefault();
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.add("highlight");
+        setTimeout(() => target.classList.remove("highlight"), 1800);
+      }
+    });
+  });
+}
+
+async function init() {
+  const resp = await fetch("/api/config");
+  const cfg = await resp.json();
+  state.bundeslaender = cfg.bundeslaender || [];
+  state.demos = cfg.demos || [];
+
+  // Populate Bundesländer
+  const stateSel = el("stateSelect");
+  const stateOpts = state.bundeslaender
+    .map((b) => `<option value="${b.code}">${escapeHtml(b.name)} (${escapeHtml(b.law_short)})</option>`)
+    .join("");
+  stateSel.innerHTML = stateOpts;
+  el("profState").innerHTML = stateOpts;
+
+  // Populate party dropdowns (Profil + 1-Minuten-Einrichtung)
+  const partySel = el("profPartei");
+  const quickPartySel = el("quickPartySelect");
+  if ((cfg.party_profiles || []).length) {
+    const optsHtml = cfg.party_profiles
+      .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`)
+      .join("");
+    if (partySel) partySel.innerHTML = optsHtml;
+    if (quickPartySel) quickPartySel.innerHTML = optsHtml;
+  }
+  if (partySel && quickPartySel) {
+    quickPartySel.addEventListener("change", () => {
+      partySel.value = quickPartySel.value;
+    });
+    partySel.addEventListener("change", () => {
+      quickPartySel.value = partySel.value;
+    });
+  }
+
+  // Apply persisted faction profile
+  state.profile = cfg.profile || null;
+  if (state.profile) {
+    el("cityInput").value = state.profile.city || "Kerpen";
+    stateSel.value = state.profile.state_code || "NW";
+    el("councilSelect").value = state.profile.council_type || "Rat der Stadt";
+    el("factionInput").value = state.profile.faction_name || "Ratsfraktion vor Ort";
+    el("profCity").value = state.profile.city || "Kerpen";
+    el("profState").value = state.profile.state_code || "NW";
+    el("profCouncil").value = state.profile.council_type || "Rat der Stadt";
+    el("profFaction").value = state.profile.faction_name || "Ratsfraktion vor Ort";
+    el("profAddress").value = state.profile.letterhead_address || "";
+    el("profSignatory").value = state.profile.signatory_name || "";
+    el("profDeadlineDays").value = String(state.profile.motion_deadline_days || 14);
+    el("profManifesto").value = state.profile.manifesto_notes || "";
+    fillExtendedForm(state.profile.extended);
+    updateCompleteness(state.profile.completeness);
+  } else {
+    stateSel.value = "NW";
+  }
+  updateStateLawBadge(true);
+  if (el("quickSetupDetails")) {
+    const isSetupDone =
+      localStorage.getItem("ratundtat_setup_done") === "1" ||
+      !!(state.profile && (state.profile.letterhead_address || state.profile.signatory_name));
+    if (isSetupDone) {
+      el("quickSetupDetails").removeAttribute("open");
+      if (el("quickSetupSummaryLabel") && state.profile) {
+        el("quickSetupSummaryLabel").textContent = `Eingerichtet für ${state.profile.city || "Kommune"} · ${
+          state.profile.council_type || "Rat"
+        } (ändern / PDFs nachladen)`;
+      }
+    }
+  }
+
+  // Populate Glossary (plain-language civic guide)
+  const glossaryBox = el("civicGlossaryBox");
+  if (glossaryBox && (cfg.glossary || []).length) {
+    glossaryBox.innerHTML = cfg.glossary
+      .map(
+        (g) => `<div class="audit-source-card" style="padding:9px 12px;">
+          <strong style="color:var(--primary);">${escapeHtml(g.term)}</strong>
+          <div style="font-size:13px;color:var(--ink);margin-top:2px;">${escapeHtml(g.explanation)}</div>
+        </div>`
+      )
+      .join("");
+  }
+
+  function renderStarterPack(items) {
+    const box = el("starterPackList");
+    if (!box) return;
+    box.innerHTML = (items || [])
+      .map(
+        (it) => `<div class="audit-source-card" style="padding:9px 12px;">
+          <div class="audit-source-head">
+            <strong>${escapeHtml(it.title)}</strong>
+            <span class="${it.source_type === "media_source" ? "open-pill" : "cite-pill"}">${escapeHtml(it.paper_type)}</span>
+          </div>
+          <div style="font-size:12.5px;color:#52606d;">
+            ${escapeHtml(it.excerpt)}
+            ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Öffnen ↗</a>` : ""}
+          </div>
+        </div>`
+      )
+      .join("");
+  }
+  renderStarterPack(cfg.starter_pack || []);
+
+  await refreshArchiveStats();
+
+  // City auto-detect Bundesland (no silent NRW override)
+  let cityTimer = null;
+  el("cityInput").addEventListener("input", () => {
+    clearTimeout(cityTimer);
+    cityTimer = setTimeout(async () => {
+      const city = el("cityInput").value.trim();
+      await refreshArchiveStats();
+      if (city.length < 3) return;
+      const r = await fetch(`/api/detect-state?city=${encodeURIComponent(city)}`);
+      if (r.ok) {
+        const d = await r.json();
+        if (d.detected && d.state_code) {
+          el("stateSelect").value = d.state_code;
+          updateStateLawBadge(true);
+  if (el("quickSetupDetails")) {
+    const isSetupDone =
+      localStorage.getItem("ratundtat_setup_done") === "1" ||
+      !!(state.profile && (state.profile.letterhead_address || state.profile.signatory_name));
+    if (isSetupDone) {
+      el("quickSetupDetails").removeAttribute("open");
+      if (el("quickSetupSummaryLabel") && state.profile) {
+        el("quickSetupSummaryLabel").textContent = `Eingerichtet für ${state.profile.city || "Kommune"} · ${
+          state.profile.council_type || "Rat"
+        } (ändern / PDFs nachladen)`;
+      }
+    }
+  }
+        } else {
+          updateStateLawBadge(false);
+        }
+      }
+    }, 250);
+  });
+
+  el("stateSelect").addEventListener("change", () => updateStateLawBadge(true));
+  el("councilSelect").addEventListener("input", () => updateStateLawBadge(true));
+
+  // Local FTS5 Archive actions
+  el("btnSeedArchive").addEventListener("click", async () => {
+    const city = el("cityInput").value.trim() || "Kerpen";
+    showSourceStatus(`Lade Beispiel-Ratsarchiv für ${city} …`);
+    const r = await fetch("/api/archive/seed-sample", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city }),
+    });
+    const d = await r.json();
+    showSourceStatus(d.message || "Beispiel-Archiv geladen.", !r.ok);
+    await refreshArchiveStats();
+  });
+
+  el("btnSyncOparlArchive").addEventListener("click", async () => {
+    const city = el("cityInput").value.trim();
+    const customUrl = el("oparlCustomUrl").value.trim();
+    showSourceStatus(`Lade aktuelle Vorlagen aus dem Ratsportal für ${city} …`);
+    const r = await fetch("/api/archive/sync-oparl", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, custom_oparl_url: customUrl, max_pages: 5 }),
+    });
+    const d = await r.json();
+    showSourceStatus(d.message || "Vorlagen aus dem Ratsportal übernommen.", !d.connected);
+    await refreshArchiveStats();
+  });
+
+  el("btnSearchArchive").addEventListener("click", async () => {
+    const city = el("cityInput").value.trim();
+    const query = el("archiveQueryInput").value.trim() || el("topicInput").value.trim();
+    const box = el("archiveResults");
+    const r = await fetch("/api/archive/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, query, limit: 6 }),
+    });
+    const d = await r.json();
+    const items = d.items || [];
+    if (!items.length) {
+      box.innerHTML = `<div class="helper-text">Keine Treffer im lokalen Archiv für ${escapeHtml(city)}. Lade z. B. ein PDF oder klicke „Beispiel-Archiv laden“.</div>`;
+      return;
+    }
+    box.innerHTML = items
+      .map(
+        (it, i) => `
+        <div class="oparl-item">
+          <div>
+            <strong>${escapeHtml(it.title)}</strong>
+            <div class="source-chip-meta">${escapeHtml(it.paper_type)} · ${escapeHtml(it.date)}</div>
+          </div>
+          <button type="button" class="btn-secondary btn-small" data-arch-idx="${i}">Als Quelle</button>
+        </div>`
+      )
+      .join("");
+    box.querySelectorAll("[data-arch-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosen = items[Number(btn.getAttribute("data-arch-idx"))];
+        state.attachedSources.push(chosen);
+        renderAttachedSources();
+        btn.textContent = "Übernommen ✓";
+        btn.disabled = true;
+      });
+    });
+  });
+
+  el("archivePdfInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const city = el("cityInput").value.trim() || "Kommune";
+    showSourceStatus(`Indiziere PDF „${file.name}“ seitenweise ins Archiv für ${city} …`);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const r = await fetch("/api/archive/index-pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city,
+            filename: file.name,
+            content_base64: String(reader.result || ""),
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Archiv-Indizierung fehlgeschlagen.");
+        showSourceStatus(d.message);
+        await refreshArchiveStats();
+      } catch (err) {
+        showSourceStatus(err.message, true);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  // Source input tabs
+  document.querySelectorAll(".stab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".stab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".stab-pane").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      el(`stab-${btn.getAttribute("data-stab")}`).classList.add("active");
+    });
+  });
+
+  // PDF Upload -> Base64 extraction (+ optional auto-save to Library)
+  const handlePdfFile = async (file) => {
+    if (!file) return;
+    showSourceStatus(`Extrahiere PDF „${file.name}“ seitengenau …`);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const b64 = String(reader.result || "");
+        const r = await fetch("/api/sources/pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: file.name,
+            content_base64: b64,
+          }),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || "PDF-Fehler");
+        state.attachedSources.push(data);
+        renderAttachedSources();
+        let extraMsg = "";
+        if (el("pdfAutoSaveLibrary") && el("pdfAutoSaveLibrary").checked) {
+          const city = el("cityInput").value.trim() || "Kommune";
+          const rArch = await fetch("/api/archive/index-pdf", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ city, filename: file.name, content_base64: b64 }),
+          });
+          if (rArch.ok) {
+            extraMsg = " & in der Bibliothek gespeichert";
+            await refreshArchiveStats();
+          }
+        }
+        showSourceStatus(`PDF „${data.title}“ (${data.page_count} Seiten) als Quelle hinzugefügt${extraMsg}.`);
+      } catch (err) {
+        showSourceStatus(err.message, true);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  el("pdfFileInput").addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handlePdfFile(e.target.files[0]);
+      e.target.value = "";
+    }
+  });
+
+  const dropzone = document.querySelector(".dropzone");
+  dropzone.addEventListener("dragover", (e) => e.preventDefault());
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handlePdfFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  // URL Source fetch
+  el("btnAddUrl").addEventListener("click", async () => {
+    const url = el("urlSourceInput").value.trim();
+    if (!url) return;
+    showSourceStatus("Lade und extrahiere Web-Quelle …");
+    try {
+      const r = await fetch("/api/sources/url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || "URL konnte nicht geladen werden.");
+      state.attachedSources.push(data);
+      el("urlSourceInput").value = "";
+      renderAttachedSources();
+      showSourceStatus(`Web-Quelle „${data.title}“ erfolgreich eingebunden.`);
+    } catch (err) {
+      showSourceStatus(err.message, true);
+    }
+  });
+
+  // OParl RIS Search
+  el("btnSearchOparl").addEventListener("click", async () => {
+    const city = el("cityInput").value.trim();
+    const query = el("oparlQueryInput").value.trim() || el("topicInput").value.trim();
+    const customUrl = el("oparlCustomUrl").value.trim();
+    const box = el("oparlResults");
+    box.innerHTML = `<div class="helper-text">Frage OParl-Schnittstelle ab …</div>`;
+    try {
+      const r = await fetch("/api/sources/oparl", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city, query, custom_oparl_url: customUrl }),
+      });
+      const data = await r.json();
+      showSourceStatus(data.message || "OParl-Abfrage abgeschlossen.", !data.connected);
+      const papers = data.papers || [];
+      box.innerHTML = papers
+        .map(
+          (p, i) => `
+          <div class="oparl-item">
+            <div>
+              <strong>${escapeHtml(p.title)}</strong>
+              <div class="source-chip-meta">${escapeHtml(p.publisher)} · ${escapeHtml(p.date)}</div>
+            </div>
+            <button type="button" class="btn-secondary btn-small" data-oparl-idx="${i}">Übernehmen</button>
+          </div>`
+        )
+        .join("");
+
+      box.querySelectorAll("[data-oparl-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = papers[Number(btn.getAttribute("data-oparl-idx"))];
+          state.attachedSources.push(item);
+          renderAttachedSources();
+          btn.textContent = "Übernommen ✓";
+          btn.disabled = true;
+        });
+      });
+    } catch (err) {
+      box.innerHTML = "";
+      showSourceStatus(err.message, true);
+    }
+  });
+
+  // Manual Source Add
+  el("btnAddManual").addEventListener("click", () => {
+    const title = el("manualTitle").value.trim();
+    const publisher = el("manualPublisher").value.trim() || "Interne Fraktionsunterlage";
+    const excerpt = el("manualExcerpt").value.trim();
+    if (!title || !excerpt) {
+      showSourceStatus("Bitte Titel und Textauszug für die manuelle Quelle angeben.", true);
+      return;
+    }
+    state.attachedSources.push({
+      source_type: "manual",
+      title,
+      publisher,
+      url: "",
+      date: new Date().toISOString().slice(0, 10),
+      excerpt,
+    });
+    el("manualTitle").value = "";
+    el("manualPublisher").value = "";
+    el("manualExcerpt").value = "";
+    renderAttachedSources();
+    showSourceStatus(`Quelle „${title}“ hinzugefügt.`);
+  });
+
+  // Explicit GDPR / PII scrub button
+  el("btnAnonymize").addEventListener("click", async () => {
+    const text = el("contextInput").value;
+    if (!text.trim()) return;
+    const r = await fetch("/api/anonymize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      el("contextInput").value = d.cleaned_text;
+      const piiBox = el("piiNotice");
+      piiBox.textContent =
+        d.total_redacted > 0
+          ? `DSGVO-Bereinigung durchgeführt: ${d.total_redacted} personenbezogene Angabe(n) entfernt.`
+          : "DSGVO-Check: Keine E-Mail-Adressen, Telefonnummern oder IBANs erkannt.";
+      piiBox.classList.remove("hidden");
+    }
+  });
+
+  // LLM Provider label update
+  el("llmProvider").addEventListener("change", () => {
+    const opt = el("llmProvider").selectedOptions[0];
+    el("llmSummaryLabel").textContent = opt ? opt.textContent : "";
+  });
+
+  // Document tabs
+  document.querySelectorAll(".dtab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (state.editMode && state.currentResult) {
+        state.currentResult.documents[state.activeDocTab] = el("docEditor").value;
+      }
+      document.querySelectorAll(".dtab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.activeDocTab = btn.getAttribute("data-doc");
+      renderActiveDocument();
+      saveDraftAutosaveNow();
+    });
+  });
+
+  // Document actions (Edit, Copy, Download MD, Print)
+  el("btnToggleEdit").addEventListener("click", () => {
+    if (!state.currentResult) return;
+    if (state.editMode) {
+      state.currentResult.documents[state.activeDocTab] = el("docEditor").value;
+    }
+    state.editMode = !state.editMode;
+    renderActiveDocument();
+    saveDraftAutosaveNow();
+  });
+
+  if (el("topicInput")) el("topicInput").addEventListener("input", scheduleDraftAutosave);
+  if (el("contextInput")) el("contextInput").addEventListener("input", scheduleDraftAutosave);
+  if (el("docEditor")) {
+    el("docEditor").addEventListener("input", () => {
+      if (state.currentResult && state.currentResult.documents) {
+        state.currentResult.documents[state.activeDocTab] = el("docEditor").value;
+      }
+      scheduleDraftAutosave();
+    });
+  }
+
+  el("btnCopyDoc").addEventListener("click", async () => {
+    if (!state.currentResult) return;
+    const txt = state.editMode
+      ? el("docEditor").value
+      : state.currentResult.documents[state.activeDocTab] || "";
+    await copyWithFeedback(el("btnCopyDoc"), txt);
+  });
+
+  if (el("btnSettingsGoToGate")) {
+    el("btnSettingsGoToGate").addEventListener("click", () => {
+      sessionStorage.removeItem("ratspilot_guest");
+      showLandingGate();
+    });
+  }
+
+  el("btnPrintDoc").addEventListener("click", () => window.print());
+
+  let activeLibCategory = "all";
+
+  const modeToNavGroup = {
+    uebersicht: "uebersicht",
+    antrag: "antraege",
+    vorlage: "antraege",
+    buerger: "antraege",
+    tracker: "tracker",
+    kalender: "kalender",
+    bibliothek: "unterlagen",
+    haushalt: "unterlagen",
+    kontakte: "kontakte",
+    radar: "uebersicht",
+    profil: "profile_menu",
+    settings: "profile_menu",
+  };
+
+  function setAccountPillLabel(txt) {
+    if (el("accountPillLabel")) {
+      el("accountPillLabel").textContent = txt;
+    } else if (el("btnAccountPill")) {
+      el("btnAccountPill").textContent = txt;
+    }
+  }
+
+  function activateMode(rawMode) {
+    let mode = rawMode || "uebersicht";
+    if (mode === "haushalt") {
+      activeLibCategory = "haushalt";
+      mode = "bibliothek";
+    }
+    const navGrp = modeToNavGroup[mode] || "uebersicht";
+    document.querySelectorAll(".group-btn[data-nav-group]").forEach((g) => {
+      g.classList.toggle("active", g.getAttribute("data-nav-group") === navGrp);
+    });
+    if (el("btnAccountPill")) {
+      el("btnAccountPill").classList.toggle("active", navGrp === "profile_menu");
+    }
+    [
+      "uebersicht",
+      "antrag",
+      "vorlage",
+      "buerger",
+      "kalender",
+      "tracker",
+      "haushalt",
+      "profil",
+      "bibliothek",
+      "kontakte",
+      "radar",
+      "settings",
+    ].forEach((m) => {
+      if (el(`mode-${m}`)) el(`mode-${m}`).classList.toggle("hidden", m !== mode);
+    });
+    if (mode === "uebersicht" && typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+    if (mode === "kalender" && typeof refreshCalendarView === "function") refreshCalendarView();
+    if (mode === "tracker") refreshTrackerList();
+    if (mode === "bibliothek") refreshLibrary();
+    if (mode === "kontakte" && typeof refreshContacts === "function") refreshContacts();
+    if (mode === "radar") refreshRadarView();
+    if (mode === "settings") {
+      refreshSettingsAndAuth();
+      if (typeof refreshStorageStats === "function") refreshStorageStats();
+    }
+  }
+
+  // --- Mode 9: Einstellungen, Konto & Supabase ---
+  function getSessionToken() {
+    return localStorage.getItem("ratspilot_token") || "";
+  }
+
+  function applyAppSettings(s) {
+    if (!s) return;
+    document.body.classList.toggle("font-large", s.font_scale === "large");
+    if (el("framingSelect") && s.default_framing) el("framingSelect").value = s.default_framing;
+    if (el("autoArchiveCheckbox") && typeof s.default_auto_archive === "boolean") {
+      el("autoArchiveCheckbox").checked = s.default_auto_archive;
+    }
+    if (el("pdfAutoSaveLibrary") && typeof s.default_auto_save_pdf === "boolean") {
+      el("pdfAutoSaveLibrary").checked = s.default_auto_save_pdf;
+    }
+    if (el("setDefaultFraming")) el("setDefaultFraming").value = s.default_framing || "aus";
+    if (el("setFontScale")) el("setFontScale").value = s.font_scale || "normal";
+    if (el("setAutoArchive")) el("setAutoArchive").checked = s.default_auto_archive !== false;
+    if (el("setAutoSavePdf")) el("setAutoSavePdf").checked = s.default_auto_save_pdf !== false;
+    if (el("setAuthMode")) el("setAuthMode").value = s.auth_mode || "local";
+    if (el("setSupabaseUrl")) el("setSupabaseUrl").value = s.supabase_url || "";
+    if (el("setSupabaseKey")) el("setSupabaseKey").value = "";
+    if (el("setSupabaseStatus")) {
+      el("setSupabaseStatus").textContent = s.supabase_configured ? "(verbunden ✓)" : "(nicht konfiguriert)";
+    }
+  }
+
+  function renderAuthContext(ctx) {
+    const auth = !!(ctx && ctx.authenticated && ctx.user);
+    el("authGuestBox").classList.toggle("hidden", auth);
+    el("authUserBox").classList.toggle("hidden", !auth);
+    if (!auth) {
+      el("authStatusPill").textContent = "Lokal (Gast)";
+      setAccountPillLabel("Fraktion & Profil");
+      return;
+    }
+    const u = ctx.user;
+    const f = ctx.faction || {};
+    const roleLabelMap = {
+      vorsitz: "Fraktionsvorsitz",
+      geschaeftsstelle: "Geschäftsführung",
+      mitglied: "Ratsmitglied",
+      sachkundig: "Sachkundige/r Bürger/in",
+    };
+    const humanRole = (r) => roleLabelMap[r] || r || "Ratsmitglied";
+    el("authStatusPill").textContent = `${u.display_name} (${humanRole(u.member_role)})`;
+    setAccountPillLabel(`${u.display_name} · ${f.name || "Fraktion"}`);
+    const isAdmin = u.member_role === "vorsitz" || u.member_role === "geschaeftsstelle";
+    el("factionWorkspaceBanner").innerHTML = `
+      <h3>Fraktions-Umgebung: ${escapeHtml(f.name || "Fraktion")}</h3>
+      <div class="jurisdiction-meta">
+        <span class="j-tag">Kommune: ${escapeHtml(f.city || "")} (${escapeHtml(f.state_code || "")})</span>
+        <span class="j-tag">Einladungscode: <strong>${escapeHtml(f.invite_code || "")}</strong></span>
+        <span class="j-tag">Deine Rolle: ${escapeHtml(humanRole(u.member_role))}</span>
+      </div>
+      ${isAdmin ? `<div style="margin-top:8px;"><button type="button" id="btnRotateInvite" class="btn-secondary btn-small">Neuen Einladungscode erzeugen (alten sperren)</button></div>` : ""}`;
+    if (isAdmin && el("btnRotateInvite")) {
+      el("btnRotateInvite").addEventListener("click", () => {
+        withBusyButton(el("btnRotateInvite"), "Erzeuge Code …", async () => {
+          const r = await fetch("/api/auth/rotate-invite", {
+            method: "POST",
+            headers: { "X-Session-Token": getSessionToken() },
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return authMsg(d.detail || "Einladungscode konnte nicht erneuert werden.", true);
+          renderAuthContext(d);
+          authMsg(d.message || "Neuer Einladungscode aktiv.");
+        });
+      });
+    }
+    el("uProfName").value = u.display_name || "";
+    el("uProfRole").value = u.role_title || "";
+    el("uProfCommittee").value = u.preferred_committee || "";
+    el("uProfSignature").value = u.personal_signature || "";
+    const roleOpts = ["vorsitz", "geschaeftsstelle", "mitglied", "sachkundig"];
+    el("factionMembersList").innerHTML = (ctx.members || [])
+      .map((m) => {
+        const isSelf = m.id === u.id;
+        const adminControls =
+          isAdmin && !isSelf
+            ? `<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+                <select class="select-compact" data-member-role="${escapeHtml(m.id)}" aria-label="Rolle für ${escapeHtml(m.display_name)}" style="max-width:195px;padding:3px 6px;font-size:12.5px;">
+                  ${roleOpts.map((r) => `<option value="${r}" ${r === m.member_role ? "selected" : ""}>${escapeHtml(humanRole(r))}</option>`).join("")}
+                </select>
+                <button type="button" class="btn-link" data-remove-member="${escapeHtml(m.id)}" style="color:#9b1c1c;font-size:12.5px;">Entfernen &amp; sperren</button>
+              </div>`
+            : "";
+        return `<div class="audit-source-card" style="padding:8px 10px;">
+          <strong>${escapeHtml(m.display_name)}</strong> (${escapeHtml(m.role_title)}) ·
+          <span class="badge-subtle">${escapeHtml(humanRole(m.member_role))}</span>${isSelf ? ' <span class="cite-pill">Du</span>' : ""}
+          <div style="font-size:12px;color:#52606d;">${escapeHtml(m.email)}</div>
+          ${adminControls}
+        </div>`;
+      })
+      .join("");
+
+    if (isAdmin) {
+      el("factionMembersList").querySelectorAll("[data-member-role]").forEach((sel) => {
+        sel.addEventListener("change", async () => {
+          const r = await fetch(`/api/auth/members/${encodeURIComponent(sel.getAttribute("data-member-role"))}/role`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", "X-Session-Token": getSessionToken() },
+            body: JSON.stringify({ member_role: sel.value }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return authMsg(d.detail || "Rolle konnte nicht geändert werden.", true);
+          renderAuthContext(d);
+          authMsg("Mitgliederrolle aktualisiert.");
+        });
+      });
+      el("factionMembersList").querySelectorAll("[data-remove-member]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Mitglied wirklich entfernen und alle aktiven Sitzungen sofort sperren?")) return;
+          const r = await fetch(`/api/auth/members/${encodeURIComponent(btn.getAttribute("data-remove-member"))}`, {
+            method: "DELETE",
+            headers: { "X-Session-Token": getSessionToken() },
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return authMsg(d.detail || "Mitglied konnte nicht entfernt werden.", true);
+          renderAuthContext(d);
+          authMsg(d.message || "Mitglied entfernt und gesperrt.");
+        });
+      });
+    }
+  }
+
+  async function refreshSettingsAndAuth() {
+    const token = getSessionToken();
+    const [rMe, rSet] = await Promise.all([
+      fetch("/api/auth/me", { headers: token ? { "X-Session-Token": token } : {} }),
+      fetch("/api/settings"),
+    ]);
+    if (rMe.ok) renderAuthContext(await rMe.json());
+    if (rSet.ok) applyAppSettings(await rSet.json());
+  }
+
+  function authMsg(msg, isError = false) {
+    const b = el("authStatusMsg");
+    b.textContent = msg;
+    b.classList.toggle("error", isError);
+    b.classList.remove("hidden");
+  }
+
+  el("btnAccountPill").addEventListener("click", () => activateMode("profil"));
+  el("tabAuthLogin").addEventListener("click", () => {
+    el("tabAuthLogin").classList.add("active");
+    el("tabAuthRegister").classList.remove("active");
+    el("paneAuthLogin").classList.remove("hidden");
+    el("paneAuthRegister").classList.add("hidden");
+  });
+  el("tabAuthRegister").addEventListener("click", () => {
+    el("tabAuthRegister").classList.add("active");
+    el("tabAuthLogin").classList.remove("active");
+    el("paneAuthRegister").classList.remove("hidden");
+    el("paneAuthLogin").classList.add("hidden");
+  });
+
+  el("btnDoLogin").addEventListener("click", async () => {
+    const r = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: el("loginEmail").value.trim(),
+        password: el("loginPassword").value,
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return authMsg(d.detail || "Anmeldung fehlgeschlagen.", true);
+    localStorage.setItem("ratspilot_token", d.token);
+    el("loginPassword").value = "";
+    renderAuthContext(d);
+    authMsg("Erfolgreich angemeldet.");
+  });
+
+  el("btnDoRegister").addEventListener("click", async () => {
+    const r = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        display_name: el("regName").value.trim(),
+        role_title: el("regRole").value.trim(),
+        email: el("regEmail").value.trim(),
+        password: el("regPassword").value,
+        faction_name: el("regFactionName").value.trim() || el("factionInput").value.trim(),
+        city: el("cityInput").value.trim() || "Kerpen",
+        state_code: el("stateSelect").value || "NW",
+        invite_code: el("regInviteCode").value.trim(),
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return authMsg(d.detail || "Registrierung fehlgeschlagen.", true);
+    localStorage.setItem("ratspilot_token", d.token);
+    el("regPassword").value = "";
+    renderAuthContext(d);
+    authMsg("Konto & Fraktions-Umgebung erstellt.");
+  });
+
+  el("btnSaveUserProfile").addEventListener("click", async () => {
+    const r = await fetch("/api/auth/user-profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-Session-Token": getSessionToken() },
+      body: JSON.stringify({
+        display_name: el("uProfName").value.trim(),
+        role_title: el("uProfRole").value.trim(),
+        preferred_committee: el("uProfCommittee").value.trim(),
+        personal_signature: el("uProfSignature").value.trim(),
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return authMsg(d.detail || "Speichern fehlgeschlagen.", true);
+    renderAuthContext(d);
+    authMsg("Persönliches Nutzerprofil gespeichert.");
+  });
+
+  el("btnDoLogout").addEventListener("click", async () => {
+    await fetch("/api/auth/logout", { method: "POST", headers: { "X-Session-Token": getSessionToken() } });
+    localStorage.removeItem("ratspilot_token");
+    sessionStorage.removeItem("ratspilot_guest");
+    clearDraftAutosave();
+    renderAuthContext({ authenticated: false });
+    showLandingGate();
+  });
+
+  if (el("btnChangePassword")) {
+    el("btnChangePassword").addEventListener("click", () => {
+      const cur = el("uProfCurPwd") ? el("uProfCurPwd").value : "";
+      const nw = el("uProfNewPwd") ? el("uProfNewPwd").value : "";
+      if (!cur || nw.length < 6) {
+        return authMsg("Bitte gib dein aktuelles Passwort und ein neues Passwort mit mindestens 6 Zeichen an.", true);
+      }
+      withBusyButton(el("btnChangePassword"), "Ändere …", async () => {
+        const r = await fetch("/api/auth/change-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Session-Token": getSessionToken() },
+          body: JSON.stringify({ current_password: cur, new_password: nw }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return authMsg(d.detail || "Passwort konnte nicht geändert werden.", true);
+        if (el("uProfCurPwd")) el("uProfCurPwd").value = "";
+        if (el("uProfNewPwd")) el("uProfNewPwd").value = "";
+        authMsg(d.message || "Passwort erfolgreich geändert ✓");
+      });
+    });
+  }
+
+  el("btnSaveAppSettings").addEventListener("click", () => {
+    withBusyButton(el("btnSaveAppSettings"), "Speichere …", async () => {
+      const box = el("settingsStatusMsg");
+      try {
+        const r = await fetch("/api/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            default_framing: el("setDefaultFraming").value,
+            font_scale: el("setFontScale").value,
+            default_auto_archive: el("setAutoArchive").checked,
+            default_auto_save_pdf: el("setAutoSavePdf").checked,
+            auth_mode: el("setAuthMode").value,
+            supabase_url: el("setSupabaseUrl").value.trim(),
+            supabase_anon_key: el("setSupabaseKey").value.trim(),
+          }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          box.textContent = d.detail || "Einstellungen konnten nicht gespeichert werden.";
+          box.classList.add("error");
+          box.classList.remove("hidden");
+          return;
+        }
+        applyAppSettings(d);
+        box.textContent = "Einstellungen gespeichert und direkt angewendet.";
+        box.classList.remove("error", "hidden");
+      } catch (_) {
+        box.textContent = "Verbindung zum Server fehlgeschlagen.";
+        box.classList.add("error");
+        box.classList.remove("hidden");
+      }
+    });
+  });
+
+  // --- Searchable Municipality/County Dropdown + Geolocation Suggestion ---
+  const municipalities = cfg.municipalities || [];
+  const muniInput = el("quickMuniSearch");
+  const muniList = el("quickMuniDropdown");
+
+  function applyMunicipalityChoice(m) {
+    if (!m) return;
+    if (muniInput) muniInput.value = `${m.name} (${m.kind} · ${m.state_name})`;
+    el("cityInput").value = m.name;
+    el("stateSelect").value = m.state_code;
+    if (m.council) el("councilSelect").value = m.council;
+    updateStateLawBadge(true);
+  if (el("quickSetupDetails")) {
+    const isSetupDone =
+      localStorage.getItem("ratundtat_setup_done") === "1" ||
+      !!(state.profile && (state.profile.letterhead_address || state.profile.signatory_name));
+    if (isSetupDone) {
+      el("quickSetupDetails").removeAttribute("open");
+      if (el("quickSetupSummaryLabel") && state.profile) {
+        el("quickSetupSummaryLabel").textContent = `Eingerichtet für ${state.profile.city || "Kommune"} · ${
+          state.profile.council_type || "Rat"
+        } (ändern / PDFs nachladen)`;
+      }
+    }
+  }
+    refreshArchiveStats();
+    if (typeof refreshDocumentChecklist === "function") refreshDocumentChecklist();
+    if (muniList) muniList.classList.add("hidden");
+  }
+
+  let muniMatches = [];
+  let muniActiveIdx = -1;
+
+  function updateMuniHighlight() {
+    if (!muniList) return;
+    const opts = muniList.querySelectorAll("[data-muni-idx]");
+    opts.forEach((opt, i) => {
+      opt.classList.toggle("is-active", i === muniActiveIdx);
+      if (i === muniActiveIdx) opt.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function renderMuniDropdown(filterText) {
+    if (!muniList) return;
+    const q = (filterText || "").trim().toLowerCase();
+    muniMatches = municipalities
+      .filter((m) => !q || `${m.name} ${m.state_name} ${m.kind}`.toLowerCase().includes(q))
+      .slice(0, 30);
+    muniActiveIdx = -1;
+
+    if (!muniMatches.length) {
+      muniList.innerHTML = `<div class="combo-item" style="cursor:default;color:#52606d;">Kein Eintrag in der Vorauswahl – du kannst „${escapeHtml(filterText.trim())}“ einfach direkt übernehmen.</div>`;
+    } else {
+      muniList.innerHTML = muniMatches
+        .map(
+          (m, idx) => `<button type="button" class="combo-item" role="option" data-muni-idx="${idx}">
+            <span><strong>${escapeHtml(m.name)}</strong></span>
+            <span class="combo-item-meta">${escapeHtml(m.kind)} · ${escapeHtml(m.state_name)}</span>
+          </button>`
+        )
+        .join("");
+      muniList.querySelectorAll("[data-muni-idx]").forEach((btn) => {
+        btn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          applyMunicipalityChoice(muniMatches[Number(btn.getAttribute("data-muni-idx"))]);
+        });
+      });
+    }
+    muniList.classList.remove("hidden");
+  }
+
+  if (muniInput && muniList) {
+    if (el("cityInput").value.trim()) {
+      muniInput.value = el("cityInput").value.trim();
+    }
+    muniInput.addEventListener("focus", () => renderMuniDropdown(muniInput.value));
+    muniInput.addEventListener("input", () => {
+      renderMuniDropdown(muniInput.value);
+      const plain = muniInput.value.split("(")[0].trim();
+      if (plain) el("cityInput").value = plain;
+    });
+    muniInput.addEventListener("keydown", (ev) => {
+      if (muniList.classList.contains("hidden")) return;
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        if (muniMatches.length) {
+          muniActiveIdx = (muniActiveIdx + 1) % muniMatches.length;
+          updateMuniHighlight();
+        }
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        if (muniMatches.length) {
+          muniActiveIdx = (muniActiveIdx - 1 + muniMatches.length) % muniMatches.length;
+          updateMuniHighlight();
+        }
+      } else if (ev.key === "Enter" && muniActiveIdx >= 0 && muniMatches[muniActiveIdx]) {
+        ev.preventDefault();
+        applyMunicipalityChoice(muniMatches[muniActiveIdx]);
+      } else if (ev.key === "Escape") {
+        muniList.classList.add("hidden");
+      }
+    });
+    muniInput.addEventListener("blur", () => {
+      setTimeout(() => muniList.classList.add("hidden"), 150);
+    });
+  }
+
+  if (el("btnUseLocation")) {
+    el("btnUseLocation").addEventListener("click", () => {
+      const sugBox = el("geoSuggestionBox");
+      const softHint = el("geoSoftHint");
+      sugBox.classList.add("hidden");
+      softHint.classList.add("hidden");
+
+      const fallbackGraceful = (msg) => {
+        softHint.textContent = msg;
+        softHint.classList.remove("hidden");
+        if (muniInput) {
+          muniInput.focus();
+          renderMuniDropdown("");
+        }
+      };
+
+      if (!navigator.geolocation) {
+        fallbackGraceful("Standorterkennung ist in diesem Browser nicht verfügbar – wähle deine Kommune einfach direkt in der Liste oben aus.");
+        return;
+      }
+
+      const btn = el("btnUseLocation");
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Ermittle Standort …";
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          btn.disabled = false;
+          btn.textContent = oldTxt;
+          try {
+            const { latitude, longitude } = pos.coords;
+            const r = await fetch(`/api/geo/locate?lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`);
+            if (!r.ok) {
+              fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wähle deine Kommune einfach direkt in der Liste aus.");
+              return;
+            }
+            const data = await r.json();
+            const m = data.match;
+            if (!m) {
+              fallbackGraceful("Kein passender Ort gefunden – wähle deine Kommune einfach direkt in der Liste aus.");
+              return;
+            }
+            // Pre-select visibly and allow 1-click accept OR 1-click change
+            sugBox.innerHTML = `
+              <div>
+                <strong>Standort-Vorschlag:</strong> ${escapeHtml(m.name)} (${escapeHtml(m.kind)} · ${escapeHtml(m.state_name)})
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" id="btnAcceptGeo" style="width:auto;margin:0;padding:4px 10px;font-size:12.5px;">Übernehmen</button>
+                <button type="button" class="btn-secondary btn-small" id="btnChangeGeo">Ändern</button>
+              </div>`;
+            sugBox.classList.remove("hidden");
+
+            el("btnAcceptGeo").addEventListener("click", () => {
+              applyMunicipalityChoice(m);
+              sugBox.classList.add("hidden");
+            });
+            el("btnChangeGeo").addEventListener("click", () => {
+              sugBox.classList.add("hidden");
+              if (muniInput) {
+                muniInput.value = "";
+                muniInput.focus();
+                renderMuniDropdown("");
+              }
+            });
+          } catch (_) {
+            fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wähle deine Kommune einfach direkt in der Liste aus.");
+          }
+        },
+        () => {
+          btn.disabled = false;
+          btn.textContent = oldTxt;
+          fallbackGraceful("Standort wurde nicht freigegeben – wähle deine Kommune oder deinen Kreis einfach direkt in der Liste aus.");
+        },
+        { timeout: 8000, maximumAge: 300000 }
+      );
+    });
+  }
+
+  // 1-Click Quick Auto-Onboarding (fills library with base portals, newspapers, party resources & optional legal city crawl)
+  if (el("btnQuickAutoSetup")) {
+    el("btnQuickAutoSetup").addEventListener("click", async () => {
+      const btn = el("btnQuickAutoSetup");
+      const msg = el("quickSetupMsg");
+      const old = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Richte Bibliothek ein …";
+      try {
+        const chosenCity = el("cityInput").value.trim() || "Kerpen";
+        const chosenState = el("stateSelect").value || "NW";
+        const chosenCouncil = el("councilSelect").value.trim() || "Rat der Stadt";
+        const chosenFaction = el("factionInput").value.trim() || "Ratsfraktion vor Ort";
+
+        const chosenParty = (el("quickPartySelect") && el("quickPartySelect").value) || (el("profPartei") && el("profPartei").value) || "";
+        const mergedExt = { ...((state.profile && state.profile.extended) || {}), partei: chosenParty };
+
+        // Persist chosen municipality, council & party to profile so reload keeps the selection
+        const rProf = await fetch("/api/profile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...(state.profile || {}),
+            city: chosenCity,
+            state_code: chosenState,
+            council_type: chosenCouncil,
+            faction_name: chosenFaction,
+            extended: mergedExt,
+            seed_base_sources: false,
+          }),
+        }).catch(() => null);
+        if (rProf && rProf.ok) {
+          state.profile = await rProf.json().catch(() => state.profile);
+        }
+
+        const r = await fetch("/api/onboarding/auto-setup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: chosenCity,
+            state_code: chosenState,
+            party_id: chosenParty,
+            website_url: el("quickCityWebUrl") ? el("quickCityWebUrl").value.trim() : "",
+            include_sample_budgets: true,
+            try_oparl_sync: false,
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Einrichtung fehlgeschlagen.");
+        msg.textContent = `${d.message} (${(d.steps || []).join(" · ")})`;
+        msg.classList.remove("error", "hidden");
+        localStorage.setItem("ratundtat_setup_done", "1");
+        if (el("quickSetupSummaryLabel")) {
+          el("quickSetupSummaryLabel").textContent = `Eingerichtet für ${chosenCity} · ${chosenCouncil} (ändern / PDFs nachladen)`;
+        }
+        await refreshArchiveStats();
+        if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.classList.add("error");
+        msg.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    });
+  }
+
+  // Guided Chat Notification Templates (Slack, Discord, Teams, E-Mail)
+  const hookGuides = {
+    slack: {
+      ph: "Empfangs-Adresse aus Slack hier einfügen …",
+      html: "<strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ euren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse einfügen und auf „Test senden“ klicken.",
+    },
+    discord: {
+      ph: "Empfangs-Adresse aus Discord hier einfügen …",
+      html: "<strong>Discord:</strong> 1. Im Fraktions-Kanal auf Zahnrad → Integrationen → „Neue Empfangs-Adresse“ anlegen. 2. Adresse kopieren, hier einfügen und testen.",
+    },
+    teams: {
+      ph: "Empfangs-Adresse aus Teams oder Chat-System einfügen …",
+      html: "<strong>Teams / Fraktions-Chat:</strong> 1. Im Kanal einen automatischen Nachrichten-Empfänger anlegen. 2. Adresse hier einfügen und per Klick testen.",
+    },
+    n8n: {
+      ph: "Weiterleitungs-Adresse (z. B. für automatische E-Mails) …",
+      html: "<strong>E-Mail-Weiterleitung:</strong> 1. In eurem Automatisierungsdienst eine Empfangs-Adresse anlegen und mit E-Mail-Versand an die Fraktion verbinden. 2. Adresse hier eintragen.",
+    },
+  };
+
+  document.querySelectorAll("[data-hook-tpl]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-hook-tpl]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const g = hookGuides[btn.getAttribute("data-hook-tpl")] || hookGuides.slack;
+      if (el("hookHelpText")) el("hookHelpText").innerHTML = g.html;
+      if (el("radarWebhookUrl")) el("radarWebhookUrl").placeholder = g.ph;
+    });
+  });
+
+  if (el("btnTestWebhook")) {
+    el("btnTestWebhook").addEventListener("click", async () => {
+      radarStatus("Sende Test-Nachricht an euren Fraktions-Chat …");
+      const r = await fetch("/api/radar/webhook-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ webhook_url: el("radarWebhookUrl").value.trim() }),
+      });
+      const d = await r.json().catch(() => ({}));
+      radarStatus(
+        r.ok
+          ? "Test-Nachricht erfolgreich gesendet ✓"
+          : (d.detail || "Die Test-Nachricht konnte nicht zugestellt werden. Bitte prüfe die Empfangs-Adresse und versuche es erneut."),
+        !r.ok
+      );
+    });
+  }
+
+  // --- Landing / Login Gate + Guest Demo Mode ---
+  function showAppShell(isAuthenticated) {
+    if (el("landingGate")) el("landingGate").classList.add("hidden");
+    if (el("appShell")) el("appShell").classList.remove("hidden");
+    if (!isAuthenticated) {
+      setAccountPillLabel("Fraktion & Profil");
+    }
+  }
+
+  function showLandingGate() {
+    if (el("appShell")) el("appShell").classList.add("hidden");
+    if (el("landingGate")) el("landingGate").classList.remove("hidden");
+  }
+
+  function gateMsg(msg, isError = false) {
+    const b = el("gateStatusMsg");
+    if (!b) return;
+    b.textContent = msg;
+    b.classList.toggle("error", isError);
+    b.classList.remove("hidden");
+  }
+
+  if (el("tabGateLogin") && el("tabGateRegister")) {
+    el("tabGateLogin").addEventListener("click", () => {
+      el("tabGateLogin").classList.add("active");
+      el("tabGateRegister").classList.remove("active");
+      el("paneGateLogin").classList.remove("hidden");
+      el("paneGateRegister").classList.add("hidden");
+    });
+    el("tabGateRegister").addEventListener("click", () => {
+      el("tabGateRegister").classList.add("active");
+      el("tabGateLogin").classList.remove("active");
+      el("paneGateRegister").classList.remove("hidden");
+      el("paneGateLogin").classList.add("hidden");
+    });
+  }
+
+  if (el("btnEnterGuestDemo")) {
+    el("btnEnterGuestDemo").addEventListener("click", async () => {
+      sessionStorage.setItem("ratspilot_guest", "1");
+      showAppShell(false);
+      activateMode("uebersicht");
+      try {
+        const r = await fetch("/api/demo/seed-showcase", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ force: false }),
+        });
+        if (r.ok) {
+          const d = await r.json().catch(() => ({}));
+          if (d.seeded) {
+            if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+            if (typeof refreshCalendarView === "function") refreshCalendarView();
+            if (typeof refreshTrackerList === "function") refreshTrackerList();
+            if (typeof refreshContacts === "function") refreshContacts();
+            if (typeof refreshHomeTasks === "function") refreshHomeTasks();
+          }
+        }
+      } catch (_) {}
+      if (typeof openTutorialModal === "function") openTutorialModal(0);
+    });
+  }
+
+  if (el("btnBackToGate")) {
+    el("btnBackToGate").addEventListener("click", () => {
+      sessionStorage.removeItem("ratspilot_guest");
+      showLandingGate();
+    });
+  }
+
+  if (el("btnGateLogin")) {
+    el("btnGateLogin").addEventListener("click", () => {
+      withBusyButton(el("btnGateLogin"), "Melde an …", async () => {
+        try {
+          const r = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: el("gateLoginEmail").value.trim(),
+              password: el("gateLoginPassword").value,
+            }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return gateMsg(d.detail || "Anmeldung nicht möglich. Bitte prüfe E-Mail und Passwort.", true);
+          localStorage.setItem("ratspilot_token", d.token);
+          el("gateLoginPassword").value = "";
+          renderAuthContext(d);
+          showAppShell(true);
+        } catch (_) {
+          gateMsg("Verbindung zum Server fehlgeschlagen. Bitte prüfe, ob RatUndTat läuft, und versuche es erneut.", true);
+        }
+      });
+    });
+  }
+
+  if (el("btnGateRegister")) {
+    el("btnGateRegister").addEventListener("click", () => {
+      withBusyButton(el("btnGateRegister"), "Lege Konto an …", async () => {
+        try {
+          const r = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              display_name: el("gateRegName").value.trim(),
+              faction_name: el("gateRegFaction").value.trim() || "Ratsfraktion",
+              email: el("gateRegEmail").value.trim(),
+              password: el("gateRegPassword").value,
+              invite_code: el("gateRegInvite").value.trim(),
+            }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return gateMsg(d.detail || "Registrierung nicht möglich. Bitte prüfe deine Angaben.", true);
+          localStorage.setItem("ratspilot_token", d.token);
+          el("gateRegPassword").value = "";
+          renderAuthContext(d);
+          showAppShell(true);
+        } catch (_) {
+          gateMsg("Verbindung zum Server fehlgeschlagen. Bitte prüfe, ob RatUndTat läuft, und versuche es erneut.", true);
+        }
+      });
+    });
+  }
+
+  // Load initial settings & decide Landing Gate vs App Shell
+  if (cfg.app_settings) applyAppSettings(cfg.app_settings);
+  (async () => {
+    const token = getSessionToken();
+    if (token) {
+      const rMe = await fetch("/api/auth/me", { headers: { "X-Session-Token": token } });
+      if (rMe.ok) {
+        const me = await rMe.json();
+        renderAuthContext(me);
+        if (me.authenticated) {
+          showAppShell(true);
+          return;
+        }
+      }
+      localStorage.removeItem("ratspilot_token");
+    }
+    if (sessionStorage.getItem("ratspilot_guest") === "1") {
+      showAppShell(false);
+    } else {
+      showLandingGate();
+    }
+  })();
+
+  document.querySelectorAll(".group-btn").forEach((gbtn) => {
+    gbtn.addEventListener("click", () => {
+      activateMode(gbtn.getAttribute("data-mode") || "uebersicht");
+    });
+  });
+
+  document.querySelectorAll("[data-switch-mode]").forEach((sbtn) => {
+    sbtn.addEventListener("click", () => {
+      activateMode(sbtn.getAttribute("data-switch-mode") || "uebersicht");
+    });
+  });
+
+  if (el("brandHomeBtn")) {
+    el("brandHomeBtn").addEventListener("click", () => activateMode("uebersicht"));
+    el("brandHomeBtn").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        activateMode("uebersicht");
+      }
+    });
+  }
+
+  if (el("btnQuickFocusTopic")) {
+    el("btnQuickFocusTopic").addEventListener("click", () => {
+      activateMode("antrag");
+      if (el("topicInput")) el("topicInput").focus();
+    });
+  }
+
+  // --- Mode 8: Tages-Radar & 4-Ebenen-Monitor ---
+  let currentRadarBriefing = null;
+
+  function radarStatus(msg, isError = false) {
+    const b = el("radarStatusMsg");
+    b.textContent = msg;
+    b.classList.toggle("error", isError);
+    b.classList.remove("hidden");
+  }
+
+  function renderRadarBriefing(b) {
+    currentRadarBriefing = b;
+    el("radarBriefingEmpty").classList.add("hidden");
+    const cards = [];
+
+    const newCount = (b.meta && typeof b.meta.new_hits_count === "number") ? b.meta.new_hits_count : 0;
+    const newsItems = b.news_impulses || [];
+    const newsNote = (b.meta && b.meta.news_note) ? `<div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">${escapeHtml(b.meta.news_note)}</div>` : "";
+    cards.push(
+      `<div class="jurisdiction-card" style="margin-bottom:14px;">
+        <strong>Tages-Übersicht vom ${escapeHtml(b.meta?.briefing_date || "")} (${escapeHtml(b.meta?.city || "")})</strong> ·
+        <span class="cite-pill">${newsItems.length} Zeitungsmeldungen</span>
+        <span class="badge-subtle">${newCount} neue Archiv-Treffer</span>
+        ${newsNote}
+      </div>`
+    );
+
+    if (newsItems.length) {
+      cards.push(`<h3 style="margin:6px 0 8px;font-size:14.5px;color:var(--ink);">Aus Lokalpresse &amp; Regionalnachrichten</h3>`);
+      newsItems.forEach((ni, nidx) => {
+        const sm = ni.suggested_measure;
+        const libHtml = (ni.library_hits || []).length
+          ? `<div style="font-size:12.5px;margin-top:6px;color:var(--ink-secondary);"><strong>Passend in eurer Bibliothek:</strong> ${ni.library_hits
+              .map((h) => `${h.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}<span class="badge-subtle">${escapeHtml(h.title)}</span>`)
+              .join(" ")}</div>`
+          : "";
+        cards.push(
+          `<div class="audit-source-card news-card">
+            <div class="audit-source-head">
+              <div>
+                <span class="cite-pill">${escapeHtml(ni.source || "Presse")}</span>
+                ${sm ? `<span class="idea-instrument">${escapeHtml(sm.instrument)}</span>` : ""}
+              </div>
+              <button type="button" class="btn-secondary btn-small" data-news-open="${nidx}">Als Antrag übernehmen →</button>
+            </div>
+            <div style="font-weight:600;font-size:14.5px;margin:4px 0;color:var(--ink);">
+              ${ni.url ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--border-strong);">${escapeHtml(ni.headline)} ↗</a>` : escapeHtml(ni.headline)}
+            </div>
+            ${ni.summary ? `<div style="font-size:13px;color:var(--ink-secondary);margin-bottom:6px;">${escapeHtml(ni.summary)}</div>` : ""}
+            <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:4px;">${escapeHtml(ni.committee || "")} · ${escapeHtml(ni.competency_status || "")}</div>
+            ${sm ? `<div class="audit-quote"><strong>Mögliche Initiative:</strong> ${escapeHtml(sm.title)} — ${escapeHtml(sm.summary)}</div>` : ""}
+            ${libHtml}
+          </div>`
+        );
+      });
+    }
+
+    if ((b.due_motions || []).length) {
+      cards.push(
+        `<div class="open-checks-box">
+          <h4>Fällige Wiedervorlagen im Laufende Anträge (${b.due_motions.length})</h4>
+          <ul>${b.due_motions
+            .map((m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}, Wiedervorlage: ${escapeHtml(m.followup_date)})</li>`)
+            .join("")}</ul>
+        </div>`
+      );
+    }
+
+    if ((b.impulses || []).length) {
+      cards.push(`<h3 style="margin:14px 0 8px;font-size:14.5px;color:var(--ink);">Eure laufenden Schwerpunktthemen</h3>`);
+    }
+
+    (b.impulses || []).forEach((imp, idx) => {
+      const sm = imp.suggested_measure;
+      const budHtml = (imp.budget_hits || []).length
+        ? `<div style="font-size:12.5px;margin-top:6px;"><strong>Haushaltsstellen:</strong><ul>${imp.budget_hits
+            .map((bh) => `<li>${bh.is_new ? '<span class="open-pill">NEU</span> ' : ''}<span class="cite-pill">${escapeHtml(bh.level_label)}</span> <strong>${escapeHtml(bh.title)}</strong>: ${escapeHtml(bh.excerpt)}</li>`)
+            .join("")}</ul></div>`
+        : "";
+      const papHtml = (imp.paper_hits || []).length
+        ? `<div style="font-size:12.5px;margin-top:4px;"><strong>Drucksachen:</strong> ${imp.paper_hits
+            .map((ph) => `${ph.is_new ? '<span class="open-pill">NEU</span> ' : ''}<span class="badge-subtle">${escapeHtml(ph.level_label)}: ${escapeHtml(ph.title)}</span>`)
+            .join(" ")}</div>`
+        : "";
+
+      cards.push(
+        `<div class="audit-source-card">
+          <div class="audit-source-head">
+            <div><span class="idea-instrument">${escapeHtml(sm ? sm.instrument : "Impuls")}</span> <strong>${escapeHtml(imp.topic)}</strong></div>
+            <button type="button" class="btn-secondary btn-small" data-radar-open="${idx}">Als Antrag in „Ideen &amp; Anträge“ öffnen →</button>
+          </div>
+          <div style="font-size:12.5px;color:#52606d;margin-bottom:6px;">${escapeHtml(imp.committee)} · ${escapeHtml(imp.competency_status)}</div>
+          ${sm ? `<div class="audit-quote"><strong>${escapeHtml(sm.title)}:</strong> ${escapeHtml(sm.summary)}</div>` : ""}
+          ${budHtml}
+          ${papHtml}
+        </div>`
+      );
+    });
+
+    const box = el("radarBriefingCards");
+    box.innerHTML = cards.join("");
+    box.querySelectorAll("[data-news-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ni = (b.news_impulses || [])[Number(btn.getAttribute("data-news-open"))];
+        if (!ni) return;
+        el("topicInput").value = ni.headline;
+        if (ni.summary) el("contextInput").value = `${ni.summary} (Quelle: ${ni.source})`;
+        state.attachedSources.push({
+          source_type: "url",
+          title: ni.headline,
+          publisher: ni.source || "Lokalpresse",
+          url: ni.url || "",
+          date: ni.published_at || "",
+          page_count: 1,
+          pages: [{ page: 1, text: `${ni.headline}. ${ni.summary || ""}` }],
+          excerpt: ni.summary || ni.headline,
+        });
+        renderAttachedSources();
+        activateMode("antrag");
+      });
+    });
+
+    box.querySelectorAll("[data-radar-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const imp = b.impulses[Number(btn.getAttribute("data-radar-open"))];
+        if (!imp) return;
+        el("topicInput").value = imp.suggested_measure ? imp.suggested_measure.title : imp.topic;
+        activateMode("antrag");
+      });
+    });
+  }
+
+  async function refreshRadarView() {
+    const city = el("cityInput").value.trim() || "Kerpen";
+    const st = el("stateSelect").value || "NW";
+    const [rCfg, rLvl, rHist] = await Promise.all([
+      fetch("/api/radar/config"),
+      fetch(`/api/levels/overview?city=${encodeURIComponent(city)}&state_code=${encodeURIComponent(st)}`),
+      fetch("/api/radar/briefings"),
+    ]);
+    if (rCfg.ok) {
+      const cfg = await rCfg.json();
+      el("radarEnabled").checked = !!cfg.enabled;
+      el("radarTime").value = cfg.run_time || "07:30";
+      el("radarTopics").value = cfg.topics_csv || "";
+      el("radarOparlUrl").value = cfg.oparl_url || "";
+      el("radarRisHtmlUrl").value = cfg.ris_html_url || "";
+      el("radarDipKey").value = "";
+      el("radarDipStatus").textContent = cfg.has_bund_dip_key ? "(gespeichert ✓)" : "(nicht hinterlegt)";
+      el("radarWebhookUrl").value = "";
+      el("radarWebhookStatus").textContent = cfg.has_webhook_url ? "(gespeichert ✓)" : "(nicht hinterlegt)";
+    }
+    if (rLvl.ok) {
+      const lv = await rLvl.json();
+      el("levelsGrid").innerHTML = (lv.levels || [])
+        .map(
+          (l) => `<article class="idea-card">
+            <div class="idea-top">
+              <span class="idea-instrument">${escapeHtml(l.label)}</span>
+              <span class="cite-pill">${l.budget_pages} Haushalt-S. · ${l.total_entries} Dok.</span>
+            </div>
+            <p style="font-size:13px;margin:2px 0 4px;">${escapeHtml(l.plain_summary || "")}</p>
+            <div style="font-size:12px;">
+              <strong style="color:var(--cite-ink);">✓ Hier richtig:</strong>
+              <ul style="margin:2px 0 6px;padding-left:16px;">
+                ${(l.yes_examples || l.responsibilities || []).slice(0, 3).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+              </ul>
+              ${
+                (l.no_examples || []).length
+                  ? `<strong style="color:var(--warn-ink);">✗ Andere Ebene:</strong>
+                     <ul style="margin:2px 0 4px;padding-left:16px;">
+                       ${l.no_examples.slice(0, 2).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+                     </ul>`
+                  : ""
+              }
+            </div>
+            <div style="font-size:11.5px;color:#52606d;">Quelle/Portal: ${escapeHtml(l.portal_hint)}</div>
+          </article>`
+        )
+        .join("");
+    }
+    if (rHist.ok) {
+      const hd = await rHist.json();
+      const items = hd.items || [];
+      el("radarHistorySelect").innerHTML =
+        `<option value="">Frühere Briefings (${items.length})</option>` +
+        items.map((it) => `<option value="${it.id}">#${it.id} · ${escapeHtml(it.briefing_date)} (${escapeHtml(it.city)})</option>`).join("");
+      if (items.length && !currentRadarBriefing) {
+        const rb = await fetch(`/api/radar/briefings/${items[0].id}`);
+        if (rb.ok) renderRadarBriefing(await rb.json());
+      }
+    }
+  }
+
+  el("btnSaveRadar").addEventListener("click", async () => {
+    const r = await fetch("/api/radar/config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        enabled: el("radarEnabled").checked,
+        run_time: el("radarTime").value.trim() || "07:30",
+        topics_csv: el("radarTopics").value.trim(),
+        oparl_url: el("radarOparlUrl").value.trim(),
+        ris_html_url: el("radarRisHtmlUrl").value.trim(),
+        bund_dip_key: el("radarDipKey").value.trim(),
+        webhook_url: el("radarWebhookUrl").value.trim(),
+      }),
+    });
+    if (r.ok) {
+      const saved = await r.json();
+      el("radarDipKey").value = "";
+      el("radarDipStatus").textContent = saved.has_bund_dip_key ? "(gespeichert ✓)" : "(nicht hinterlegt)";
+      el("radarWebhookUrl").value = "";
+      el("radarWebhookStatus").textContent = saved.has_webhook_url ? "(gespeichert ✓)" : "(nicht hinterlegt)";
+    }
+    const errText = r.ok ? "Tages-Radar-Zeitplan, Feeds & Webhook gespeichert." : ((await r.json().catch(() => ({}))).detail || "Speichern fehlgeschlagen.");
+    radarStatus(errText, !r.ok);
+  });
+
+  el("btnSendRadarWebhook").addEventListener("click", async () => {
+    if (!currentRadarBriefing || !currentRadarBriefing.id) {
+      radarStatus("Bitte zuerst ein Tages-Briefing erzeugen.", true);
+      return;
+    }
+    radarStatus("Sende Tages-Briefing an Webhook …");
+    const r = await fetch(`/api/radar/briefings/${currentRadarBriefing.id}/webhook`, { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    radarStatus(d.message || d.detail || (r.ok ? "Gesendet ✓" : "Fehler"), !r.ok);
+  });
+
+  if (el("btnRadarToBudget")) {
+    el("btnRadarToBudget").addEventListener("click", () => {
+      activateMode("bibliothek");
+      const hPill = document.querySelector('#libCategoryPills [data-lib-cat="haushalt"]');
+      if (hPill) hPill.click();
+    });
+  }
+
+  el("btnRunRadarNow").addEventListener("click", () => {
+    withBusyButton(el("btnRunRadarNow"), "Erstelle Tages-Übersicht …", async () => {
+      const syncLive = el("radarSyncLive") ? el("radarSyncLive").checked : false;
+      const includeNews = el("radarIncludeNews") ? el("radarIncludeNews").checked : true;
+      const customRssUrl = el("radarCustomRssUrl") ? el("radarCustomRssUrl").value.trim() : "";
+      radarStatus(
+        includeNews
+          ? "Lade tagesaktuelle Lokal- & Regionalmeldungen und gleicht Bibliothek ab …"
+          : "Erstelle Tages-Übersicht aus Bibliothek & Schwerpunkten …"
+      );
+      const rawTopics = el("radarTopics").value.trim();
+      const topics = rawTopics ? rawTopics.split(",").map((s) => s.trim()).filter(Boolean) : [];
+      try {
+        const r = await fetch("/api/radar/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: el("cityInput").value.trim(),
+            topics,
+            sync_live: syncLive,
+            include_news: includeNews,
+            custom_rss_url: customRssUrl,
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          radarStatus(d.detail || "Fehler", true);
+          return;
+        }
+        renderRadarBriefing(d);
+        const nCount = (d.news_impulses || []).length;
+        radarStatus(`Tages-Übersicht erstellt: ${nCount} aktuelle Zeitungsmeldung(en) & ${(d.impulses || []).length} Schwerpunktthemen.`);
+        await refreshRadarView();
+      } catch (_) {
+        radarStatus("Verbindung zum Server fehlgeschlagen. Bitte versuche es erneut.", true);
+      }
+    });
+  });
+
+  el("radarHistorySelect").addEventListener("change", async () => {
+    const id = el("radarHistorySelect").value;
+    if (!id) return;
+    const r = await fetch(`/api/radar/briefings/${id}`);
+    if (r.ok) renderRadarBriefing(await r.json());
+  });
+
+  el("btnDownloadRadarDocx").addEventListener("click", async () => {
+    if (!currentRadarBriefing) return;
+    await triggerDocxDownload(currentRadarBriefing.markdown, currentRadarBriefing.meta, "tages-briefing");
+  });
+
+  el("btnSeed4Levels").addEventListener("click", async () => {
+    const r = await fetch("/api/levels/seed-budgets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city: el("cityInput").value.trim() || "Kerpen", state_code: el("stateSelect").value || "NW" }),
+    });
+    const d = await r.json();
+    radarStatus(d.message || "Beispiel-Haushalte geladen.", !r.ok);
+    await refreshRadarView();
+    await refreshArchiveStats();
+  });
+
+  // --- Mode 7: Bibliothek ---
+  const libTypeLabel = {
+    manifesto_pdf: "Wahlprogramm",
+    satzung_pdf: "Hauptsatzung / GeschO",
+    konzept_pdf: "Fachkonzept / Plan",
+    vorlage_pdf: "Sitzungsvorlage",
+    beschluss_pdf: "Ratsbeschluss / Antrag",
+    archive_pdf: "PDF",
+    ris_html: "Web / Ratsvorlage",
+    oparl_archive: "Ratsinfosystem",
+    bund_dip: "Bundestag",
+    base_source: "Basisquelle",
+    media_source: "Zeitung / Medium",
+    demo_archive: "Beispieldaten",
+  };
+  const libLevelLabel = { kommune: "Kommune", kreis: "Kreis", land: "Land", bund: "Bund" };
+
+  function libStatus(msg, isError = false) {
+    const b = el("libStatusMsg");
+    b.textContent = msg;
+    b.classList.toggle("error", isError);
+    b.classList.remove("hidden");
+  }
+
+  function classifyLibItemCategory(it) {
+    const st = (it.source_type || "").toLowerCase();
+    const pt = (it.paper_type || "").toLowerCase();
+    const tl = (it.title || "").toLowerCase();
+    if (it.is_budget || pt.includes("haushalt") || tl.includes("haushaltsplan")) return "haushalt";
+    if (st === "manifesto_pdf" || pt.includes("wahlprogramm") || tl.includes("koalitionsvertrag")) return "wahlprogramm";
+    if (st === "satzung_pdf" || pt.includes("geschäftsordnung") || pt.includes("hauptsatzung") || tl.includes("geschäftsordnung") || tl.includes("hauptsatzung")) return "satzung";
+    if (st === "konzept_pdf" || st === "vorlage_pdf" || st === "ris_html" || pt.includes("vorlage") || pt.includes("konzept")) return "vorlagen";
+    if (st === "beschluss_pdf" || st === "oparl_archive" || st === "bund_dip" || st === "demo_archive" || pt.includes("beschluss") || pt.includes("antrag") || pt.includes("entwurf")) return "beschluesse";
+    if (st === "base_source" || st === "media_source") return "portale";
+    return "vorlagen";
+  }
+
+  let cachedLibItems = [];
+
+  function syncLibCategoryPills() {
+    const bar = el("libCategoryPills");
+    if (!bar) return;
+    const baseLabels = {
+      all: "Alle",
+      haushalt: "Haushalt & Finanzen",
+      wahlprogramm: "Wahlprogramm",
+      satzung: "Satzung & GeschO",
+      vorlagen: "Vorlagen & Konzepte",
+      beschluesse: "Anträge & Beschlüsse",
+      portale: "Presse & Portale",
+    };
+    const counts = { all: cachedLibItems.length, haushalt: 0, wahlprogramm: 0, satzung: 0, vorlagen: 0, beschluesse: 0, portale: 0 };
+    cachedLibItems.forEach((it) => {
+      const cat = classifyLibItemCategory(it);
+      if (counts[cat] !== undefined) counts[cat] += 1;
+    });
+    bar.querySelectorAll("[data-lib-cat]").forEach((btn) => {
+      const cat = btn.getAttribute("data-lib-cat") || "all";
+      btn.classList.toggle("active", cat === activeLibCategory);
+      btn.textContent = `${baseLabels[cat] || cat} (${counts[cat] || 0})`;
+    });
+    if (el("libBudgetSearchBox")) {
+      el("libBudgetSearchBox").classList.toggle("hidden", activeLibCategory !== "haushalt");
+    }
+  }
+
+  if (el("libCategoryPills")) {
+    el("libCategoryPills").querySelectorAll("[data-lib-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeLibCategory = btn.getAttribute("data-lib-cat") || "all";
+        renderLibraryItems();
+      });
+    });
+  }
+
+  if (el("btnLibBudgetSearch")) {
+    const runIntegratedBudgetSearch = async () => {
+      const q = el("libBudgetQueryInput") ? el("libBudgetQueryInput").value.trim() : "";
+      if (!q) {
+        if (el("libBudgetQueryInput")) el("libBudgetQueryInput").focus();
+        return;
+      }
+      const box = el("libBudgetHitsList");
+      if (box) box.innerHTML = `<div class="helper-text">Durchsuche hinterlegte Haushaltspläne nach „${escapeHtml(q)}“ …</div>`;
+      try {
+        const r = await fetch("/api/budget/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: el("cityInput").value.trim() || "Kommune",
+            query: q,
+            pdf_base64: "",
+            filename: "",
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Haushalts-Suche fehlgeschlagen.");
+        const hits = d.hits || [];
+        if (!box) return;
+        box.innerHTML = hits.length
+          ? hits
+              .map(
+                (h, idx) => `<div class="audit-source-card">
+                  <div class="audit-source-head">
+                    <div><strong>${escapeHtml(h.title)}</strong> <span class="cite-pill">S. ${h.page}</span></div>
+                    <button type="button" class="btn-secondary btn-small" data-lib-budget-use="${idx}">Als Deckungsquelle in Antrag übernehmen</button>
+                  </div>
+                  <div style="font-size:12.5px;margin:4px 0;">
+                    <strong>Produktkonten:</strong> ${(h.accounts || []).join(", ") || "keine erkannt"} ·
+                    <strong>Beträge:</strong> ${(h.amounts || []).join(" · ") || "keine erkannt"}
+                  </div>
+                  <div class="audit-quote">${escapeHtml(h.excerpt)}</div>
+                </div>`
+              )
+              .join("")
+          : `<div class="helper-text">Keine Haushaltsstellen zu „${escapeHtml(q)}“ gefunden. Lade links einen Haushaltsplan als PDF hoch oder wähle ein anderes Stichwort.</div>`;
+        box.querySelectorAll("[data-lib-budget-use]").forEach((ubtn) => {
+          ubtn.addEventListener("click", () => {
+            const hit = hits[Number(ubtn.getAttribute("data-lib-budget-use"))];
+            state.attachedSources.push({
+              source_type: "manual",
+              title: hit.title,
+              publisher: hit.publisher,
+              url: hit.url || "",
+              date: hit.date || new Date().toISOString().slice(0, 10),
+              excerpt: `Produktkonten: ${(hit.accounts || []).join(", ") || "k. A."} | Beträge: ${(hit.amounts || []).join(", ") || "k. A."} | ${hit.excerpt}`,
+            });
+            renderAttachedSources();
+            ubtn.textContent = "In Antrag übernommen ✓";
+            ubtn.disabled = true;
+          });
+        });
+      } catch (err) {
+        if (box) box.innerHTML = `<div class="status-msg error">${escapeHtml(err.message)}</div>`;
+      }
+    };
+    el("btnLibBudgetSearch").addEventListener("click", runIntegratedBudgetSearch);
+    if (el("libBudgetQueryInput")) {
+      el("libBudgetQueryInput").addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          runIntegratedBudgetSearch();
+        }
+      });
+    }
+  }
+
+  async function refreshLibrary() {
+    const params = new URLSearchParams();
+    if (el("libScope").value === "city") params.set("city", el("cityInput").value.trim());
+    if (el("libSearch").value.trim()) params.set("q", el("libSearch").value.trim());
+    if (el("libType").value) params.set("type", el("libType").value);
+    if (el("libLevel").value) params.set("level", el("libLevel").value);
+    if (el("libOnlyBudgets").checked) params.set("only_budgets", "true");
+    const r = await fetch(`/api/library?${params.toString()}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    cachedLibItems = d.items || [];
+    renderLibraryItems();
+  }
+
+  function renderLibraryItems() {
+    syncLibCategoryPills();
+    const items =
+      activeLibCategory === "all"
+        ? cachedLibItems
+        : cachedLibItems.filter((it) => classifyLibItemCategory(it) === activeLibCategory);
+    el("libCountBadge").textContent = `${items.length} Dokument${items.length === 1 ? "" : "e"}`;
+    if (!items.length) {
+      el("libList").innerHTML = `<div class="helper-text">Noch keine Unterlagen in dieser Kategorie. Lade links ein PDF hoch oder füge einen Link hinzu.</div>`;
+      return;
+    }
+    el("libList").innerHTML = items
+      .map(
+        (it) => `<div class="audit-source-card">
+          <div class="audit-source-head">
+            <div><strong>${escapeHtml(it.title)}</strong></div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              ${it.is_confidential ? `<span class="open-pill" title="Für sachkundige Bürger/innen gesperrt">Nicht-öffentlich (NÖ)</span>` : ""}
+              <span class="cite-pill">${escapeHtml(libLevelLabel[it.level] || "Kommune")}</span>
+              ${it.is_budget ? `<span class="open-pill">Haushalt</span>` : ""}
+              <span class="badge-subtle">${escapeHtml(libTypeLabel[it.source_type] || it.source_type)}</span>
+            </div>
+          </div>
+          <div style="font-size:12.5px;color:#52606d;margin-bottom:8px;">
+            ${escapeHtml(it.city)} · ${it.pages} Seite(n) · ${Math.round((it.chars || 0) / 1000)}k Zeichen · Stand ${escapeHtml(it.doc_date || "")} · hinzugefügt ${escapeHtml((it.indexed_at || "").slice(0, 10))}
+            ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-secondary btn-small" data-lib-view="${it.first_id}">Ansehen</button>
+            <button type="button" class="btn-secondary btn-small" data-lib-use="${it.first_id}">Als Quelle nutzen</button>
+            <button type="button" class="btn-link" data-lib-del="${it.first_id}" style="color:#9b1c1c;">Löschen</button>
+          </div>
+        </div>`
+      )
+      .join("");
+
+    async function openLibraryDocPreview(docId) {
+      const r2 = await fetch(`/api/library/${docId}`);
+      if (!r2.ok) return;
+      const doc = await r2.json();
+      el("libPreviewTitle").textContent = `${doc.title} (${doc.page_count} Seiten)`;
+      const rel = doc.related || [];
+      const relHtml = rel.length
+        ? `<div class="jurisdiction-card" style="margin-bottom:14px;">
+            <h3>Verknüpfte Dokumente in eurer Wissensdatenbank (${rel.length})</h3>
+            <ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">
+              ${rel
+                .map(
+                  (x) => `<li style="margin-bottom:6px;"><span class="cite-pill">${escapeHtml(libTypeLabel[x.source_type] || x.source_type)}</span> ${x.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}${
+                    x.first_id
+                      ? `<button type="button" class="btn-link" data-lib-jump="${x.first_id}" style="font-weight:600;padding:0;text-align:left;">${escapeHtml(x.title)}</button>`
+                      : `<strong>${escapeHtml(x.title)}</strong>`
+                  }: ${escapeHtml(x.excerpt)}</li>`
+                )
+                .join("")}
+            </ul>
+          </div>`
+        : "";
+      el("libPreviewBody").innerHTML =
+        relHtml +
+        doc.pages
+          .slice(0, 60)
+          .map((p) => `<h3>Seite ${p.page}</h3><p>${escapeHtml(p.text.slice(0, 2500))}</p>`)
+          .join("");
+      el("libPreviewBody").querySelectorAll("[data-lib-jump]").forEach((jbtn) => {
+        jbtn.addEventListener("click", () => openLibraryDocPreview(jbtn.getAttribute("data-lib-jump")));
+      });
+      el("libPreviewBox").classList.remove("hidden");
+      el("libPreviewBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    el("libList").querySelectorAll("[data-lib-view]").forEach((btn) => {
+      btn.addEventListener("click", () => openLibraryDocPreview(btn.getAttribute("data-lib-view")));
+    });
+
+    el("libList").querySelectorAll("[data-lib-use]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const r2 = await fetch(`/api/library/${btn.getAttribute("data-lib-use")}`);
+        if (!r2.ok) return;
+        const doc = await r2.json();
+        state.attachedSources.push({
+          source_type: doc.source_type === "archive_pdf" ? "pdf" : "manual",
+          title: doc.title,
+          publisher: doc.publisher,
+          url: doc.url || "",
+          date: doc.date,
+          page_count: doc.page_count,
+          pages: doc.pages,
+          excerpt: (doc.pages[0] && doc.pages[0].text.slice(0, 500)) || "",
+        });
+        renderAttachedSources();
+        btn.textContent = "Übernommen ✓";
+        btn.disabled = true;
+      });
+    });
+
+    el("libList").querySelectorAll("[data-lib-del]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Dokument aus der Bibliothek löschen?")) return;
+        await fetch(`/api/library/${btn.getAttribute("data-lib-del")}`, { method: "DELETE" });
+        el("libPreviewBox").classList.add("hidden");
+        await refreshLibrary();
+        await refreshArchiveStats();
+        if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
+      });
+    });
+  }
+
+  let libTimer = null;
+  el("libSearch").addEventListener("input", () => {
+    clearTimeout(libTimer);
+    libTimer = setTimeout(refreshLibrary, 250);
+  });
+  el("libType").addEventListener("change", refreshLibrary);
+  el("libLevel").addEventListener("change", refreshLibrary);
+  el("libScope").addEventListener("change", refreshLibrary);
+  el("libOnlyBudgets").addEventListener("change", refreshLibrary);
+  el("btnLibClosePreview").addEventListener("click", () => el("libPreviewBox").classList.add("hidden"));
+
+  if (el("libUploadCategory") && el("libUploadBudgetMeta")) {
+    const syncLibMeta = () => {
+      el("libUploadBudgetMeta").classList.toggle("hidden", el("libUploadCategory").value !== "haushalt");
+    };
+    el("libUploadCategory").addEventListener("change", syncLibMeta);
+    syncLibMeta();
+  }
+
+  el("libPdfInput").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    const city = el("cityInput").value.trim() || "Kommune";
+    const category = el("libUploadCategory") ? el("libUploadCategory").value : "sonstiges";
+    const level = el("libUploadLevel") ? el("libUploadLevel").value : "kommune";
+    const fiscalYear = el("libUploadYear") ? (el("libUploadYear").value.trim() || "2026") : "2026";
+    const factionName = el("factionInput") ? (el("factionInput").value.trim() || "Fraktion vor Ort") : "Fraktion vor Ort";
+    for (const file of files) {
+      libStatus(`Lese „${file.name}“ vollständig ein (alle Seiten) …`);
+      const b64 = await new Promise((res) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result || ""));
+        fr.readAsDataURL(file);
+      });
+      const r = await fetch("/api/library/upload-typed-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          city,
+          category,
+          filename: file.name,
+          content_base64: b64,
+          level,
+          fiscal_year: fiscalYear,
+          entity_name: level === "kommune" ? city : "",
+          faction_name: factionName,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        libStatus(`${file.name}: ${d.detail || "Fehler"}`, true);
+        return;
+      }
+      libStatus(d.message);
+    }
+    await refreshLibrary();
+    await refreshArchiveStats();
+    if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
+  });
+
+  el("btnLibAddUrl").addEventListener("click", async () => {
+    const url = el("libUrlInput").value.trim();
+    if (!url) return;
+    const city = el("cityInput").value.trim() || "Kommune";
+    libStatus("Lade Link …");
+    const r = await fetch("/api/archive/index-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, url }),
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      libStatus(d.detail || "Fehler", true);
+      return;
+    }
+    libStatus(d.message);
+    el("libUrlInput").value = "";
+    await refreshLibrary();
+    await refreshArchiveStats();
+  });
+
+  // Save current active draft cleanly into the cross-linked Library
+  if (el("btnSaveDraftLibrary")) {
+    el("btnSaveDraftLibrary").addEventListener("click", async () => {
+      if (!state.currentResult) return;
+      const m = state.currentResult.meta || {};
+      const txt = state.editMode
+        ? el("docEditor").value
+        : state.currentResult.documents[state.activeDocTab] || "";
+      const btn = el("btnSaveDraftLibrary");
+      const old = btn.textContent;
+      try {
+        const r = await fetch("/api/library/save-draft", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: m.city || el("cityInput").value.trim(),
+            title: m.topic || "Ratsentwurf",
+            doc_kind: state.activeDocTab || "pruefantrag",
+            markdown_text: txt,
+            faction_name: m.faction_name || el("factionInput").value.trim(),
+          }),
+        });
+        if (r.ok) {
+          btn.textContent = "In Bibliothek ✓";
+          await refreshArchiveStats();
+          if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
+          setTimeout(() => (btn.textContent = old), 1800);
+        }
+      } catch (_) {
+        showGenerateStatus("Entwurf konnte nicht in der Bibliothek gespeichert werden.", true);
+      }
+    });
+  }
+
+  // Storage Stats & SaaS/AI Quota Status in Settings
+  async function refreshStorageStats() {
+    const box = el("storageStatsSummary");
+    if (box) {
+      try {
+        const r = await fetch("/api/storage/stats");
+        if (r.ok) {
+          const s = await r.json();
+          box.textContent = `Gesamtspeicher: ${s.total_mb} MB (Bibliothek: ${s.library_db_kb} KB · App-Daten: ${s.app_db_kb} KB · ${s.motions_count} Anträge · ${s.sessions_count} Sitzungen)`;
+        }
+      } catch (_) {}
+    }
+    const saasBox = el("saasStatusBox");
+    if (saasBox) {
+      try {
+        const token = getSessionToken();
+        const r = await fetch("/api/saas/status", {
+          headers: token ? { "X-Session-Token": token } : {},
+        });
+        if (r.ok) {
+          const d = await r.json();
+          const llm = d.central_llm || {};
+          const u = d.usage || {};
+          const llmTxt = llm.configured
+            ? `Aktiv (${escapeHtml(llm.provider)} · ${escapeHtml(llm.model_pro || "")}${llm.eu_endpoint ? " · EU" : ""})`
+            : "Lokale Vorlagen (kein zentraler Server-KI-Key gesetzt)";
+          const sbTxt = d.supabase_configured ? "Verbunden" : "Lokal (SQLite)";
+          saasBox.innerHTML = `
+            <div style="font-size:13.5px;display:flex;flex-direction:column;gap:5px;">
+              <div><strong>Zentrale KI:</strong> ${llmTxt}</div>
+              <div><strong>Monats-Kontingent (${escapeHtml(u.month || "")}):</strong> ${u.used_cloud_calls || 0} von ${u.monthly_limit || 100} Cloud-KI-Entwürfen genutzt (${u.used_total_calls || 0} gesamt inkl. lokal)</div>
+              <div><strong>Mandanten-Speicher:</strong> ${sbTxt} · <strong>Pflicht-Login:</strong> ${d.require_auth ? "Aktiv (Produktion)" : "Aus (Demo/Lokal)"}</div>
+            </div>`;
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (el("btnOptimizeStorage")) {
+    el("btnOptimizeStorage").addEventListener("click", async () => {
+      const msg = el("storageOptMsg");
+      const btn = el("btnOptimizeStorage");
+      const old = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Optimiere Datenbank …";
+      try {
+        const r = await fetch("/api/storage/optimize", { method: "POST" });
+        const d = await r.json();
+        if (msg) {
+          msg.textContent = d.message || "Speicher optimiert.";
+          msg.classList.remove("error", "hidden");
+        }
+        await refreshStorageStats();
+      } catch (_) {
+        if (msg) {
+          msg.textContent = "Speicher-Optimierung fehlgeschlagen.";
+          msg.classList.add("error");
+          msg.classList.remove("hidden");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    });
+  }
+
+  if (el("btnJumpAfterSaveTracker")) {
+    el("btnJumpAfterSaveTracker").addEventListener("click", () => activateMode("tracker"));
+  }
+
+  // 1-Click Send Current Motion to Tracker (includes full active draft_text + direct owner & target session!)
+  el("btnSendToTracker").addEventListener("click", async () => {
+    if (!state.currentResult) return;
+    const btn = el("btnSendToTracker");
+    let savedOk = false;
+    let assignedSessionLabel = "";
+    await withBusyButton(btn, "Speichere …", async () => {
+      const m = state.currentResult.meta || {};
+      const comp = state.currentResult.competency_check || {};
+      const draftTxt = state.editMode
+        ? el("docEditor").value
+        : (state.currentResult.documents && state.currentResult.documents[state.activeDocTab]) || "";
+      if (state.editMode && state.currentResult.documents) {
+        state.currentResult.documents[state.activeDocTab] = draftTxt;
+        saveDraftAutosaveNow();
+      }
+      const ownerVal = el("draftAssignOwner") ? el("draftAssignOwner").value.trim() : "";
+      const sessVal = el("draftAssignSession") ? el("draftAssignSession").value : "";
+      const mapType = {
+        pruefantrag: "Prüfantrag",
+        anfrage: "Anfrage",
+        beschlussantrag: "Beschlussantrag",
+        oeffentlichkeit: "Antrag",
+      };
+      const r = await fetch("/api/tracker", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          city: m.city || el("cityInput").value.trim(),
+          council_type: m.council_type || el("councilSelect").value.trim(),
+          title: m.topic || "Ratsvorgang",
+          motion_type: mapType[state.activeDocTab] || "Prüfantrag",
+          committee: comp.committee || "",
+          status: ownerVal ? "In Abstimmung" : "Entwurf",
+          owner: ownerVal,
+          draft_text: draftTxt,
+        }),
+      });
+      savedOk = r.ok;
+      if (r.ok) {
+        const created = await r.json().catch(() => null);
+        if (created && created.id && sessVal) {
+          const rAss = await fetch("/api/calendar/assign", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ motion_id: Number(created.id), session_id: Number(sessVal) }),
+          });
+          if (rAss.ok && el("draftAssignSession").selectedOptions[0]) {
+            assignedSessionLabel = el("draftAssignSession").selectedOptions[0].textContent;
+          }
+        }
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+      }
+    });
+    const genMsg = el("generateStatusMsg");
+    if (savedOk) {
+      if (el("btnJumpAfterSaveTracker")) el("btnJumpAfterSaveTracker").classList.remove("hidden");
+      const origTxt = btn.textContent;
+      btn.textContent = "Übernommen ✓";
+      setTimeout(() => {
+        btn.textContent = origTxt;
+      }, 2200);
+      if (genMsg) {
+        genMsg.textContent = assignedSessionLabel
+          ? `Unter „Laufende Anträge“ gespeichert und Sitzung (${assignedSessionLabel}) zugeordnet ✓`
+          : "Unter „Laufende Anträge“ gespeichert ✓ (inkl. vollständigem Text).";
+        genMsg.classList.remove("error", "hidden");
+      }
+    } else if (genMsg) {
+      genMsg.textContent = "Speichern fehlgeschlagen. Bitte versuche es noch einmal.";
+      genMsg.classList.add("error");
+      genMsg.classList.remove("hidden");
+    }
+  });
+
+  // --- Mode 10: Sitzungskalender & Google/ICS-Sync ---
+  const calNow = new Date();
+  let calViewYear = calNow.getFullYear();
+  let calViewMonth = calNow.getMonth(); // 0..11
+  let calCachedSessions = [];
+
+  const MONTH_NAMES_DE = [
+    "Januar", "Februar", "März", "April", "Mai", "Juni",
+    "Juli", "August", "September", "Oktober", "November", "Dezember",
+  ];
+
+  function toIsoDate(y, mZero, d) {
+    return `${y}-${String(mZero + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+
+  function renderCalendarMonthGrid(sessions) {
+    const grid = el("calMonthGrid");
+    if (!grid) return;
+    calCachedSessions = sessions || [];
+    if (el("calMonthLabel")) {
+      el("calMonthLabel").textContent = `${MONTH_NAMES_DE[calViewMonth]} ${calViewYear}`;
+    }
+
+    const sessionsByDate = {};
+    const deadlinesByDate = {};
+    calCachedSessions.forEach((s) => {
+      if (s.session_date) {
+        (sessionsByDate[s.session_date] = sessionsByDate[s.session_date] || []).push(s);
+      }
+      if (s.deadline_date) {
+        (deadlinesByDate[s.deadline_date] = deadlinesByDate[s.deadline_date] || []).push(s);
+      }
+    });
+
+    const todayIso = toIsoDate(calNow.getFullYear(), calNow.getMonth(), calNow.getDate());
+    const firstDay = new Date(calViewYear, calViewMonth, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0 .. Sunday = 6
+    const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+    const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+    const weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+    const cellsHtml = weekdays.map((w) => `<div class="cal-weekday">${w}</div>`);
+
+    for (let i = 0; i < totalCells; i++) {
+      const cellDate = new Date(calViewYear, calViewMonth, 1 - startOffset + i);
+      const iso = toIsoDate(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
+      const isOther = cellDate.getMonth() !== calViewMonth;
+      const isToday = iso === todayIso;
+      const daySessions = sessionsByDate[iso] || [];
+      const dayDeadlines = deadlinesByDate[iso] || [];
+      const firstSid = daySessions.length ? daySessions[0].id : "";
+
+      const pillsHtml = [
+        ...daySessions.map((s) => {
+          const cnt = (s.attached_motions || []).length;
+          const cntTxt = cnt ? ` (${cnt})` : "";
+          return `<span role="button" tabindex="0" class="cal-pill cal-pill-session" data-cal-jump="${s.id}" data-drop-session-pill="${s.id}" title="${escapeHtml(s.title)} · ${escapeHtml(s.start_time || "18:00")} Uhr">${escapeHtml(s.start_time || "")} ${escapeHtml(s.title)}${cntTxt}</span>`;
+        }),
+        ...dayDeadlines.map(
+          (s) => `<span class="cal-pill cal-pill-deadline" title="Antragsfrist für ${escapeHtml(s.title)} (${escapeHtml(s.session_date)})">Frist: ${escapeHtml(s.title)}</span>`
+        ),
+      ].join("");
+
+      cellsHtml.push(
+        `<div class="cal-cell ${isOther ? "is-other-month" : ""} ${isToday ? "is-today" : ""}" tabindex="0" role="button" aria-label="${iso}" data-cal-day="${iso}" ${firstSid ? `data-drop-day-sid="${firstSid}"` : ""}>
+          <span class="cal-day-num">${cellDate.getDate()}</span>
+          ${pillsHtml}
+        </div>`
+      );
+    }
+
+    grid.innerHTML = cellsHtml.join("");
+
+    // Clicking or pressing Enter on a day cell pre-fills the date input
+    grid.querySelectorAll("[data-cal-day]").forEach((cell) => {
+      const pickDay = () => {
+        const iso = cell.getAttribute("data-cal-day");
+        if (el("calDate") && iso) {
+          el("calDate").value = iso;
+          if (el("calTitle")) el("calTitle").focus();
+        }
+      };
+      cell.addEventListener("click", (ev) => {
+        if (ev.target.closest("[data-cal-jump]")) return;
+        pickDay();
+      });
+      cell.addEventListener("keydown", (ev) => {
+        if ((ev.key === "Enter" || ev.key === " ") && ev.target === cell) {
+          ev.preventDefault();
+          pickDay();
+        }
+      });
+
+      // Allow dropping an open motion onto a calendar day that has a session
+      const sid = cell.getAttribute("data-drop-day-sid");
+      if (sid) {
+        cell.addEventListener("dragover", (ev) => {
+          ev.preventDefault();
+          cell.classList.add("drop-active");
+        });
+        cell.addEventListener("dragleave", () => cell.classList.remove("drop-active"));
+        cell.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          cell.classList.remove("drop-active");
+          const mid = ev.dataTransfer.getData("text/plain");
+          if (mid) assignMotionToSession(mid, sid);
+        });
+      }
+    });
+
+    // Clicking a session pill scrolls to & highlights the session detail card
+    grid.querySelectorAll("[data-cal-jump]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const sid = btn.getAttribute("data-cal-jump");
+        const card = document.getElementById(`cal-session-${sid}`);
+        if (card) {
+          const det = card.querySelector("details");
+          if (det) det.open = true;
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          card.classList.add("drop-active");
+          setTimeout(() => card.classList.remove("drop-active"), 1400);
+        }
+      });
+      // Also allow dropping directly on a specific session pill (if multiple sessions on one day)
+      const sid = btn.getAttribute("data-drop-session-pill");
+      btn.addEventListener("dragover", (ev) => ev.preventDefault());
+      btn.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const mid = ev.dataTransfer.getData("text/plain");
+        if (mid && sid) assignMotionToSession(mid, sid);
+      });
+    });
+  }
+
+  if (el("btnCalPrevMonth")) {
+    el("btnCalPrevMonth").addEventListener("click", () => {
+      calViewMonth -= 1;
+      if (calViewMonth < 0) {
+        calViewMonth = 11;
+        calViewYear -= 1;
+      }
+      renderCalendarMonthGrid(calCachedSessions);
+    });
+  }
+  if (el("btnCalNextMonth")) {
+    el("btnCalNextMonth").addEventListener("click", () => {
+      calViewMonth += 1;
+      if (calViewMonth > 11) {
+        calViewMonth = 0;
+        calViewYear += 1;
+      }
+      renderCalendarMonthGrid(calCachedSessions);
+    });
+  }
+  if (el("btnCalToday")) {
+    el("btnCalToday").addEventListener("click", () => {
+      calViewYear = calNow.getFullYear();
+      calViewMonth = calNow.getMonth();
+      renderCalendarMonthGrid(calCachedSessions);
+    });
+  }
+
+  function calStatus(msg, isError = false) {
+    const b = el("calStatusMsg");
+    if (!b) return;
+    b.textContent = msg;
+    b.classList.toggle("error", isError);
+    b.classList.remove("hidden");
+  }
+
+  async function assignMotionToSession(motionId, sessionId) {
+    try {
+      const r = await fetch("/api/calendar/assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          motion_id: Number(motionId),
+          session_id: sessionId ? Number(sessionId) : null,
+        }),
+      });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        calStatus(d.detail || "Zuordnung fehlgeschlagen.", true);
+        return;
+      }
+      calStatus(sessionId ? "Antrag der Sitzung zugeordnet." : "Zuordnung entfernt.");
+      await refreshCalendarView();
+    } catch (_) {
+      calStatus("Verbindung zum Server fehlgeschlagen.", true);
+    }
+  }
+
+  async function refreshCalendarView() {
+    if (!el("calSessionList")) return;
+    try {
+      const [rSess, rMot] = await Promise.all([
+        fetch("/api/calendar/sessions"),
+        fetch("/api/tracker"),
+      ]);
+      const sessions = rSess.ok ? (await rSess.json()).items || [] : [];
+      const motions = rMot.ok ? (await rMot.json()).items || [] : [];
+
+      el("calSessionCountBadge").textContent = `${sessions.length} Sitzung${sessions.length === 1 ? "" : "en"}`;
+      renderCalendarMonthGrid(sessions);
+
+      const unassigned = motions.filter((m) => !m.session_id && m.status !== "Umgesetzt" && m.status !== "Abgelehnt");
+      el("calUnassignedBadge").textContent = `${unassigned.length} offen`;
+
+      if (!unassigned.length) {
+        el("calMotionPool").innerHTML = `<div class="helper-text">Alle offenen Anträge sind bereits zugeordnet — oder lege im Laufende Anträge bzw. bei einem neuen Antrag einen Vorgang an.</div>`;
+      } else {
+        const sessOpts = sessions
+          .map((s) => `<option value="${s.id}">${escapeHtml(s.session_date)} · ${escapeHtml(s.title)}</option>`)
+          .join("");
+        el("calMotionPool").innerHTML = unassigned
+          .map(
+            (m) => `<div class="cal-motion-chip" draggable="true" data-drag-motion="${m.id}">
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+                <strong style="font-size:13.5px;">${escapeHtml(m.title)}</strong>
+                <span class="badge-subtle">${escapeHtml(m.motion_type)}</span>
+              </div>
+              ${
+                sessions.length
+                  ? `<div style="display:flex;gap:6px;align-items:center;">
+                      <select class="select-compact" data-quick-assign-motion="${m.id}" style="flex:1;padding:4px 8px;font-size:12.5px;">
+                        <option value="">Sitzung wählen …</option>
+                        ${sessOpts}
+                      </select>
+                    </div>`
+                  : `<div class="helper-text" style="margin:0;">Lege oben eine Sitzung an, um diesen Antrag zuzuordnen.</div>`
+              }
+            </div>`
+          )
+          .join("");
+
+        el("calMotionPool").querySelectorAll("[data-drag-motion]").forEach((chip) => {
+          chip.addEventListener("dragstart", (ev) => {
+            ev.dataTransfer.setData("text/plain", chip.getAttribute("data-drag-motion"));
+          });
+        });
+        el("calMotionPool").querySelectorAll("[data-quick-assign-motion]").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            if (sel.value) assignMotionToSession(sel.getAttribute("data-quick-assign-motion"), sel.value);
+          });
+        });
+      }
+
+      if (!sessions.length) {
+        el("calSessionList").innerHTML = `<div class="helper-text">Noch keine Sitzungen eingetragen. Lege deinen nächsten Rats- oder Ausschusstermin im Formular an oder importiere eine .ics-Datei aus Google Kalender / eurem Ratsportal.</div>`;
+        return;
+      }
+
+      const dlBadge = (s) => {
+        if (!s.deadline_date) return "";
+        if (s.deadline_state === "vergangen") return `<span class="badge-subtle">Sitzung vergangen</span>`;
+        if (s.deadline_state === "ueberfaellig") return `<span class="open-pill">Antragsfrist abgelaufen (${escapeHtml(s.deadline_date)})</span>`;
+        if (s.deadline_state === "bald") return `<span class="open-pill">Antragsfrist in ${s.days_until_deadline} Tagen (${escapeHtml(s.deadline_date)})</span>`;
+        return `<span class="cite-pill">Antragsfrist: ${escapeHtml(s.deadline_date)}</span>`;
+      };
+
+      const nextBar = el("calNextSessionBar");
+      if (nextBar) {
+        const upcoming = sessions.find((x) => x.days_until_session !== null && x.days_until_session >= 0);
+        if (!upcoming) {
+          nextBar.classList.add("hidden");
+        } else {
+          const topCnt = (upcoming.agenda_items || []).length;
+          nextBar.classList.remove("hidden");
+          nextBar.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:11.5px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.03em;">Nächste Sitzung</div>
+                <strong style="font-size:15px;">${escapeHtml(upcoming.title)}</strong>
+                <span class="badge-subtle" style="margin-left:6px;">${escapeHtml(upcoming.session_date)} · ${escapeHtml(upcoming.start_time || "18:00")} Uhr</span>
+                ${topCnt ? `<span class="helper-text" style="margin-left:6px;">${topCnt} TOP${topCnt === 1 ? "" : "s"}</span>` : ""}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-next-ratssaal="${upcoming.id}">Im Ratssaal (Spickzettel)</button>
+                <button type="button" class="btn-secondary btn-small" data-next-jump="${upcoming.id}">TOPs öffnen ↓</button>
+              </div>
+            </div>`;
+          const rsBtn = nextBar.querySelector("[data-next-ratssaal]");
+          if (rsBtn) rsBtn.addEventListener("click", () => openRatssaalModal(upcoming));
+          const jmpBtn = nextBar.querySelector("[data-next-jump]");
+          if (jmpBtn) {
+            jmpBtn.addEventListener("click", () => {
+              const card = document.getElementById(`cal-session-${upcoming.id}`);
+              if (card) {
+                const det = card.querySelector("details");
+                if (det) det.open = true;
+                card.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+            });
+          }
+        }
+      }
+
+      const votumClass = (pos) => {
+        if (pos === "Zustimmung") return "votum-pill--zustimmung";
+        if (pos === "Ablehnung") return "votum-pill--ablehnung";
+        if (pos === "Änderungsantrag") return "votum-pill--aenderung";
+        if (pos === "Enthaltung") return "votum-pill--enthaltung";
+        return "votum-pill--offen";
+      };
+
+      const buildAgendaRowHtml = (ag = {}) => {
+        const positions = ["Offen", "Zustimmung", "Änderungsantrag", "Ablehnung", "Enthaltung"];
+        const curPos = positions.includes(ag.position) ? ag.position : "Offen";
+        const resBadge = ag.result
+          ? `<span class="badge-subtle" style="font-size:11px;">Ergebnis: ${escapeHtml(ag.result)}</span>`
+          : "";
+        return `<div class="cal-agenda-row" data-ag-result="${escapeHtml(ag.result || "")}" style="border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:var(--surface);">
+          <div class="cal-agenda-grid-main" style="display:grid;grid-template-columns:76px 1fr 145px 26px;gap:6px;align-items:center;">
+            <input type="text" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="padding:5px 7px;font-size:12.5px;font-weight:600;" aria-label="TOP-Nummer" />
+            <input type="text" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" style="padding:5px 7px;font-size:13px;" aria-label="Tagesordnungspunkt" />
+            <select data-ag-field="position" class="select-compact" style="padding:5px 6px;font-size:12.5px;" aria-label="Haltung der Fraktion">
+              ${positions.map((p) => `<option value="${p}" ${p === curPos ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+            <button type="button" class="btn-remove" data-ag-remove title="TOP entfernen" aria-label="TOP entfernen">&times;</button>
+          </div>
+          <div style="display:grid;grid-template-columns:135px 105px 1fr auto auto;gap:6px;align-items:center;margin-top:6px;">
+            <input type="text" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" style="padding:4px 7px;font-size:12px;" aria-label="Redner oder Rednerin" />
+            <input type="text" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" style="padding:4px 7px;font-size:12px;" aria-label="Drucksachen-Nummer" />
+            <input type="text" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" style="padding:4px 7px;font-size:12px;" aria-label="Kernpunkte" />
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#991b1b;white-space:nowrap;cursor:pointer;" title="Nichtöffentlicher Teil">
+              <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
+            </label>
+            <button type="button" class="btn-link" data-ag-check-vorlage style="font-size:12px;white-space:nowrap;">Vorlage prüfen →</button>
+          </div>
+          ${resBadge ? `<div style="margin-top:4px;">${resBadge}</div>` : ""}
+        </div>`;
+      };
+
+      el("calSessionList").innerHTML = sessions
+        .map((s) => {
+          const attached = s.attached_motions || [];
+          const agendaItems = s.agenda_items || [];
+          const attachedHtml = attached.length
+            ? attached
+                .map(
+                  (m) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);">
+                    <span><span class="badge-subtle">${escapeHtml(m.motion_type)}</span> <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)})</span>
+                    <button type="button" class="btn-link" data-unassign-motion="${m.id}" style="font-size:12px;">Entfernen</button>
+                  </div>`
+                )
+                .join("")
+            : `<span style="color:var(--ink-muted);font-size:12.5px;">Antrag von links hierher ziehen oder über das Auswahlfeld zuordnen.</span>`;
+
+          const attendanceSummary = s.attendance_notes
+            ? `<div style="font-size:12.5px;margin:4px 0 6px;padding:5px 8px;background:var(--bg-subtle);border-left:3px solid var(--accent);border-radius:4px;"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
+            : "";
+          const agendaSummaryBadge = agendaItems.length
+            ? ` · ${agendaItems.length} TOP${agendaItems.length === 1 ? "" : "s"}`
+            : "";
+          const votumQuickStrip = agendaItems.length
+            ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 4px;">${agendaItems
+                .slice(0, 6)
+                .map(
+                  (ag) =>
+                    `<span class="votum-pill ${votumClass(ag.position)}" title="${escapeHtml(ag.title)}">${escapeHtml(ag.top || "TOP")}: ${escapeHtml(ag.position)}${ag.is_non_public ? " (NÖ)" : ""}</span>`
+                )
+                .join("")}${agendaItems.length > 6 ? `<span class="helper-text" style="margin:2px 0 0;">+${agendaItems.length - 6} weitere</span>` : ""}</div>`
+            : "";
+          const initialRowsHtml = (agendaItems.length ? agendaItems : [{ top: "TOP 1", title: "", position: "Offen", speaker: "", ref: "", is_non_public: false, notes: "", result: "" }])
+            .map((ag) => buildAgendaRowHtml(ag))
+            .join("");
+
+          return `<div id="cal-session-${s.id}" class="audit-source-card cal-session-card" data-drop-session="${s.id}">
+            <div class="audit-source-head">
+              <div>
+                <strong>${escapeHtml(s.title)}</strong>
+                <span class="badge-subtle">${escapeHtml(s.session_date)} · ${escapeHtml(s.start_time || "18:00")} Uhr</span>
+              </div>
+              ${dlBadge(s)}
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:6px;">
+              ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
+            </div>
+            ${attendanceSummary}
+            ${votumQuickStrip}
+            <div class="cal-attached-list">${attachedHtml}</div>
+            <details class="prof-group" style="margin-top:10px;margin-bottom:4px;">
+              <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
+              <div style="margin-top:8px;">
+                <div class="field" style="margin-bottom:10px;">
+                  <label style="font-size:12px;">Teilnahme &amp; Vertretung bei Ausfall</label>
+                  <input type="text" data-cal-attendance="${s.id}" value="${escapeHtml(s.attendance_notes || "")}" placeholder="z. B. Ausfall: Max M. → Vertretung durch Lisa S. (Unterlagen übergeben)" />
+                </div>
+                <details style="margin-bottom:10px;padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;">
+                  <summary style="cursor:pointer;font-size:12.5px;font-weight:600;">Tagesordnung schnell einlesen (Einladung als Text oder PDF)</summary>
+                  <div style="margin-top:8px;">
+                    <textarea data-cal-import-text="${s.id}" rows="4" placeholder="Tagesordnung aus E-Mail oder Ratsportal hier einfügen (z. B. TOP 1 Haushalt 2026 DS 012/2026 …)" style="width:100%;font-size:12.5px;margin-bottom:6px;"></textarea>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                      <button type="button" class="btn-secondary btn-small" data-cal-import-text-btn="${s.id}">Text als TOPs übernehmen</button>
+                      <label class="btn-secondary btn-small" style="cursor:pointer;margin:0;">
+                        Einladungs-PDF einlesen
+                        <input type="file" accept="application/pdf,.pdf" data-cal-import-pdf="${s.id}" hidden />
+                      </label>
+                    </div>
+                  </div>
+                </details>
+                <div style="font-size:12px;font-weight:600;margin-bottom:5px;color:var(--ink-secondary);">Tagesordnungspunkte, Fraktionsvotum, Redner/in &amp; Kernpunkte</div>
+                <div data-cal-agenda-box="${s.id}">${initialRowsHtml}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                  <button type="button" class="btn-secondary btn-small" data-cal-add-top="${s.id}">+ TOP hinzufügen</button>
+                  <button type="button" class="btn-primary btn-small" style="width:auto;padding:6px 14px;" data-cal-save-prep="${s.id}">Sitzungsmappe speichern</button>
+                </div>
+              </div>
+            </details>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+              <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
+              <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
+              <a href="${escapeHtml(s.google_calendar_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-small" style="text-decoration:none;">
+                In Google Kalender ↗
+              </a>
+              <button type="button" class="btn-secondary btn-small" data-edit-session="${s.id}">Termin ändern</button>
+              <button type="button" class="btn-link" data-del-session="${s.id}" style="color:#9b1c1c;">Sitzung löschen</button>
+            </div>
+          </div>`;
+        })
+        .join("");
+
+      el("calSessionList").querySelectorAll("[data-cal-docx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = Number(btn.getAttribute("data-cal-docx"));
+          const s = sessions.find((x) => Number(x.id) === sid);
+          if (!s) return;
+          withBusyButton(btn, "Erstelle Word …", async () => {
+            const agLines = (s.agenda_items || []).length
+              ? s.agenda_items.map(
+                  (ag) =>
+                    `- **${ag.top || "TOP"}${ag.is_non_public ? " [NÖ]" : ""}: ${ag.title}**${ag.ref ? ` (${ag.ref})` : ""} — Votum: **${ag.position}**${
+                      ag.speaker ? ` · Redner/in: ${ag.speaker}` : ""
+                    }${ag.result ? ` · Ergebnis: ${ag.result}` : ""}${ag.notes ? `\n  - Kernpunkte: ${ag.notes}` : ""}`
+                )
+              : ["- Noch keine einzelnen Tagesordnungspunkte hinterlegt."];
+            const motLines = (s.attached_motions || []).length
+              ? s.attached_motions.map(
+                  (m) => `- **[${m.motion_type}] ${m.title}** (Status: ${m.status}${m.reference ? `, DS: ${m.reference}` : ""})`
+                )
+              : ["- Keine eigenen Fraktionsanträge zugeordnet."];
+            const md = [
+              `# Sitzungsmappe: ${s.title}`,
+              `**Datum & Uhrzeit:** ${s.session_date} um ${s.start_time || "18:00"} Uhr  `,
+              `**Ort:** ${s.location || "Rathaus / Sitzungssaal"}  `,
+              `**Antragsfrist laut Geschäftsordnung:** ${s.deadline_date || "–"}  `,
+              `**Teilnahme & Vertretung bei Ausfall:** ${s.attendance_notes || "Reguläre Besetzung"}`,
+              "",
+              "## 1. Tagesordnung, Fraktionsvotum & Redner/innen",
+              ...agLines,
+              "",
+              "## 2. Eigene Anträge & Anfragen der Fraktion in dieser Sitzung",
+              ...motLines,
+              ...(s.notes ? ["", "## 3. Weitere Hinweise", s.notes] : []),
+            ].join("\n");
+            await triggerDocxDownload(
+              md,
+              {
+                city: s.city || el("cityInput").value.trim() || "Kommune",
+                council_type: el("councilSelect").value.trim() || "Rat der Stadt",
+                faction_name: el("factionInput").value.trim() || "Ratsfraktion",
+                topic: `Sitzungsmappe ${s.title} (${s.session_date})`,
+              },
+              "sitzungsmappe"
+            );
+          });
+        });
+      });
+
+      const bindAgendaRowActions = (root) => {
+        root.querySelectorAll("[data-ag-remove]").forEach((rm) => {
+          rm.onclick = () => {
+            const row = rm.closest(".cal-agenda-row");
+            if (row) row.remove();
+          };
+        });
+        root.querySelectorAll("[data-ag-check-vorlage]").forEach((chkBtn) => {
+          chkBtn.onclick = () => {
+            const row = chkBtn.closest(".cal-agenda-row");
+            const tVal = (row?.querySelector('[data-ag-field="title"]')?.value || "").trim();
+            const rVal = (row?.querySelector('[data-ag-field="ref"]')?.value || "").trim();
+            if (el("vorlageTitleInput")) el("vorlageTitleInput").value = tVal;
+            if (el("vorlageRefInput")) el("vorlageRefInput").value = rVal;
+            activateMode("vorlage");
+            if (el("vorlageTextInput")) el("vorlageTextInput").focus();
+          };
+        });
+      };
+      bindAgendaRowActions(el("calSessionList"));
+
+      el("calSessionList").querySelectorAll("[data-cal-import-text-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = btn.getAttribute("data-cal-import-text-btn");
+          const ta = el("calSessionList").querySelector(`[data-cal-import-text="${sid}"]`);
+          const txt = (ta?.value || "").trim();
+          if (!txt) {
+            calStatus("Bitte füge zuerst die Tagesordnung als Text ein.", true);
+            return;
+          }
+          withBusyButton(btn, "Lese ein …", async () => {
+            const r = await fetch(`/api/calendar/sessions/${sid}/import-agenda`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ agenda_text: txt, replace: false }),
+            });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok) {
+              calStatus(d.message || "Tagesordnung übernommen ✓");
+              await refreshCalendarView();
+            } else {
+              calStatus(d.detail || "Tagesordnung konnte nicht erkannt werden.", true);
+            }
+          });
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-cal-import-pdf]").forEach((inp) => {
+        inp.addEventListener("change", async () => {
+          const file = inp.files?.[0];
+          if (!file) return;
+          if (!checkPdfFileLimit(file, 35, calStatus)) {
+            inp.value = "";
+            return;
+          }
+          const sid = inp.getAttribute("data-cal-import-pdf");
+          calStatus(`Lese Einladungs-PDF „${file.name}“ ein …`);
+          try {
+            const b64 = await fileToBase64(file);
+            const r = await fetch(`/api/calendar/sessions/${sid}/import-agenda`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ filename: file.name, content_base64: b64, replace: false }),
+            });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok) {
+              calStatus(d.message || "Tagesordnung aus PDF übernommen ✓");
+              await refreshCalendarView();
+            } else {
+              calStatus(d.detail || "Keine Tagesordnungspunkte im PDF erkannt.", true);
+            }
+          } catch (_) {
+            calStatus("PDF konnte nicht gelesen werden.", true);
+          } finally {
+            inp.value = "";
+          }
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-cal-ratssaal]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = Number(btn.getAttribute("data-cal-ratssaal"));
+          const s = sessions.find((x) => Number(x.id) === sid);
+          if (!s) return;
+          openRatssaalModal(s);
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-cal-add-top]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = btn.getAttribute("data-cal-add-top");
+          const box = el("calSessionList").querySelector(`[data-cal-agenda-box="${sid}"]`);
+          if (!box) return;
+          const nextNum = box.querySelectorAll(".cal-agenda-row").length + 1;
+          box.insertAdjacentHTML("beforeend", buildAgendaRowHtml({ top: `TOP ${nextNum}`, title: "", position: "Offen", speaker: "", ref: "", is_non_public: false, notes: "", result: "" }));
+          bindAgendaRowActions(box);
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-cal-save-prep]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = btn.getAttribute("data-cal-save-prep");
+          const attInp = el("calSessionList").querySelector(`[data-cal-attendance="${sid}"]`);
+          const box = el("calSessionList").querySelector(`[data-cal-agenda-box="${sid}"]`);
+          const agendaItems = [];
+          if (box) {
+            box.querySelectorAll(".cal-agenda-row").forEach((row) => {
+              const top = (row.querySelector('[data-ag-field="top"]')?.value || "").trim();
+              const title = (row.querySelector('[data-ag-field="title"]')?.value || "").trim();
+              const ref = (row.querySelector('[data-ag-field="ref"]')?.value || "").trim();
+              const position = row.querySelector('[data-ag-field="position"]')?.value || "Offen";
+              const speaker = (row.querySelector('[data-ag-field="speaker"]')?.value || "").trim();
+              const is_non_public = !!row.querySelector('[data-ag-field="is_non_public"]')?.checked;
+              const notes = (row.querySelector('[data-ag-field="notes"]')?.value || "").trim();
+              const result = row.getAttribute("data-ag-result") || "";
+              if (title) agendaItems.push({ top: top || "TOP", title, ref, position, speaker, is_non_public, notes, result });
+            });
+          }
+          withBusyButton(btn, "Speichere …", async () => {
+            const r = await fetch(`/api/calendar/sessions/${sid}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                attendance_notes: attInp ? attInp.value.trim() : "",
+                agenda_items: agendaItems,
+              }),
+            });
+            if (r.ok) {
+              calStatus("Tagesordnung, Fraktionsvotum & Vertretung für die Sitzung gespeichert ✓");
+              await refreshCalendarView();
+              if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+            } else {
+              calStatus("Sitzungsmappe konnte nicht gespeichert werden.", true);
+            }
+          });
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-edit-session]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = Number(btn.getAttribute("data-edit-session"));
+          const sess = sessions.find((x) => Number(x.id) === sid);
+          if (!sess) return;
+          editingCalSessionId = sid;
+          el("calTitle").value = sess.title || "";
+          el("calDate").value = sess.session_date || "";
+          el("calTime").value = sess.start_time || "18:00";
+          el("calLocation").value = sess.location || "";
+          if (el("btnAddCalSession")) el("btnAddCalSession").textContent = "Änderungen speichern";
+          calStatus(`Bearbeite „${sess.title}“ — ändere die Felder und klicke auf „Änderungen speichern“.`);
+          el("calTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+          el("calTitle").focus();
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-drop-session]").forEach((card) => {
+        const sid = card.getAttribute("data-drop-session");
+        card.addEventListener("dragover", (ev) => {
+          ev.preventDefault();
+          card.classList.add("drop-active");
+        });
+        card.addEventListener("dragleave", () => card.classList.remove("drop-active"));
+        card.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          card.classList.remove("drop-active");
+          const mid = ev.dataTransfer.getData("text/plain");
+          if (mid) assignMotionToSession(mid, sid);
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-unassign-motion]").forEach((btn) => {
+        btn.addEventListener("click", () => assignMotionToSession(btn.getAttribute("data-unassign-motion"), null));
+      });
+
+      el("calSessionList").querySelectorAll("[data-del-session]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Sitzung aus dem Kalender löschen?")) return;
+          await fetch(`/api/calendar/sessions/${btn.getAttribute("data-del-session")}`, { method: "DELETE" });
+          await refreshCalendarView();
+        });
+      });
+    } catch (_) {
+      calStatus("Sitzungskalender konnte nicht geladen werden.", true);
+    }
+  }
+
+  let editingCalSessionId = null;
+
+  if (el("btnAddCalSession")) {
+    el("btnAddCalSession").addEventListener("click", () => {
+      withBusyButton(el("btnAddCalSession"), "Speichere …", async () => {
+        const title = el("calTitle").value.trim();
+        const sdate = el("calDate").value.trim();
+        if (!title || !sdate) {
+          calStatus("Bitte gib mindestens Gremium/Ausschuss und ein Sitzungsdatum an.", true);
+          return;
+        }
+        try {
+          const isEdit = !!editingCalSessionId;
+          const url = isEdit ? `/api/calendar/sessions/${editingCalSessionId}` : "/api/calendar/sessions";
+          const r = await fetch(url, {
+            method: isEdit ? "PATCH" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              city: el("cityInput").value.trim() || "Kommune",
+              title,
+              committee: title,
+              session_date: sdate,
+              start_time: el("calTime").value.trim() || "18:00",
+              location: el("calLocation").value.trim(),
+            }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            calStatus(d.detail || "Sitzung konnte nicht gespeichert werden.", true);
+            return;
+          }
+          editingCalSessionId = null;
+          el("calTitle").value = "";
+          el("calLocation").value = "";
+          // Jump calendar grid to the created/updated session's month so it's immediately visible
+          if (d.session_date && /^\d{4}-\d{2}-\d{2}$/.test(d.session_date)) {
+            calViewYear = Number(d.session_date.slice(0, 4));
+            calViewMonth = Number(d.session_date.slice(5, 7)) - 1;
+          }
+          calStatus(isEdit ? `Sitzung „${d.title}“ aktualisiert.` : `Sitzung „${d.title}“ am ${d.session_date} gespeichert.`);
+          await refreshCalendarView();
+          if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+        } catch (_) {
+          calStatus("Verbindung zum Server fehlgeschlagen.", true);
+        }
+      }).then(() => {
+        if (!editingCalSessionId && el("btnAddCalSession")) el("btnAddCalSession").textContent = "Sitzung speichern";
+      });
+    });
+  }
+
+  if (el("calIcsFile")) {
+    el("calIcsFile").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      const text = await file.text();
+      calStatus(`Importiere Termine aus „${file.name}“ …`);
+      try {
+        const r = await fetch("/api/calendar/import-ics", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ city: el("cityInput").value.trim() || "Kommune", ics_text: text }),
+        });
+        const d = await r.json().catch(() => ({}));
+        calStatus(d.message || d.detail || "Fertig", !r.ok);
+        if (r.ok) await refreshCalendarView();
+      } catch (_) {
+        calStatus("Kalenderdatei konnte nicht importiert werden.", true);
+      }
+    });
+  }
+
+  if (el("btnImportIcsUrl")) {
+    el("btnImportIcsUrl").addEventListener("click", async () => {
+      const url = el("calIcsUrl").value.trim();
+      if (!url) {
+        calStatus("Bitte füge zuerst eine .ics-Kalenderadresse ein.", true);
+        return;
+      }
+      calStatus("Lade Kalendertermine …");
+      try {
+        const r = await fetch("/api/calendar/import-ics", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ city: el("cityInput").value.trim() || "Kommune", ics_url: url }),
+        });
+        const d = await r.json().catch(() => ({}));
+        calStatus(d.message || d.detail || "Fertig", !r.ok);
+        if (r.ok) {
+          el("calIcsUrl").value = "";
+          await refreshCalendarView();
+        }
+      } catch (_) {
+        calStatus("Kalender-Adresse konnte nicht geladen werden.", true);
+      }
+    });
+  }
+
+  // --- Mode 4: Laufende Anträge (Laufende Anträge) ---
+  let cachedTrackerItems = [];
+
+  function renderTrackerItems() {
+    const items = cachedTrackerItems || [];
+    const q = (el("trSearchInput") ? el("trSearchInput").value : "").trim().toLowerCase();
+    const stGroup = el("trFilterStatus") ? el("trFilterStatus").value : "";
+
+    // Update live counts on status filter pills
+    if (el("trStatusPills")) {
+      const counts = {
+        "": items.length,
+        offen_intern: items.filter((x) => ["Entwurf", "In Abstimmung", "Freigegeben"].includes(x.status)).length,
+        im_rat: items.filter((x) => ["Eingereicht", "Im Ausschuss"].includes(x.status)).length,
+        beschlossen: items.filter((x) => x.status === "Beschlossen").length,
+        ueberfaellig: items.filter((x) => x.due_state === "ueberfaellig").length,
+        erledigt: items.filter((x) => ["Umgesetzt", "Abgelehnt"].includes(x.status)).length,
+      };
+      const labels = {
+        "": "Alle",
+        offen_intern: "Entwurf & Abstimmung",
+        im_rat: "Eingereicht & Ausschuss",
+        beschlossen: "Beschlossen",
+        ueberfaellig: "Überfällig",
+        erledigt: "Erledigt",
+      };
+      el("trStatusPills").querySelectorAll("[data-tr-pill]").forEach((pb) => {
+        const k = pb.getAttribute("data-tr-pill") || "";
+        pb.classList.toggle("active", k === stGroup);
+        pb.textContent = `${labels[k] || k} (${counts[k] || 0})`;
+      });
+    }
+
+    const filtered = items.filter((it) => {
+      if (stGroup === "offen_intern" && !["Entwurf", "In Abstimmung", "Freigegeben"].includes(it.status)) return false;
+      if (stGroup === "im_rat" && !["Eingereicht", "Im Ausschuss"].includes(it.status)) return false;
+      if (stGroup === "beschlossen" && it.status !== "Beschlossen") return false;
+      if (stGroup === "ueberfaellig" && it.due_state !== "ueberfaellig") return false;
+      if (stGroup === "erledigt" && !["Umgesetzt", "Abgelehnt"].includes(it.status)) return false;
+      if (!q) return true;
+      const hay = [
+        it.title,
+        it.motion_type,
+        it.reference,
+        it.committee,
+        it.status,
+        it.owner,
+        it.notes,
+        it.draft_text,
+        it.admin_reply,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (el("trackerCountBadge")) {
+      el("trackerCountBadge").textContent =
+        q || stGroup ? `${filtered.length} von ${items.length} Anträgen` : `${items.length} Anträge`;
+    }
+
+    const dueLabel = {
+      ueberfaellig: { text: "Wiedervorlage überfällig!", cls: "open-pill" },
+      bald_faellig: { text: "Bald fällig", cls: "open-pill" },
+      im_zeitplan: { text: "Im Zeitplan", cls: "cite-pill" },
+      erledigt: { text: "Abgeschlossen", cls: "badge-subtle" },
+      offen: { text: "Offen", cls: "badge-subtle" },
+    };
+    if (!items.length) {
+      el("trackerList").innerHTML = `<div class="helper-text">Noch keine laufenden Anträge gespeichert. Klicke oben auf „+ Antrag manuell nachtragen“ oder übernimm einen Entwurf direkt aus „Anträge & Vorlagen“.</div>`;
+      return;
+    }
+    if (!filtered.length) {
+      el("trackerList").innerHTML = `<div class="helper-text">Keine Anträge passend zu deiner Suche oder Filterauswahl gefunden.</div>`;
+      return;
+    }
+    el("trackerList").innerHTML = filtered
+      .map((it) => {
+        const dl = dueLabel[it.due_state] || dueLabel.offen;
+        const statuses = ["Entwurf", "In Abstimmung", "Freigegeben", "Eingereicht", "Im Ausschuss", "Beschlossen", "Umgesetzt", "Abgelehnt"];
+        const ownerTag = it.owner ? ` · Zuständig: <strong>${escapeHtml(it.owner)}</strong>` : "";
+        const comments = it.comments || [];
+        const commentCountTag = comments.length ? ` · ${comments.length} Kommentar${comments.length === 1 ? "" : "e"}` : "";
+        const commentsHtml = comments.length
+          ? comments
+              .map(
+                (cm) => `<div style="padding:6px 8px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:4px;margin-bottom:5px;font-size:12.5px;">
+                  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">
+                    <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span style="color:var(--ink-muted);font-size:11.5px;">· ${escapeHtml(cm.created_at || "")}</span></span>
+                    <button type="button" class="btn-link" data-tr-del-comment="${it.id}:${cm.id}" style="font-size:11.5px;color:#9b1c1c;">Entfernen</button>
+                  </div>
+                  <div style="white-space:pre-wrap;">${escapeHtml(cm.body || "")}</div>
+                </div>`
+              )
+              .join("")
+          : `<div class="helper-text" style="margin:0 0 6px;">Noch keine internen Kommentare — ideal für Änderungs-Hinweise vor der Fraktionssitzung.</div>`;
+        const defaultAuthor = (el("uProfName") && el("uProfName").value.trim()) || "";
+        const historyBlock = it.history_log
+          ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--ink-muted);"><strong>Status-Verlauf:</strong><div style="white-space:pre-line;margin-top:3px;">${escapeHtml(it.history_log)}</div></div>`
+          : "";
+        return `<div class="audit-source-card">
+          <div class="audit-source-head">
+            <div>
+              <strong>${escapeHtml(it.title)}</strong>
+              <span class="badge-subtle">${escapeHtml(it.motion_type)}</span>
+            </div>
+            <span class="${dl.cls}">${dl.text}</span>
+          </div>
+          <div style="font-size:12.5px;color:#52606d;margin-bottom:8px;">
+            ${escapeHtml(it.city)} · ${escapeHtml(it.committee || "Gremium")} · DS: ${escapeHtml(it.reference || "o. Nr.")} · Wiedervorlage: ${escapeHtml(it.followup_date || "–")}${ownerTag}${commentCountTag}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select class="select-compact" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="max-width:170px;padding:4px 8px;">
+              ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
+            </select>
+            ${
+              it.draft_text || it.notes
+                ? `<button type="button" class="btn-secondary btn-small btn-docx" data-tr-docx="${it.id}">Als Word (.docx)</button>`
+                : ""
+            }
+            <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}">Sachstandsanfrage</button>
+            <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse / Social-Post</button>
+            <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:#9b1c1c;">Löschen</button>
+          </div>
+          <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
+            <summary>Text bearbeiten, Kommentare (${comments.length}) &amp; Antwort der Verwaltung ${it.admin_reply ? "(Antwort ✓)" : ""}</summary>
+            <div style="margin-top:8px;">
+              <div style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+                <strong style="font-size:12.5px;display:block;margin-bottom:6px;">Interne Fraktions-Kommentare</strong>
+                ${commentsHtml}
+                <div style="display:grid;grid-template-columns:140px 1fr auto;gap:6px;margin-top:6px;" class="draft-handoff-grid">
+                  <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" placeholder="Dein Name …" aria-label="Name für Kommentar" style="padding:6px 8px;font-size:12.5px;" />
+                  <input type="text" data-tr-cmt-body="${it.id}" placeholder="Hinweis oder Änderungswunsch für die Fraktion …" aria-label="Kommentartext" style="padding:6px 8px;font-size:12.5px;" />
+                  <button type="button" class="btn-secondary btn-small" data-tr-add-comment="${it.id}">Kommentieren</button>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:8px;">
+                <label style="font-size:12px;">Antragstext (für Fraktionssitzung &amp; Word-Export direkt anpassbar)</label>
+                <textarea rows="6" data-tr-draft-input="${it.id}" placeholder="Vollständiger Antragstext oder Beschlussinhalt …">${escapeHtml(it.draft_text || it.notes || "")}</textarea>
+              </div>
+              <div class="field" style="margin-bottom:6px;">
+                <label style="font-size:12px;">Zuständig / Verantwortlich</label>
+                <input type="text" list="factionPeopleSuggestions" data-tr-owner-input="${it.id}" value="${escapeHtml(it.owner || "")}" placeholder="Name der zuständigen Person …" />
+              </div>
+              <div class="field" style="margin-bottom:6px;">
+                <label style="font-size:12px;">Antwort der Verwaltung / Sachstand</label>
+                <textarea rows="2" data-tr-reply-input="${it.id}" placeholder="Zusammenfassung oder Zitat aus der Verwaltungsantwort …">${escapeHtml(it.admin_reply || "")}</textarea>
+              </div>
+              <button type="button" class="btn-secondary btn-small" data-tr-save-details="${it.id}">Änderungen speichern</button>
+              ${historyBlock}
+            </div>
+          </details>
+        </div>`;
+      })
+      .join("");
+
+    el("trackerList").querySelectorAll("[data-tr-add-comment]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-tr-add-comment");
+        const authorInp = el("trackerList").querySelector(`[data-tr-cmt-author="${id}"]`);
+        const bodyInp = el("trackerList").querySelector(`[data-tr-cmt-body="${id}"]`);
+        const body = bodyInp ? bodyInp.value.trim() : "";
+        if (!body) {
+          if (bodyInp) bodyInp.focus();
+          return;
+        }
+        withBusyButton(btn, "Sende …", async () => {
+          const r = await fetch(`/api/tracker/${id}/comments`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              author_name: authorInp ? authorInp.value.trim() : "",
+              body,
+            }),
+          });
+          if (r.ok) await refreshTrackerList();
+        });
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-del-comment]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const [mid, cid] = (btn.getAttribute("data-tr-del-comment") || "").split(":");
+        if (!mid || !cid) return;
+        await fetch(`/api/tracker/${mid}/comments/${cid}`, { method: "DELETE" });
+        await refreshTrackerList();
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-docx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.getAttribute("data-tr-docx"));
+        const it = items.find((x) => Number(x.id) === id);
+        if (!it) return;
+        const liveDraft = el("trackerList").querySelector(`[data-tr-draft-input="${id}"]`);
+        const mdText = (liveDraft ? liveDraft.value.trim() : "") || it.draft_text || `# ${it.motion_type}: ${it.title}\n\n${it.notes || ""}`;
+        withBusyButton(btn, "Erstelle Word …", async () => {
+          await triggerDocxDownload(
+            mdText,
+            {
+              city: it.city || el("cityInput").value.trim() || "Kommune",
+              council_type: it.council_type || el("councilSelect").value.trim() || "Rat der Stadt",
+              faction_name: el("factionInput").value.trim() || "Ratsfraktion",
+              topic: it.title,
+            },
+            "antrag"
+          );
+        });
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-save-details]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-tr-save-details");
+        const draftInp = el("trackerList").querySelector(`[data-tr-draft-input="${id}"]`);
+        const ownerInp = el("trackerList").querySelector(`[data-tr-owner-input="${id}"]`);
+        const replyInp = el("trackerList").querySelector(`[data-tr-reply-input="${id}"]`);
+        withBusyButton(btn, "Speichere …", async () => {
+          await fetch(`/api/tracker/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              draft_text: draftInp ? draftInp.value.trim() : undefined,
+              owner: ownerInp ? ownerInp.value.trim() : "",
+              admin_reply: replyInp ? replyInp.value.trim() : "",
+            }),
+          });
+          await refreshTrackerList();
+          if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+        });
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-status]").forEach((sel) => {
+      sel.addEventListener("change", async () => {
+        const id = sel.getAttribute("data-tr-status");
+        await fetch(`/api/tracker/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: sel.value }),
+        });
+        refreshTrackerList();
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-del]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-tr-del");
+        await fetch(`/api/tracker/${id}`, { method: "DELETE" });
+        refreshTrackerList();
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-followup]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-tr-followup");
+        const r2 = await fetch(`/api/tracker/${id}/followup`, { method: "POST" });
+        if (r2.ok) {
+          const data = await r2.json();
+          state.currentFollowup = data;
+          if (el("followupBoxTitle")) el("followupBoxTitle").textContent = "Sachstandsanfrage (Wiedervorlage)";
+          el("followupPreviewBox").classList.remove("hidden");
+          el("followupViewer").innerHTML = markdownToHtml(data.markdown || "");
+          el("followupPreviewBox").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-press]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.getAttribute("data-tr-press"));
+        const it = cachedTrackerItems.find((x) => Number(x.id) === id);
+        if (!it) return;
+        const city = it.city || el("cityInput")?.value.trim() || "unserer Kommune";
+        const faction = el("factionInput")?.value.trim() || "Unsere Fraktion";
+        const sign = el("profSignatory")?.value.trim() || `Fraktionsvorsitz (${faction})`;
+        const committee = it.committee || "Stadtrat";
+        const isDone = ["Beschlossen", "Umgesetzt"].includes(it.status);
+        const headline = isDone
+          ? `Erfolg für ${city}: ${committee} beschließt Initiative „${it.title}“`
+          : `Initiative für ${city}: ${faction} beantragt „${it.title}“`;
+        const lead = isDone
+          ? `Auf Initiative von ${faction} hat der ${committee} den ${it.motion_type} „${it.title}“${it.reference ? ` (${it.reference})` : ""} auf den Weg gebracht.`
+          : `${faction} bringt das Thema „${it.title}“ als ${it.motion_type}${it.reference ? ` (${it.reference})` : ""} in den ${committee} ein.`;
+        const details = it.admin_reply
+          ? `\n\n**Aktueller Stand der Verwaltung:** ${it.admin_reply}`
+          : (it.notes ? `\n\n**Worum es geht:** ${it.notes}` : "");
+        const md = [
+          `# Pressemitteilung: ${headline}`,
+          "",
+          `**${city}** – ${lead}${details}`,
+          "",
+          `> „Uns ist wichtig, dass bei diesem Thema endlich spürbar vorangeht — konkret, transparent und im Sinne der Menschen vor Ort.“ — *${sign}*`,
+          "",
+          "---",
+          "",
+          "## Kurzfassung für Instagram / Facebook / Website",
+          "",
+          `${isDone ? "Gute Nachricht" : "Neu eingereicht"} für ${city}: **${it.title}** (${it.status}). ${lead}`,
+          it.admin_reply ? `\nStand aus dem Rathaus: ${it.admin_reply}` : "",
+          `\n#${city.replace(/[^A-Za-zÄÖÜäöüß0-9]/g, "")} #Kommunalpolitik #${committee.replace(/[^A-Za-zÄÖÜäöüß0-9]/g, "")}`,
+        ].join("\n");
+        state.currentFollowup = { markdown: md, meta: { city, faction_name: faction, council_type: committee, topic: `Presse – ${it.title}` } };
+        if (el("followupBoxTitle")) el("followupBoxTitle").textContent = `Presse & Social-Post (${it.status})`;
+        el("followupPreviewBox").classList.remove("hidden");
+        el("followupViewer").innerHTML = markdownToHtml(md);
+        el("followupPreviewBox").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+  }
+
+  async function refreshTrackerList() {
+    const r = await fetch("/api/tracker");
+    if (!r.ok) return;
+    const d = await r.json();
+    cachedTrackerItems = d.items || [];
+    renderTrackerItems();
+  }
+
+  if (el("trSearchInput")) el("trSearchInput").addEventListener("input", renderTrackerItems);
+  if (el("trFilterStatus")) el("trFilterStatus").addEventListener("change", renderTrackerItems);
+  if (el("trStatusPills")) {
+    el("trStatusPills").querySelectorAll("[data-tr-pill]").forEach((pb) => {
+      pb.addEventListener("click", () => {
+        if (el("trFilterStatus")) el("trFilterStatus").value = pb.getAttribute("data-tr-pill") || "";
+        renderTrackerItems();
+      });
+    });
+  }
+
+  el("btnAddTrackedMotion").addEventListener("click", () => {
+    withBusyButton(el("btnAddTrackedMotion"), "Speichere …", async () => {
+      const tMsg = el("trackerStatusMsg");
+      const showTMsg = (txt, err = false) => {
+        if (!tMsg) return;
+        tMsg.textContent = txt;
+        tMsg.classList.toggle("error", err);
+        tMsg.classList.remove("hidden");
+      };
+      const title = el("trTitle").value.trim();
+      if (!title) {
+        showTMsg("Bitte gib zuerst einen Titel für den Antrag oder Vorgang ein.", true);
+        el("trTitle").focus();
+        return;
+      }
+      try {
+        const r = await fetch("/api/tracker", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: el("cityInput").value.trim() || "Kommune",
+            council_type: el("councilSelect").value.trim() || "Rat der Stadt",
+            title,
+            motion_type: el("trType").value,
+            status: el("trStatus").value,
+            reference: el("trRef").value.trim(),
+            committee: el("trCommittee").value.trim(),
+            session_date: el("trSessionDate").value.trim(),
+            followup_date: el("trFollowupDate").value.trim(),
+            notes: el("trNotes").value.trim(),
+            owner: el("trOwner") ? el("trOwner").value.trim() : "",
+          }),
+        });
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          showTMsg(d.detail || "Vorgang konnte nicht gespeichert werden.", true);
+          return;
+        }
+        el("trTitle").value = "";
+        el("trRef").value = "";
+        el("trNotes").value = "";
+        if (el("trOwner")) el("trOwner").value = "";
+        showTMsg("Vorgang im Laufende Anträge gespeichert.");
+        refreshTrackerList();
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+      } catch (_) {
+        showTMsg("Verbindung zum Server fehlgeschlagen. Bitte versuche es erneut.", true);
+      }
+    });
+  });
+
+  el("btnCopyFollowup").addEventListener("click", async () => {
+    if (!state.currentFollowup) return;
+    await copyWithFeedback(el("btnCopyFollowup"), state.currentFollowup.markdown || "");
+  });
+
+  el("btnDownloadFollowupDocx").addEventListener("click", async () => {
+    if (!state.currentFollowup) return;
+    await triggerDocxDownload(state.currentFollowup.markdown, state.currentFollowup.meta, "sachstandsanfrage");
+  });
+
+  // Shared client-side PDF size guard (prevents browser freeze on huge Base64 payloads)
+  function checkPdfFileLimit(file, maxMb = 35) {
+    if (!file) return null;
+    const sizeMb = file.size / (1024 * 1024);
+    if (sizeMb > maxMb) {
+      return `Die Datei „${file.name}“ ist ${sizeMb.toFixed(1)} MB groß (Limit: ${maxMb} MB). Tipp: Große Haushaltspläne einfach in 2–3 Kapitel-PDFs aufteilen.`;
+    }
+    return null;
+  }
+
+  // --- Einrichtungs-Leitfaden & Dokumenten-Checkliste (Startansicht) ---
+  let pendingChecklistCategory = "haushalt";
+
+  async function refreshDocumentChecklist() {
+    const grid = el("docChecklistGrid");
+    if (!grid) return;
+    const city = el("cityInput") ? el("cityInput").value.trim() : "";
+    try {
+      const r = await fetch(`/api/library/checklist?city=${encodeURIComponent(city)}`);
+      if (!r.ok) return;
+      const d = await r.json();
+      if (el("checklistProgressText")) {
+        el("checklistProgressText").textContent = `${d.completed_count} von ${d.total_count} wichtigen Dokumenttypen vorhanden`;
+      }
+      if (el("checklistPercent")) el("checklistPercent").textContent = `${d.percent} %`;
+      if (el("checklistProgressBar")) el("checklistProgressBar").style.width = `${d.percent}%`;
+
+      grid.innerHTML = (d.items || [])
+        .map((it) => {
+          const statusBadge = it.done
+            ? `<span class="checklist-status done">Vorhanden (${it.doc_count})</span>`
+            : `<span class="checklist-status open">${escapeHtml(it.priority)}</span>`;
+          const extraBtn =
+            it.id === "haushalt"
+              ? `<button type="button" class="btn-link" data-jump-mode="haushalt">Im Haushalts-Navigator öffnen</button>`
+              : "";
+          return `<div class="checklist-item ${it.done ? "is-done" : ""}">
+            <div class="checklist-head">
+              <strong>${escapeHtml(it.title)}</strong>
+              ${statusBadge}
+            </div>
+            <p class="checklist-why">${escapeHtml(it.why)}</p>
+            <p class="checklist-example">${escapeHtml(it.example)}</p>
+            <div class="checklist-actions">
+              <button type="button" class="btn-secondary btn-small" data-checklist-upload="${escapeHtml(it.id)}">
+                ${it.done ? "Weiteres PDF hinzufügen" : "PDF hochladen"}
+              </button>
+              ${extraBtn}
+            </div>
+          </div>`;
+        })
+        .join("");
+
+      grid.querySelectorAll("[data-checklist-upload]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          pendingChecklistCategory = btn.getAttribute("data-checklist-upload") || "sonstiges";
+          if (el("checklistPdfInput")) el("checklistPdfInput").click();
+        });
+      });
+
+      grid.querySelectorAll("[data-jump-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const m = btn.getAttribute("data-jump-mode");
+          if (m && typeof activateMode === "function") activateMode(m);
+        });
+      });
+    } catch (_) {
+      // ignore transient errors
+    }
+  }
+
+  if (el("btnToggleChecklist") && el("docChecklistBody")) {
+    const applyHide = (hidden) => {
+      el("docChecklistBody").classList.toggle("hidden", hidden);
+      el("btnToggleChecklist").textContent = hidden ? "Leitfaden anzeigen" : "Ausblenden";
+    };
+    applyHide(localStorage.getItem("ratspilot_hide_checklist") === "1");
+    el("btnToggleChecklist").addEventListener("click", () => {
+      const next = !el("docChecklistBody").classList.contains("hidden");
+      localStorage.setItem("ratspilot_hide_checklist", next ? "1" : "0");
+      applyHide(next);
+    });
+  }
+
+  if (el("checklistPdfInput")) {
+    el("checklistPdfInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      const msg = el("checklistStatusMsg");
+      const showMsg = (txt, err = false) => {
+        if (!msg) return;
+        msg.textContent = txt;
+        msg.classList.toggle("error", err);
+        msg.classList.remove("hidden");
+      };
+      const city = el("cityInput").value.trim() || "Kommune";
+      const factionName = el("factionInput") ? (el("factionInput").value.trim() || "Fraktion vor Ort") : "Fraktion vor Ort";
+      showMsg(`Lese „${file.name}“ vollständig ein (alle Seiten) …`);
+      const b64 = await new Promise((res) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result || ""));
+        fr.readAsDataURL(file);
+      });
+      try {
+        const r = await fetch("/api/library/upload-typed-pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city,
+            category: pendingChecklistCategory,
+            level: "kommune",
+            fiscal_year: "2026",
+            entity_name: city,
+            faction_name: factionName,
+            filename: file.name,
+            content_base64: b64,
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Upload fehlgeschlagen.");
+        showMsg(d.message || `„${file.name}“ gespeichert.`);
+        await refreshArchiveStats();
+        await refreshDocumentChecklist();
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    });
+  }
+
+  // --- Startseite "Übersicht": Fristen, Hinweise, Offenes & Regional-News ---
+  function renderHomeNewsBriefing(b) {
+    const box = el("homeNewsList");
+    if (!box) return;
+    if (!b || (!(b.news_impulses || []).length && !(b.impulses || []).length)) {
+      box.innerHTML = `<div class="helper-text">Noch keine aktuellen Meldungen geladen. Klicke oben auf „Nachrichten aktualisieren“, um Lokalpresse &amp; Schwerpunktthemen für eure Kommune auszuwerten.</div>`;
+      return;
+    }
+    const cards = [];
+    const newsItems = (b.news_impulses || []).slice(0, 5);
+    newsItems.forEach((ni, idx) => {
+      const sm = ni.suggested_measure;
+      cards.push(
+        `<div class="audit-source-card">
+          <div class="audit-source-head">
+            <div>
+              <span class="cite-pill">${escapeHtml(ni.source || "Lokalpresse")}</span>
+              ${sm ? `<span class="idea-instrument">${escapeHtml(sm.instrument)}</span>` : ""}
+            </div>
+            <button type="button" class="btn-secondary btn-small" data-home-news-open="${idx}">Als Antrag aufgreifen →</button>
+          </div>
+          <div style="font-weight:600;font-size:14px;margin:4px 0;">
+            ${
+              ni.url
+                ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--border-strong);">${escapeHtml(ni.headline)} ↗</a>`
+                : escapeHtml(ni.headline)
+            }
+          </div>
+          ${ni.summary ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:4px;">${escapeHtml(ni.summary)}</div>` : ""}
+          ${sm ? `<div class="audit-quote"><strong>Idee:</strong> ${escapeHtml(sm.title)}</div>` : ""}
+        </div>`
+      );
+    });
+    if (!newsItems.length && (b.impulses || []).length) {
+      (b.impulses || []).slice(0, 4).forEach((imp, idx) => {
+        const sm = imp.suggested_measure;
+        cards.push(
+          `<div class="audit-source-card">
+            <div class="audit-source-head">
+              <div><span class="idea-instrument">${escapeHtml(sm ? sm.instrument : "Themen-Impuls")}</span> <strong>${escapeHtml(imp.topic)}</strong></div>
+              <button type="button" class="btn-secondary btn-small" data-home-imp-open="${idx}">Als Antrag aufgreifen →</button>
+            </div>
+            ${sm ? `<div class="audit-quote"><strong>${escapeHtml(sm.title)}:</strong> ${escapeHtml(sm.summary)}</div>` : ""}
+          </div>`
+        );
+      });
+    }
+    box.innerHTML = cards.join("");
+    box.querySelectorAll("[data-home-news-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ni = newsItems[Number(btn.getAttribute("data-home-news-open"))];
+        if (!ni) return;
+        el("topicInput").value = ni.headline;
+        if (ni.summary) el("contextInput").value = `${ni.summary} (Quelle: ${ni.source || "Lokalpresse"})`;
+        saveDraftAutosaveNow();
+        activateMode("antrag");
+        el("topicInput").focus();
+      });
+    });
+    box.querySelectorAll("[data-home-imp-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const imp = (b.impulses || [])[Number(btn.getAttribute("data-home-imp-open"))];
+        if (!imp) return;
+        el("topicInput").value = imp.suggested_measure ? imp.suggested_measure.title : imp.topic;
+        saveDraftAutosaveNow();
+        activateMode("antrag");
+        el("topicInput").focus();
+      });
+    });
+  }
+
+  if (el("btnHomeRefreshNews")) {
+    el("btnHomeRefreshNews").addEventListener("click", () => {
+      withBusyButton(el("btnHomeRefreshNews"), "Lade Nachrichten …", async () => {
+        const stBox = el("homeNewsStatus");
+        try {
+          const r = await fetch("/api/radar/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              city: el("cityInput").value.trim(),
+              topics: [],
+              sync_live: false,
+              include_news: true,
+              custom_rss_url: el("radarCustomRssUrl") ? el("radarCustomRssUrl").value.trim() : "",
+            }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.detail || "Nachrichten konnten nicht geladen werden.");
+          renderHomeNewsBriefing(d);
+          if (stBox) {
+            stBox.textContent = `Aktualisiert: ${(d.news_impulses || []).length} regionale Meldung(en) & ${(d.impulses || []).length} Themen-Impulse.`;
+            stBox.classList.remove("error", "hidden");
+          }
+        } catch (err) {
+          if (stBox) {
+            stBox.textContent = err.message;
+            stBox.classList.add("error");
+            stBox.classList.remove("hidden");
+          }
+        }
+      });
+    });
+  }
+
+  async function refreshWeeklyOverview() {
+    const card = el("weeklyOverviewCard");
+    const body = el("weeklyOverviewBody");
+    if (!card || !body) return;
+    try {
+      const r = await fetch("/api/overview/week");
+      if (!r.ok) return;
+      const d = await r.json();
+      const ps = d.profile_summary || {};
+      const cnts = d.counts || {};
+      if (el("homeFactionHeading") && ps.faction_name) {
+        el("homeFactionHeading").textContent = `${ps.faction_name} · Übersicht`;
+      }
+      if (el("homeCityBadge") && ps.city) {
+        el("homeCityBadge").textContent = `${ps.city} · ${ps.council_type || "Rat"}`;
+      }
+      if (el("homeKpiSessions")) el("homeKpiSessions").textContent = String(cnts.sessions || 0);
+      if (el("homeKpiDeadlines")) el("homeKpiDeadlines").textContent = String(cnts.deadlines || 0);
+      if (el("homeKpiDrafts")) el("homeKpiDrafts").textContent = String(cnts.open_drafts || 0);
+      if (el("homeKpiTasks")) el("homeKpiTasks").textContent = String(cnts.open_tasks || 0);
+
+      if (el("homeHintsList") && el("homeHintsSection")) {
+        const hints = d.hints || [];
+        el("homeHintsSection").classList.toggle("hidden", !hints.length);
+        el("homeHintsList").innerHTML = hints
+          .map(
+            (h) => `<div class="hint-item ${h.level === "danger" ? "is-danger" : h.level === "warn" ? "is-warn" : ""}">
+              <span>${escapeHtml(h.text)}</span>
+              ${
+                h.target_mode
+                  ? `<button type="button" class="btn-secondary btn-small" data-hint-jump="${escapeHtml(h.target_mode)}" style="white-space:nowrap;">${escapeHtml(h.action_label || "Öffnen")}</button>`
+                  : ""
+              }
+            </div>`
+          )
+          .join("");
+        el("homeHintsList").querySelectorAll("[data-hint-jump]").forEach((jbtn) => {
+          jbtn.addEventListener("click", () => activateMode(jbtn.getAttribute("data-hint-jump")));
+        });
+      }
+
+      if (d.latest_briefing) {
+        renderHomeNewsBriefing(d.latest_briefing);
+      }
+
+      card.classList.remove("hidden");
+      if (!d.has_items) {
+        body.innerHTML = `<span class="helper-text" style="margin:0;">Aktuell stehen keine dringenden Antragsfristen, Sitzungen oder offenen Wiedervorlagen an.</span>`;
+        return;
+      }
+      const parts = [];
+      if ((d.urgent_deadlines || []).length) {
+        parts.push(
+          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--warn-ink);">Laufende Antragsfristen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.urgent_deadlines
+            .map((s) => {
+              const remTxt = s.days_until_deadline === 0 ? "Heute!" : `noch ${s.days_until_deadline} Tag(e) · ${s.deadline_date}`;
+              return `<li><strong>${escapeHtml(s.title)}</strong> (Sitzung ${escapeHtml(s.session_date)}) — Frist: <span class="open-pill">${escapeHtml(remTxt)}</span></li>`;
+            })
+            .join("")}</ul></div>`
+        );
+      }
+      if ((d.expired_deadlines || []).length) {
+        parts.push(
+          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--danger-ink);">Reguläre Antragsfrist bereits abgelaufen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.expired_deadlines
+            .map(
+              (s) => `<li><strong>${escapeHtml(s.title)}</strong> (Sitzung ${escapeHtml(s.session_date)}) — Frist war am ${escapeHtml(s.deadline_date)} <span class="helper-text" style="display:inline;">(nur noch Dringlichkeit / Nachreichung laut Geschäftsordnung prüfen)</span></li>`
+            )
+            .join("")}</ul></div>`
+        );
+      }
+      if ((d.upcoming_sessions || []).length) {
+        parts.push(
+          `<div style="margin-bottom:8px;"><strong style="font-size:13px;">Nächste Sitzungen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.upcoming_sessions
+            .map((s) => {
+              const att = s.attendance_notes ? ` · <em>${escapeHtml(s.attendance_notes)}</em>` : "";
+              return `<li><strong>${escapeHtml(s.session_date)} (${escapeHtml(s.start_time || "18:00")} Uhr):</strong> ${escapeHtml(s.title)} (${(s.attached_motions || []).length} Anträge)${att}</li>`;
+            })
+            .join("")}</ul></div>`
+        );
+      }
+      if ((d.due_motions || []).length) {
+        parts.push(
+          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--danger-ink);">Fällige Wiedervorlagen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.due_motions
+            .map(
+              (m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}${m.owner ? `, Zuständig: ${escapeHtml(m.owner)}` : ""}, Fällig: ${escapeHtml(m.followup_date)})</li>`
+            )
+            .join("")}</ul></div>`
+        );
+      }
+      if ((d.open_drafts || []).length) {
+        parts.push(
+          `<div><strong style="font-size:13px;">Offene Entwürfe &amp; Abstimmungen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.open_drafts
+            .map(
+              (m) => `<li><span class="badge-subtle">${escapeHtml(m.status)}</span> <strong>${escapeHtml(m.title)}</strong>${m.owner ? ` · Zuständig: ${escapeHtml(m.owner)}` : ""}</li>`
+            )
+            .join("")}</ul></div>`
+        );
+      }
+      body.innerHTML = parts.join("");
+      card.classList.remove("hidden");
+    } catch (_) {
+      // ignore transient error
+    }
+  }
+
+  if (el("btnWeekToCal")) el("btnWeekToCal").addEventListener("click", () => activateMode("kalender"));
+  if (el("btnWeekToTracker")) el("btnWeekToTracker").addEventListener("click", () => activateMode("tracker"));
+  refreshWeeklyOverview();
+
+  refreshDocumentChecklist();
+
+  // --- Mode 6: Fraktionsprofil & Fristenrechner ---
+  function updateDeadlineCalc() {
+    const val = el("calcSessionDate").value;
+    const days = parseInt(el("profDeadlineDays").value || "14", 10) || 14;
+    if (!val) return;
+    const dtObj = new Date(`${val}T12:00:00`);
+    dtObj.setDate(dtObj.getDate() - days);
+    const formatted = dtObj.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+    el("calcDeadlineResult").textContent = `Spätestens am ${formatted} (${days} Tage vor der Sitzung)`;
+  }
+
+  el("btnAddSchwerpunkt").addEventListener("click", () => addSchwerpunktRow());
+  el("calcSessionDate").addEventListener("change", updateDeadlineCalc);
+  el("profDeadlineDays").addEventListener("input", updateDeadlineCalc);
+
+  if (el("manifestoPdfInput")) {
+    el("manifestoPdfInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const box = el("profStatusMsg");
+      if (el("manifestoPdfLabel")) el("manifestoPdfLabel").textContent = `Lade „${file.name}“ in die Wissensdatenbank …`;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const r = await fetch("/api/profile/manifesto-pdf", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              city: el("profCity").value.trim() || el("cityInput").value.trim() || "Kerpen",
+              faction_name: el("profFaction").value.trim() || el("factionInput").value.trim() || "Fraktion",
+              filename: file.name,
+              content_base64: String(reader.result || ""),
+            }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.detail || "Wahlprogramm konnte nicht eingelesen werden.");
+          if (el("manifestoPdfLabel")) el("manifestoPdfLabel").textContent = `Wahlprogramm gespeichert: ${file.name} (${d.indexed_pages} Seiten)`;
+          box.textContent = d.message;
+          box.classList.remove("error", "hidden");
+          await refreshArchiveStats();
+          if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
+        } catch (err) {
+          box.textContent = err.message;
+          box.classList.add("error");
+          box.classList.remove("hidden");
+        }
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+  }
+
+  el("btnSaveProfile").addEventListener("click", () => {
+    withBusyButton(el("btnSaveProfile"), "Speichere Profil …", async () => {
+      const payload = {
+        city: el("profCity").value.trim() || "Kerpen",
+        state_code: el("profState").value,
+        council_type: el("profCouncil").value.trim() || "Rat der Stadt",
+        faction_name: el("profFaction").value.trim() || "Ratsfraktion vor Ort",
+        letterhead_address: el("profAddress").value.trim(),
+        signatory_name: el("profSignatory").value.trim(),
+        motion_deadline_days: parseInt(el("profDeadlineDays").value || "14", 10) || 14,
+        manifesto_notes: el("profManifesto").value.trim(),
+        extended: collectExtended(),
+        seed_base_sources: el("profSeedBaseSources") ? el("profSeedBaseSources").checked : true,
+      };
+      const box = el("profStatusMsg");
+      try {
+        const r = await fetch("/api/profile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (r.ok) {
+          state.profile = await r.json();
+          fillExtendedForm(state.profile.extended);
+          updateCompleteness(state.profile.completeness);
+          if (state.profile.starter_pack) renderStarterPack(state.profile.starter_pack);
+          el("cityInput").value = state.profile.city;
+          el("stateSelect").value = state.profile.state_code;
+          el("councilSelect").value = state.profile.council_type;
+          el("factionInput").value = state.profile.faction_name;
+          updateStateLawBadge(true);
+  if (el("quickSetupDetails")) {
+    const isSetupDone =
+      localStorage.getItem("ratundtat_setup_done") === "1" ||
+      !!(state.profile && (state.profile.letterhead_address || state.profile.signatory_name));
+    if (isSetupDone) {
+      el("quickSetupDetails").removeAttribute("open");
+      if (el("quickSetupSummaryLabel") && state.profile) {
+        el("quickSetupSummaryLabel").textContent = `Eingerichtet für ${state.profile.city || "Kommune"} · ${
+          state.profile.council_type || "Rat"
+        } (ändern / PDFs nachladen)`;
+      }
+    }
+  }
+          await refreshArchiveStats();
+          if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
+          const seeded = state.profile.base_sources_seeded || 0;
+          box.textContent = seeded
+            ? `Fraktionsprofil gespeichert · ${seeded} Basisquellen & Regionalzeitungen in der Bibliothek hinterlegt.`
+            : "Fraktionsprofil gespeichert und für alle Briefköpfe (.docx) aktiviert.";
+          box.classList.remove("error", "hidden");
+        } else {
+          box.textContent = "Profil konnte nicht gespeichert werden.";
+          box.classList.add("error");
+          box.classList.remove("hidden");
+        }
+      } catch (_) {
+        box.textContent = "Verbindung zum Server fehlgeschlagen.";
+        box.classList.add("error");
+        box.classList.remove("hidden");
+      }
+    });
+  });
+
+  // SessionNet / ALLRIS / SD.NET HTML RIS sync
+  el("btnSyncRisHtml").addEventListener("click", async () => {
+    const city = el("cityInput").value.trim();
+    const url = el("risHtmlUrlInput").value.trim();
+    if (!url) return;
+    showSourceStatus(`Lese RIS-Vorlagenliste (${url}) aus …`);
+    try {
+      const r = await fetch("/api/archive/sync-ris-html", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city, url }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "RIS-Sync fehlgeschlagen.");
+      showSourceStatus(d.message);
+      el("risHtmlUrlInput").value = "";
+      await refreshArchiveStats();
+    } catch (err) {
+      showSourceStatus(err.message, true);
+    }
+  });
+
+  // Word (.docx) Export for main dossier
+  el("btnDownloadDocx").addEventListener("click", () => {
+    if (!state.currentResult) return;
+    withBusyButton(el("btnDownloadDocx"), "Erstelle Word …", async () => {
+      const txt = state.editMode
+        ? el("docEditor").value
+        : state.currentResult.documents[state.activeDocTab] || "";
+      try {
+        await triggerDocxDownload(txt, state.currentResult.meta, state.activeDocTab);
+      } catch (err) {
+        showGenerateStatus(err.message || "Word-Dokument konnte nicht erstellt werden.", true);
+      }
+    });
+  });
+
+  // Mode 2: Verwaltungsvorlage prüfen
+  el("vorlagePdfInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const sizeErr = checkPdfFileLimit(file, 35);
+    if (sizeErr) {
+      el("vorlageStatusMsg").textContent = sizeErr;
+      el("vorlageStatusMsg").classList.add("error");
+      el("vorlageStatusMsg").classList.remove("hidden");
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.vorlagePdfBase64 = String(reader.result || "");
+      state.vorlagePdfFilename = file.name;
+      el("vorlagePdfLabel").textContent = `Geladen: ${file.name}`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  el("btnAnalyzeVorlage").addEventListener("click", async () => {
+    const statusBox = el("vorlageStatusMsg");
+    statusBox.classList.add("hidden");
+    const btn = el("btnAnalyzeVorlage");
+    const oldTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Prüfe Kosten, Fristen & Risiken …";
+    try {
+      const r = await fetch("/api/vorlage/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          city: el("cityInput").value.trim(),
+          state_code: el("stateSelect").value,
+          council_type: el("councilSelect").value.trim(),
+          faction_name: el("factionInput").value.trim() || "Fraktion vor Ort",
+          title: el("vorlageTitleInput").value.trim(),
+          reference: el("vorlageRefInput").value.trim(),
+          filename: state.vorlagePdfFilename,
+          pdf_base64: state.vorlagePdfBase64,
+          raw_text: el("vorlageTextInput").value.trim(),
+          use_profile: el("useProfileCheckbox").checked,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Vorlagenprüfung fehlgeschlagen.");
+      state.currentVorlageResult = d;
+      el("vorlageEmpty").classList.add("hidden");
+      el("vorlageResult").classList.remove("hidden");
+
+      const m = d.meta || {};
+      el("vorlageHeaderCard").innerHTML = `
+        <h3>Prüfbericht: ${escapeHtml(m.title)} (${escapeHtml(m.city)})</h3>
+        <div class="jurisdiction-meta">
+          <span class="j-tag">${m.page_count || 1} Seite(n) geprüft</span>
+          <span class="j-tag">Rechtsrahmen: ${escapeHtml(m.law_short)}</span>
+          <span class="j-tag">Risiko-Signale: ${(d.risk_flags || []).length}</span>
+          <span class="j-tag">Kostenstellen/Konten: ${(m.accounts_found || []).join(", ") || "keine erkannt"}</span>
+          ${m.engine_used ? `<span class="j-tag">${escapeHtml(m.engine_used)}</span>` : ""}
+        </div>`;
+
+      el("vorlageRisks").innerHTML = (d.risk_flags || []).length
+        ? d.risk_flags
+            .map(
+              (rf) => `<div class="audit-source-card">
+                <div class="audit-source-head">
+                  <strong>${escapeHtml(rf.title)}</strong>
+                  <span class="open-pill">Priorität: ${escapeHtml(rf.severity)}</span>
+                </div>
+                <div style="font-size:13px;">${escapeHtml(rf.detail)}</div>
+              </div>`
+            )
+            .join("")
+        : `<div class="pii-notice">Keine auffälligen formalen Risiko-Signale erkannt.</div>`;
+
+      const finItems = [
+        ...(d.financial_findings || []).map(
+          (f) => `<div class="audit-source-card">
+            <span class="cite-pill">[S. ${f.page}]</span> <strong>Finanzen:</strong> ${(f.amounts || []).join(" · ")}
+            <div class="audit-quote">${escapeHtml(f.quote)}</div>
+          </div>`
+        ),
+        ...(d.deadline_findings || []).map(
+          (dl) => `<div class="audit-source-card">
+            <span class="cite-pill">[S. ${dl.page}]</span> <strong>Frist/Termin:</strong> ${(dl.dates || []).join(" · ")}
+            <div class="audit-quote">${escapeHtml(dl.quote)}</div>
+          </div>`
+        ),
+      ];
+      el("vorlageFinances").innerHTML = finItems.join("") || `<div class="helper-text">Keine expliziten Beträge oder Termine im Text erkannt.</div>`;
+      const pf = d.profile_findings || { schwerpunkte: [], red_lines: [] };
+      const pfItems = [
+        ...(pf.red_lines || []).map(
+          (x) => `<div class="audit-source-card"><span class="open-pill">Rote Linie</span> <strong>${escapeHtml(x.line)}</strong> <span class="cite-pill">[S. ${x.page}]</span>
+            <div class="audit-quote">${escapeHtml(x.quote)}</div></div>`
+        ),
+        ...(pf.schwerpunkte || []).map(
+          (x) => `<div class="audit-source-card"><span class="cite-pill">Schwerpunkt</span> <strong>${escapeHtml(x.topic)}</strong> <span class="cite-pill">[S. ${x.page}]</span>
+            <div style="font-size:12.5px;margin:4px 0;">Position der Fraktion: ${escapeHtml(x.position || "keine hinterlegt")}</div>
+            <div class="audit-quote">${escapeHtml(x.quote)}</div></div>`
+        ),
+      ];
+      el("vorlageProfileList").innerHTML = pfItems.join("");
+      el("vorlageProfileBlock").classList.toggle("hidden", !pfItems.length);
+
+      const cmpItems = [
+        ...(d.budget_comparison || []).map(
+          (b) => `<div class="audit-source-card">
+            <div class="audit-source-head">
+              <div><span class="open-pill">Haushalt</span> <strong>${escapeHtml(b.title)}</strong></div>
+              <span class="badge-subtle">${escapeHtml(b.date || b.level || "")}</span>
+            </div>
+            ${
+              (b.accounts || []).length || (b.amounts || []).length
+                ? `<div style="font-size:12.5px;margin:3px 0;"><strong>Konten:</strong> ${escapeHtml((b.accounts || []).join(", ") || "–")} · <strong>Beträge:</strong> ${escapeHtml((b.amounts || []).join(" · ") || "–")}</div>`
+                : ""
+            }
+            <div class="audit-quote">${escapeHtml(b.excerpt || "")}</div>
+          </div>`
+        ),
+        ...(d.related_motions || []).map(
+          (rm) => `<div class="audit-source-card">
+            <div class="audit-source-head">
+              <div><span class="cite-pill">Eigener Antrag</span> <strong>${escapeHtml(rm.title)}</strong></div>
+              <span class="badge-subtle">${escapeHtml(rm.status)}${rm.owner ? ` · ${escapeHtml(rm.owner)}` : ""}</span>
+            </div>
+            ${rm.admin_reply ? `<div class="audit-quote"><strong>Antwort der Verwaltung:</strong> ${escapeHtml(rm.admin_reply)}</div>` : ""}
+          </div>`
+        ),
+        ...(d.related_archive || []).map(
+          (ar) => `<div class="audit-source-card">
+            <div class="audit-source-head">
+              <div><span class="badge-subtle">Früherer Beschluss / Unterlage</span> <strong>${escapeHtml(ar.title)}</strong></div>
+              <span class="badge-subtle">${escapeHtml(ar.date || "")}</span>
+            </div>
+            <div class="audit-quote">${escapeHtml((ar.excerpt || "").slice(0, 280))}</div>
+          </div>`
+        ),
+      ];
+      if (el("vorlageCompareList")) {
+        el("vorlageCompareList").innerHTML =
+          cmpItems.join("") ||
+          `<div class="helper-text">Noch keine passenden Haushaltsstellen, früheren Beschlüsse oder eigenen Anträge in den Unterlagen gefunden. Hinterlege euren Haushaltsplan unter „Unterlagen“, um den Abgleich automatisch zu füllen.</div>`;
+      }
+      if (typeof refreshDraftSessionSelect === "function") refreshDraftSessionSelect();
+      if (el("btnVorlageJumpTracker")) el("btnVorlageJumpTracker").classList.add("hidden");
+
+      el("vorlageQuestions").innerHTML = (d.committee_questions || []).map((q) => `<li>${escapeHtml(q)}</li>`).join("");
+      el("vorlageAmendmentViewer").innerHTML = markdownToHtml(d.amendment_markdown || "");
+    } catch (err) {
+      statusBox.textContent = err.message;
+      statusBox.classList.add("error");
+      statusBox.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldTxt;
+    }
+  });
+
+  el("btnCopyAmendment").addEventListener("click", async () => {
+    if (!state.currentVorlageResult) return;
+    await copyWithFeedback(el("btnCopyAmendment"), state.currentVorlageResult.amendment_markdown || "");
+  });
+
+  el("btnDownloadAmendmentDocx").addEventListener("click", async () => {
+    if (!state.currentVorlageResult) return;
+    await triggerDocxDownload(
+      state.currentVorlageResult.amendment_markdown,
+      state.currentVorlageResult.meta,
+      "aenderungsantrag"
+    );
+  });
+
+  // Mode 3: Bürgeranfrage beantworten
+  el("btnDraftCitizen").addEventListener("click", async () => {
+    const statusBox = el("citizenStatusMsg");
+    statusBox.classList.add("hidden");
+    const btn = el("btnDraftCitizen");
+    const oldTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "DSGVO-Prüfung & Archivabgleich …";
+    try {
+      const r = await fetch("/api/citizen/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          city: el("cityInput").value.trim(),
+          state_code: el("stateSelect").value,
+          council_type: el("councilSelect").value.trim(),
+          faction_name: el("factionInput").value.trim() || "Fraktion vor Ort",
+          inquiry_text: el("citizenInquiryInput").value.trim(),
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Antwortentwurf fehlgeschlagen.");
+      state.currentCitizenResult = d;
+      el("citizenEmpty").classList.add("hidden");
+      el("citizenResult").classList.remove("hidden");
+
+      const m = d.meta || {};
+      const internalHintHtml = m.internal_hint
+        ? `<div class="helper-text" style="margin-top:8px;padding:8px 10px;background:var(--bg-subtle);border-left:3px solid var(--accent);border-radius:4px;"><strong>Interner Hinweis für die Fraktion (nicht im Brief enthalten):</strong> ${escapeHtml(m.internal_hint)}</div>`
+        : "";
+      el("citizenHeaderCard").innerHTML = `
+        <h3>Bürgeranfrage (${escapeHtml(m.city)}) · ${escapeHtml(m.domain_title)}</h3>
+        <div class="jurisdiction-meta">
+          <span class="j-tag">DSGVO geschwärzt: ${m.pii_redacted_count || 0} Angabe(n)</span>
+          <span class="j-tag">Fachausschuss: ${escapeHtml(m.committee)}</span>
+          <span class="j-tag">Archiv-Treffer: ${(d.archive_sources || []).length}</span>
+        </div>${internalHintHtml}`;
+      el("citizenReplyViewer").innerHTML = markdownToHtml(d.reply_markdown || "");
+      el("citizenArchiveSources").innerHTML = (d.archive_sources || []).length
+        ? d.archive_sources
+            .map(
+              (s) => `<div class="audit-source-card" id="src-${escapeHtml(s.id)}">
+                <span class="cite-pill">[${escapeHtml(s.id)}]</span> <strong>${escapeHtml(s.title)}</strong> (${escapeHtml(s.date)})
+                <div class="audit-quote">${escapeHtml(s.quote)}</div>
+              </div>`
+            )
+            .join("")
+        : `<div class="helper-text">Noch keine passenden Drucksachen im lokalen FTS5-Archiv für ${escapeHtml(m.city)}.</div>`;
+    } catch (err) {
+      statusBox.textContent = err.message;
+      statusBox.classList.add("error");
+      statusBox.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldTxt;
+    }
+  });
+
+  el("btnCopyCitizen").addEventListener("click", async () => {
+    if (!state.currentCitizenResult) return;
+    await copyWithFeedback(el("btnCopyCitizen"), state.currentCitizenResult.reply_markdown || "");
+  });
+
+  el("btnDownloadCitizenDocx").addEventListener("click", async () => {
+    if (!state.currentCitizenResult) return;
+    await triggerDocxDownload(
+      state.currentCitizenResult.reply_markdown,
+      state.currentCitizenResult.meta,
+      "buergerantwort"
+    );
+  });
+
+  // 1-Click Reset to Start / New Draft
+  if (el("btnNewDraftReset")) {
+    el("btnNewDraftReset").addEventListener("click", () => {
+      state.currentResult = null;
+      state.editMode = false;
+      clearDraftAutosave();
+      el("topicInput").value = "";
+      el("contextInput").value = "";
+      if (el("generateStatusMsg")) el("generateStatusMsg").classList.add("hidden");
+      el("resultContainer").classList.add("hidden");
+      el("emptyState").classList.remove("hidden");
+      el("topicInput").focus();
+      if (typeof refreshDocumentChecklist === "function") refreshDocumentChecklist();
+    });
+  }
+
+  if (el("btnVorlageJumpTracker")) {
+    el("btnVorlageJumpTracker").addEventListener("click", () => activateMode("tracker"));
+  }
+
+  // 1-Click Save Vorlage Amendment to Tracker (including full amendment draft + 5 committee questions + owner & target session!)
+  if (el("btnVorlageToTracker")) {
+    el("btnVorlageToTracker").addEventListener("click", async () => {
+      if (!state.currentVorlageResult) return;
+      const vr = state.currentVorlageResult;
+      const m = vr.meta || {};
+      const btn = el("btnVorlageToTracker");
+      const old = btn.textContent;
+      const ownerVal = el("vorlageAssignOwner") ? el("vorlageAssignOwner").value.trim() : "";
+      const sessVal = el("vorlageAssignSession") ? el("vorlageAssignSession").value : "";
+      const questionsBlock = (vr.committee_questions || []).length
+        ? "\n\n---\n### 5 Rückfragen für die Ausschusssitzung\n" + vr.committee_questions.map((q, i) => `${i + 1}. ${q}`).join("\n")
+        : "";
+      const r = await fetch("/api/tracker", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          city: m.city || el("cityInput").value.trim(),
+          council_type: el("councilSelect").value.trim() || "Rat der Stadt",
+          title: `Änderungsantrag: ${m.title || "Verwaltungsvorlage"}`,
+          motion_type: "Änderungsantrag",
+          reference: el("vorlageRefInput") ? el("vorlageRefInput").value.trim() : "",
+          status: ownerVal ? "In Abstimmung" : "Entwurf",
+          owner: ownerVal,
+          draft_text: (vr.amendment_markdown || "") + questionsBlock,
+        }),
+      });
+      if (r.ok) {
+        const created = await r.json().catch(() => null);
+        if (created && created.id && sessVal) {
+          await fetch("/api/calendar/assign", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ motion_id: Number(created.id), session_id: Number(sessVal) }),
+          });
+        }
+        btn.textContent = "Übernommen ✓";
+        if (el("btnVorlageJumpTracker")) el("btnVorlageJumpTracker").classList.remove("hidden");
+        setTimeout(() => (btn.textContent = old), 2200);
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+      }
+    });
+  }
+
+  function extractCleanSubjectFromInquiry(rawText, fallbackTitle = "Bürgeranliegen vor Ort") {
+    let txt = String(rawText || "").trim();
+    if (!txt) return fallbackTitle;
+    const subjMatch = txt.match(/^\s*(?:betreff|thema|anliegen)\s*:\s*(.+)$/im);
+    if (subjMatch && subjMatch[1]) {
+      const cand = subjMatch[1].replace(/\[[A-ZÄÖÜ\- ]+GESCHWÄRZT\]/g, "").trim().replace(/^[-–—,:;.]+|[-–—,:;.]+$/g, "");
+      if (cand.length >= 6) return cand.length > 85 ? cand.slice(0, 85).replace(/\s+\S*$/, "") : cand;
+    }
+    txt = txt.split(/^\s*(?:mit\s+freundlichen\s+grüßen|freundliche\s+grüße|viele\s+grüße|beste\s+grüße|hochachtungsvoll|mfg)\b/im)[0];
+    const lines = [];
+    for (const rawLine of txt.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (/^(?:sehr\s+geehrte|guten\s+tag|hallo\b|liebe[rs]?\b|moin\b)/i.test(line)) {
+        const after = line.replace(/^(?:sehr\s+geehrte[^,\n]*|guten\s+tag[^,\n]*|hallo[^,\n]*|liebe[rs]?[^,\n]*),\s*/i, "");
+        if (after && after !== line && after.length > 15) lines.push(after);
+        continue;
+      }
+      lines.push(line);
+    }
+    let body = lines
+      .join(" ")
+      .replace(/\[[A-ZÄÖÜ\- ]+GESCHWÄRZT\]/g, "")
+      .replace(/\(\s*[,;/\- ]*\s*\)/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    body = body.replace(
+      /^(?:frau|herr|familie|ein[e]?\s+bürger(?:in)?|anwohner(?:in)?)\b[^.!\n]{0,140}?\b(?:meldet|berichtet|schreibt|beschwert\s+sich|weist\s+darauf\s+hin|bittet\s+darum|teilt\s+mit|fragt)\s*,\s*(?:dass\s+)?/i,
+      ""
+    );
+    body = body.replace(
+      /^(?:ich\s+(?:möchte|will|würde\s+gerne)\s+(?:melden|darauf\s+hinweisen|berichten|anregen|bitten)|hiermit\s+(?:melde|berichte)\s+ich|mir\s+ist\s+aufgefallen|wir\s+möchten\s+melden)\s*,?\s*(?:dass\s+)?/i,
+      ""
+    );
+    let first = (body.split(/[.!?]+/)[0] || "").trim();
+    if (first.length > 65 && first.includes(" und ")) {
+      const p0 = first.split(" und ")[0].trim();
+      if (p0.length >= 22) first = p0;
+    }
+    first = first.replace(/\s+\b(?:ist|sind|war|waren|wird|werden)\s*$/i, "").replace(/^[-–—,:;.]+|[-–—,:;.]+$/g, "").trim();
+    if (first.length < 6) return fallbackTitle;
+    first = first.charAt(0).toUpperCase() + first.slice(1);
+    if (first.length > 85) {
+      return first.slice(0, 85).replace(/\s+\S*$/, "").replace(/[,;:\-]+$/, "") || first.slice(0, 85);
+    }
+    return first;
+  }
+
+  // 1-Click Turn Citizen Inquiry into Council Motion / Inquiry
+  if (el("btnCitizenToMotion")) {
+    el("btnCitizenToMotion").addEventListener("click", () => {
+      if (!state.currentCitizenResult) return;
+      const cleaned = state.currentCitizenResult.cleaned_inquiry || el("citizenInquiryInput").value.trim();
+      const m = state.currentCitizenResult.meta || {};
+      const subject =
+        m.suggested_subject || extractCleanSubjectFromInquiry(cleaned, m.domain_title || "Bürgeranliegen vor Ort");
+      el("topicInput").value = subject;
+      el("contextInput").value = cleaned;
+      saveDraftAutosaveNow();
+      activateMode("antrag");
+      el("topicInput").focus();
+    });
+  }
+
+  // --- Interaktive 4-Schritte-Kurzanleitung (Gast-Demo & jederzeit über Navbar) ---
+  const TUTORIAL_STEPS = [
+    {
+      title: "1. Kommune & Partei in 1 Minute einrichten",
+      body: `<p>Wähle auf der Startseite einfach deine <strong>Stadt, Gemeinde oder deinen Kreis</strong> (oder nutze „Meinen Standort verwenden“) sowie optional eure Partei/Wählergemeinschaft.</p>
+             <ul>
+               <li>RatUndTat erkennt automatisch die passende <strong>Gemeinde- oder Kreisordnung</strong> eures Bundeslandes.</li>
+               <li>Mit einem Klick auf <strong>„Fraktion einrichten“</strong> werden Förderportale, Statistikämter und Regionalzeitungen automatisch in eurer Bibliothek hinterlegt.</li>
+             </ul>`,
+      jumpLabel: "",
+      jumpMode: "",
+    },
+    {
+      title: "2. Eure wichtigsten Dokumente hinterlegen",
+      body: `<p>Direkt unter der Einrichtung führt dich die <strong>Dokumenten-Checkliste</strong> durch die 6 wichtigsten Unterlagen einer Fraktion:</p>
+             <ul>
+               <li><strong>Haushaltsplan &amp; Stellenplan</strong> (komplettes PDF mit allen Seiten!)</li>
+               <li><strong>Wahlprogramm / Koalitionsvertrag</strong> &amp; <strong>Hauptsatzung / Geschäftsordnung</strong></li>
+               <li><strong>Fachkonzepte</strong> (Schule, Klima, Verkehr), <strong>Sitzungsvorlagen</strong> &amp; frühere <strong>Beschlüsse</strong></li>
+             </ul>
+             <p style="margin-top:8px;">Alle Dokumente verknüpfen sich automatisch miteinander und werden bei jedem Antrag mitgedacht.</p>`,
+      jumpLabel: "Zur Bibliothek & Haushalt",
+      jumpMode: "bibliothek",
+    },
+    {
+      title: "3. Anträge schreiben, Vorlagen prüfen & Tages-Radar",
+      body: `<p>Für den Alltag vor der Sitzung hast du alles an einem Ort:</p>
+             <ul>
+               <li><strong>Ideen &amp; Anträge:</strong> Thema eingeben → fertiger Prüfantrag, Anfrage, Beschlussantrag &amp; 2-Min-Rede als Word-Dokument (.docx) mit Briefkopf und festen Quellen <code>[Q1]</code>.</li>
+               <li><strong>Verwaltungsvorlage prüfen:</strong> PDF hochladen → prüft Kosten, Fristen, Risiken und erstellt 5 Ausschuss-Rückfragen plus Änderungsantrag.</li>
+               <li><strong>Tages-Radar:</strong> Wertet tagesaktuelle Lokal- &amp; Regionalnachrichten aus und macht daraus konkrete Antragsideen.</li>
+             </ul>`,
+      jumpLabel: "Zum Tages-Radar",
+      jumpMode: "radar",
+    },
+    {
+      title: "4. Sitzungskalender & Laufende Anträge",
+      body: `<p>Unter <strong>Fraktion &amp; Konto</strong> organisierst du eure laufende Ratsarbeit:</p>
+             <ul>
+               <li><strong>Sitzungskalender:</strong> Rats- und Ausschusssitzungen im Monatskalender eintragen (oder per <code>.ics</code> aus Google Kalender / Stadtportal importieren).</li>
+               <li><strong>Antragsfristen automatisch im Blick:</strong> Jede Sitzung zeigt direkt die Einreichungsfrist laut Geschäftsordnung.</li>
+               <li><strong>Drag &amp; Drop:</strong> Offene Anträge einfach direkt auf den passenden Sitzungstag ziehen und mit 1 Klick in Google Kalender übernehmen.</li>
+             </ul>`,
+      jumpLabel: "Zum Sitzungskalender",
+      jumpMode: "kalender",
+    },
+  ];
+
+  let tutStepIdx = 0;
+
+  function renderTutorialStep() {
+    const step = TUTORIAL_STEPS[tutStepIdx] || TUTORIAL_STEPS[0];
+    if (el("tutStepBadge")) el("tutStepBadge").textContent = `Schritt ${tutStepIdx + 1} von ${TUTORIAL_STEPS.length}`;
+    if (el("tutTitle")) el("tutTitle").textContent = step.title;
+    if (el("tutBody")) el("tutBody").innerHTML = step.body;
+    if (el("btnTutPrev")) el("btnTutPrev").classList.toggle("hidden", tutStepIdx === 0);
+    if (el("btnTutNext")) {
+      el("btnTutNext").textContent = tutStepIdx === TUTORIAL_STEPS.length - 1 ? "Fertig & loslegen" : "Weiter";
+    }
+    if (el("btnTutJump")) {
+      el("btnTutJump").textContent = step.jumpLabel || "";
+      el("btnTutJump").classList.toggle("hidden", !step.jumpLabel);
+    }
+  }
+
+  function openTutorialModal(startIdx = 0) {
+    tutStepIdx = startIdx;
+    renderTutorialStep();
+    if (el("tutorialOverlay")) el("tutorialOverlay").classList.remove("hidden");
+  }
+
+  function closeTutorialModal() {
+    if (el("tutorialOverlay")) el("tutorialOverlay").classList.add("hidden");
+    localStorage.setItem("ratundtat_tour_seen", "1");
+  }
+
+  if (el("btnOpenTutorial")) el("btnOpenTutorial").addEventListener("click", () => openTutorialModal(0));
+  if (el("btnCloseTutorial")) el("btnCloseTutorial").addEventListener("click", closeTutorialModal);
+  if (el("tutorialOverlay")) {
+    el("tutorialOverlay").addEventListener("click", (ev) => {
+      if (ev.target === el("tutorialOverlay")) closeTutorialModal();
+    });
+  }
+  if (el("btnTutPrev")) {
+    el("btnTutPrev").addEventListener("click", () => {
+      if (tutStepIdx > 0) {
+        tutStepIdx -= 1;
+        renderTutorialStep();
+      }
+    });
+  }
+  if (el("btnTutNext")) {
+    el("btnTutNext").addEventListener("click", () => {
+      if (tutStepIdx < TUTORIAL_STEPS.length - 1) {
+        tutStepIdx += 1;
+        renderTutorialStep();
+      } else {
+        closeTutorialModal();
+      }
+    });
+  }
+  if (el("btnTutJump")) {
+    el("btnTutJump").addEventListener("click", () => {
+      const step = TUTORIAL_STEPS[tutStepIdx];
+      closeTutorialModal();
+      if (step && step.jumpMode) activateMode(step.jumpMode);
+    });
+  }
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && el("tutorialOverlay") && !el("tutorialOverlay").classList.contains("hidden")) {
+      closeTutorialModal();
+    }
+  });
+
+  // Rechtliches Modal (Impressum, Datenschutz, AVV-Hinweis)
+  const LEGAL_DOCS = {
+    impressum: {
+      title: "Impressum (Vorlage vor Live-Schaltung ausfüllen)",
+      html: `<p><strong>Angaben gemäß § 5 DDG:</strong></p>
+             <p>[Name / Firma des Betreibers]<br/>[Straße &amp; Hausnummer]<br/>[PLZ &amp; Ort]</p>
+             <p><strong>Kontakt:</strong> E-Mail: [kontakt@deine-domain.de]</p>
+             <p class="helper-text">Hinweis: Bitte vor öffentlichem Produktstart deine vollständigen Betreiberangaben eintragen.</p>`,
+    },
+    datenschutz: {
+      title: "Datenschutz (DSGVO)",
+      html: `<p><strong>Grundprinzipien von RatUndTat Kommunal:</strong></p>
+             <ul>
+               <li><strong>Automatische Schwärzung:</strong> Namen, Adressen, E-Mails, Telefonnummern und IBANs aus Bürgeranfragen und Kontextfeldern werden vor jeder Weiterverarbeitung automatisch unkenntlich gemacht.</li>
+               <li><strong>Kein Training auf Fraktionsdaten:</strong> Im Standardmodus bleiben alle Daten lokal auf diesem Rechner. Im Online-Betrieb werden ausschließlich EU-Server und API-Zugänge ohne Trainingsnutzung verwendet.</li>
+               <li><strong>Nicht-öffentliche Vorlagen (NÖ):</strong> Werden automatisch erkannt und niemals an externe Cloud-KI-Dienste gesendet.</li>
+             </ul>`,
+    },
+    avv: {
+      title: "AVV-Hinweis für kommunale Fraktionen (Art. 28 DSGVO)",
+      html: `<p>Für den produktiven Einsatz in Rats-, Gemeinde- oder Kreistagsfraktionen stellt der Betreiber einen schriftlichen <strong>Auftragsverarbeitungsvertrag (AVV)</strong> nach Art. 28 DSGVO bereit.</p>
+             <ul>
+               <li>Technische Mandantentrennung (Row-Level Security pro Fraktion).</li>
+               <li>Hosting in Rechenzentren innerhalb der Europäischen Union (Frankfurt).</li>
+               <li>Jederzeitiger vollständiger Datenexport (ZIP) und rückstandsfreie Löschung bei Vertragsende.</li>
+             </ul>`,
+    },
+  };
+
+  function closeLegalModal() {
+    if (el("legalOverlay")) el("legalOverlay").classList.add("hidden");
+  }
+  document.querySelectorAll("[data-legal-doc]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-legal-doc");
+      const doc = LEGAL_DOCS[key];
+      if (!doc || !el("legalOverlay")) return;
+      el("legalModalTitle").textContent = doc.title;
+      el("legalModalBody").innerHTML = doc.html;
+      el("legalOverlay").classList.remove("hidden");
+    });
+  });
+  if (el("btnCloseLegal")) el("btnCloseLegal").addEventListener("click", closeLegalModal);
+  if (el("btnCloseLegalOk")) el("btnCloseLegalOk").addEventListener("click", closeLegalModal);
+  if (el("legalOverlay")) {
+    el("legalOverlay").addEventListener("click", (ev) => {
+      if (ev.target === el("legalOverlay")) closeLegalModal();
+    });
+  }
+
+  // Enter-to-submit for all primary single-line inputs (faster keyboard workflow)
+  const bindEnter = (inputId, btnId) => {
+    const inp = el(inputId);
+    const btn = el(btnId);
+    if (inp && btn) {
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && !ev.shiftKey) {
+          ev.preventDefault();
+          btn.click();
+        }
+      });
+    }
+  };
+  bindEnter("gateLoginEmail", "btnGateLogin");
+  bindEnter("gateLoginPassword", "btnGateLogin");
+  bindEnter("loginEmail", "btnDoLogin");
+  bindEnter("loginPassword", "btnDoLogin");
+  bindEnter("topicInput", "btnGenerate");
+  bindEnter("urlSourceInput", "btnAddUrl");
+  bindEnter("libUrlInput", "btnLibAddUrl");
+  bindEnter("oparlQueryInput", "btnSearchOparl");
+  bindEnter("archiveQueryInput", "btnSearchArchive");
+  bindEnter("calTitle", "btnAddCalSession");
+  bindEnter("calLocation", "btnAddCalSession");
+  bindEnter("trTitle", "btnAddTrackedMotion");
+  bindEnter("calIcsUrl", "btnImportIcsUrl");
+
+  // Generate Dossier CTA
+  el("btnGenerate").addEventListener("click", async () => {
+    const genMsg = el("generateStatusMsg");
+    if (genMsg) genMsg.classList.add("hidden");
+
+    const topicVal = el("topicInput").value.trim();
+    if (!topicVal) {
+      if (genMsg) {
+        genMsg.textContent = "Bitte gib zuerst oben ein Thema oder Anliegen ein (z. B. „Schatten an Bushaltestellen“).";
+        genMsg.classList.add("error");
+        genMsg.classList.remove("hidden");
+      }
+      el("topicInput").focus();
+      return;
+    }
+
+    const btn = el("btnGenerate");
+    const oldLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Prüfe Zuständigkeit, Quellen & erstelle Entwürfe …";
+
+    try {
+      const payload = {
+        city: el("cityInput").value.trim(),
+        state_code: el("stateSelect").value,
+        council_type: el("councilSelect").value.trim(),
+        faction_name: el("factionInput").value.trim() || "Fraktion vor Ort",
+        topic: topicVal,
+        local_context: el("contextInput").value.trim(),
+        sources: state.attachedSources,
+        include_legal_sources: el("includeLegalCheckbox").checked,
+        auto_search_archive: el("autoArchiveCheckbox").checked,
+        use_profile: el("useProfileCheckbox").checked,
+        framing_intensity: el("framingSelect") ? el("framingSelect").value : "aus",
+        save_to_history: false,
+        llm_config: {
+          provider: el("llmProvider").value,
+          model: el("llmModel").value.trim(),
+          api_key: el("llmApiKey").value.trim(),
+          base_url: el("llmBaseUrl").value.trim(),
+        },
+      };
+
+      const tok = getSessionToken();
+      const r = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(tok ? { "X-Session-Token": tok } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || "Der Entwurf konnte gerade nicht erstellt werden. Bitte prüfe Ort und Thema und versuche es noch einmal.");
+
+      state.editMode = false;
+      renderResult(data);
+      saveDraftAutosaveNow();
+      await refreshHistoryDropdown();
+    } catch (err) {
+      if (genMsg) {
+        genMsg.textContent = err.message;
+        genMsg.classList.add("error");
+        genMsg.classList.remove("hidden");
+      } else {
+        showSourceStatus(err.message, true);
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldLabel;
+    }
+  });
+
+  // Restore last unsaved draft workspace after F5 / interruption
+  try {
+    const rawSaved = localStorage.getItem(DRAFT_AUTOSAVE_KEY);
+    if (rawSaved) {
+      const snap = JSON.parse(rawSaved);
+      if (snap && (snap.topic || snap.context || snap.currentResult)) {
+        if (el("topicInput") && snap.topic) el("topicInput").value = snap.topic;
+        if (el("contextInput") && snap.context) el("contextInput").value = snap.context;
+        if (snap.activeDocTab) state.activeDocTab = snap.activeDocTab;
+        state.editMode = !!snap.editMode;
+        if (snap.currentResult && snap.currentResult.documents) {
+          renderResult(snap.currentResult);
+        }
+        const genMsg = el("generateStatusMsg");
+        if (genMsg) {
+          genMsg.textContent = "Dein letzter Arbeitsstand wurde automatisch wiederhergestellt.";
+          genMsg.classList.remove("error", "hidden");
+        }
+      }
+    }
+  } catch (_) {
+      // ignore corrupt autosave
+  }
+
+  // --- Mode 11: Kontaktbuch (Fraktion, Sachkundige, Verwaltung & Presse/Vereine) ---
+  let cachedContacts = [];
+  let activeContactCat = "";
+  let editingContactId = null;
+
+  const contactCatLabels = {
+    fraktion: "Fraktion & Rat",
+    sachkundig: "Sachkundige/r Bürger/in",
+    verwaltung: "Verwaltung & Fachamt",
+    presse_vereine: "Presse & Vereine",
+  };
+
+  function cntMsg(txt, isErr = false) {
+    const b = el("cntStatusMsg");
+    if (!b) return;
+    b.textContent = txt;
+    b.classList.toggle("error", isErr);
+    b.classList.remove("hidden");
+  }
+
+  function updatePeopleDatalist() {
+    const dl = el("factionPeopleSuggestions");
+    if (!dl) return;
+    const people = cachedContacts.filter((c) => c.category === "fraktion" || c.category === "sachkundig");
+    dl.innerHTML = people
+      .map((p) => {
+        const sub = p.role_or_department || p.committee || "";
+        return `<option value="${escapeHtml(p.name)}">${escapeHtml(sub)}</option>`;
+      })
+      .join("");
+  }
+
+  function renderContactsList() {
+    const box = el("cntList");
+    if (!box) return;
+    const q = (el("cntSearchInput") ? el("cntSearchInput").value : "").trim().toLowerCase();
+    const counts = { "": cachedContacts.length, fraktion: 0, sachkundig: 0, verwaltung: 0, presse_vereine: 0 };
+    cachedContacts.forEach((c) => {
+      if (counts[c.category] !== undefined) counts[c.category] += 1;
+    });
+
+    if (el("cntCategoryPills")) {
+      const pillLabels = {
+        "": "Alle",
+        fraktion: "Fraktion & Rat",
+        sachkundig: "Sachkundige",
+        verwaltung: "Verwaltung & Ämter",
+        presse_vereine: "Presse & Vereine",
+      };
+      el("cntCategoryPills").querySelectorAll("[data-cnt-cat]").forEach((btn) => {
+        const cat = btn.getAttribute("data-cnt-cat") || "";
+        btn.classList.toggle("active", cat === activeContactCat);
+        btn.textContent = `${pillLabels[cat] || cat} (${counts[cat] || 0})`;
+      });
+    }
+
+    const filtered = cachedContacts.filter((c) => {
+      if (activeContactCat && c.category !== activeContactCat) return false;
+      if (!q) return true;
+      const hay = [c.name, c.role_or_department, c.committee, c.phone, c.email, c.notes]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (el("cntCountBadge")) {
+      el("cntCountBadge").textContent =
+        q || activeContactCat ? `${filtered.length} von ${cachedContacts.length} Kontakten` : `${cachedContacts.length} Kontakte`;
+    }
+
+    if (!cachedContacts.length) {
+      box.innerHTML = `<div class="helper-text">Noch keine Kontakte hinterlegt. Speichere links eure Ratsmitglieder, sachkundigen Bürger/innen sowie wichtige Stellen im Rathaus (z. B. Ratsbüro, Kämmerei, Tiefbauamt).</div>`;
+      return;
+    }
+    if (!filtered.length) {
+      box.innerHTML = `<div class="helper-text">Keine Kontakte passend zu deiner Suche gefunden.</div>`;
+      return;
+    }
+
+    box.innerHTML = filtered
+      .map((c) => {
+        const catPillCls = c.category === "verwaltung" ? "open-pill" : c.category === "fraktion" ? "cite-pill" : "badge-subtle";
+        const reachParts = [];
+        if (c.phone) {
+          const telHref = "tel:" + c.phone.replace(/[^+\d]/g, "");
+          reachParts.push(`<a href="${escapeHtml(telHref)}" style="font-weight:500;">Tel.: ${escapeHtml(c.phone)}</a>`);
+        }
+        if (c.email) {
+          reachParts.push(`<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
+        }
+        return `<div class="audit-source-card">
+          <div class="audit-source-head">
+            <div>
+              <strong>${escapeHtml(c.name)}</strong>
+              ${c.role_or_department ? `<span class="badge-subtle">${escapeHtml(c.role_or_department)}</span>` : ""}
+            </div>
+            <span class="${catPillCls}">${escapeHtml(contactCatLabels[c.category] || "Kontakt")}</span>
+          </div>
+          ${c.committee ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:4px;"><strong>Ausschuss / Bereich:</strong> ${escapeHtml(c.committee)}</div>` : ""}
+          ${reachParts.length ? `<div style="font-size:13px;margin-bottom:4px;display:flex;gap:12px;flex-wrap:wrap;">${reachParts.join(" · ")}</div>` : ""}
+          ${c.notes ? `<div class="helper-text" style="margin:4px 0 6px;">${escapeHtml(c.notes)}</div>` : ""}
+          <div style="display:flex;gap:10px;align-items:center;margin-top:4px;">
+            <button type="button" class="btn-secondary btn-small" data-cnt-edit="${c.id}">Bearbeiten</button>
+            <button type="button" class="btn-link" data-cnt-del="${c.id}" style="color:#9b1c1c;">Löschen</button>
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    box.querySelectorAll("[data-cnt-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cid = Number(btn.getAttribute("data-cnt-edit"));
+        const c = cachedContacts.find((x) => Number(x.id) === cid);
+        if (!c) return;
+        editingContactId = cid;
+        el("cntName").value = c.name || "";
+        el("cntCategory").value = c.category || "fraktion";
+        el("cntRole").value = c.role_or_department || "";
+        el("cntCommittee").value = c.committee || "";
+        el("cntPhone").value = c.phone || "";
+        el("cntEmail").value = c.email || "";
+        el("cntNotes").value = c.notes || "";
+        if (el("contactFormHeading")) el("contactFormHeading").textContent = "Kontakt bearbeiten";
+        if (el("btnSaveContact")) el("btnSaveContact").textContent = "Änderungen speichern";
+        if (el("btnCancelContactEdit")) el("btnCancelContactEdit").classList.remove("hidden");
+        el("cntName").focus();
+      });
+    });
+
+    box.querySelectorAll("[data-cnt-del]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const cid = btn.getAttribute("data-cnt-del");
+        await fetch(`/api/contacts/${cid}`, { method: "DELETE" });
+        await refreshContacts();
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+      });
+    });
+  }
+
+  function resetContactForm() {
+    editingContactId = null;
+    if (el("cntName")) el("cntName").value = "";
+    if (el("cntRole")) el("cntRole").value = "";
+    if (el("cntCommittee")) el("cntCommittee").value = "";
+    if (el("cntPhone")) el("cntPhone").value = "";
+    if (el("cntEmail")) el("cntEmail").value = "";
+    if (el("cntNotes")) el("cntNotes").value = "";
+    if (el("contactFormHeading")) el("contactFormHeading").textContent = "Kontakt hinterlegen";
+    if (el("btnSaveContact")) el("btnSaveContact").textContent = "Kontakt speichern";
+    if (el("btnCancelContactEdit")) el("btnCancelContactEdit").classList.add("hidden");
+  }
+
+  async function refreshContacts() {
+    try {
+      const r = await fetch("/api/contacts");
+      if (!r.ok) return;
+      const d = await r.json();
+      cachedContacts = d.items || [];
+      updatePeopleDatalist();
+      renderContactsList();
+    } catch (_) {}
+  }
+
+  if (el("cntCategoryPills")) {
+    el("cntCategoryPills").querySelectorAll("[data-cnt-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeContactCat = btn.getAttribute("data-cnt-cat") || "";
+        renderContactsList();
+      });
+    });
+  }
+  if (el("cntSearchInput")) el("cntSearchInput").addEventListener("input", renderContactsList);
+  if (el("btnCancelContactEdit")) el("btnCancelContactEdit").addEventListener("click", resetContactForm);
+
+  if (el("btnSaveContact")) {
+    el("btnSaveContact").addEventListener("click", () => {
+      const name = el("cntName") ? el("cntName").value.trim() : "";
+      if (!name) {
+        cntMsg("Bitte gib einen Namen oder eine Dienststelle an.", true);
+        if (el("cntName")) el("cntName").focus();
+        return;
+      }
+      const isEdit = !!editingContactId;
+      withBusyButton(el("btnSaveContact"), "Speichere …", async () => {
+        const url = isEdit ? `/api/contacts/${editingContactId}` : "/api/contacts";
+        const r = await fetch(url, {
+          method: isEdit ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            category: el("cntCategory").value,
+            role_or_department: el("cntRole").value.trim(),
+            committee: el("cntCommittee").value.trim(),
+            phone: el("cntPhone").value.trim(),
+            email: el("cntEmail").value.trim(),
+            notes: el("cntNotes").value.trim(),
+          }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          cntMsg(d.detail || "Kontakt konnte nicht gespeichert werden.", true);
+          return;
+        }
+        resetContactForm();
+        cntMsg(isEdit ? `Kontakt „${d.name}“ aktualisiert ✓` : `Kontakt „${d.name}“ gespeichert ✓`);
+        await refreshContacts();
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+      }).then(() => {
+        if (!editingContactId && el("btnSaveContact")) el("btnSaveContact").textContent = "Kontakt speichern";
+      });
+    });
+  }
+  bindEnter("cntName", "btnSaveContact");
+  refreshContacts();
+
+  // --- IM RATSSAAL – ABSTIMMUNGS-SPICKZETTEL MODAL ---
+  let activeRatssaalSession = null;
+  function closeRatssaalModal() {
+    if (el("ratssaalOverlay")) el("ratssaalOverlay").classList.add("hidden");
+    activeRatssaalSession = null;
+  }
+  function openRatssaalModal(s) {
+    if (!el("ratssaalOverlay") || !s) return;
+    activeRatssaalSession = s;
+    if (el("ratssaalTitle")) el("ratssaalTitle").textContent = s.title || "Sitzung";
+    if (el("ratssaalMeta")) {
+      el("ratssaalMeta").textContent = `${s.session_date || ""} · ${s.start_time || "18:00"} Uhr${s.location ? " · " + s.location : ""}${s.attendance_notes ? " · Vertretung: " + s.attendance_notes : ""}`;
+    }
+    const items = s.agenda_items || [];
+    const vClass = (pos) => {
+      if (pos === "Zustimmung") return "votum-pill--zustimmung";
+      if (pos === "Ablehnung") return "votum-pill--ablehnung";
+      if (pos === "Änderungsantrag") return "votum-pill--aenderung";
+      if (pos === "Enthaltung") return "votum-pill--enthaltung";
+      return "votum-pill--offen";
+    };
+    const results = ["", "Beschlossen", "Vertagt", "Abgelehnt", "Zur Kenntnis"];
+    if (el("ratssaalBody")) {
+      if (!items.length) {
+        el("ratssaalBody").innerHTML = `<div class="helper-text">Noch keine Tagesordnungspunkte hinterlegt. Öffne „Tagesordnung (TOPs)“ an der Sitzung und lies die Einladung per Text/PDF ein.</div>`;
+      } else {
+        el("ratssaalBody").innerHTML = items
+          .map((ag, idx) => {
+            const curRes = results.includes(ag.result || "") ? (ag.result || "") : "";
+            return `<div class="ratssaal-card ${ag.is_non_public ? "ratssaal-card--no" : ""}" data-rs-idx="${idx}">
+              <div class="ratssaal-head">
+                <div>
+                  <strong>${escapeHtml(ag.top || "TOP")}</strong>
+                  ${ag.is_non_public ? `<span class="no-badge" style="margin-left:5px;">NÖ</span>` : ""}
+                  ${ag.ref ? `<span class="badge-subtle" style="margin-left:5px;">${escapeHtml(ag.ref)}</span>` : ""}
+                  <div style="font-size:14.5px;font-weight:600;margin-top:3px;">${escapeHtml(ag.title || "")}</div>
+                </div>
+                <span class="votum-pill ${vClass(ag.position)}">${escapeHtml(ag.position || "Offen")}</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:6px;">
+                ${ag.speaker ? `<strong>Redner/in:</strong> ${escapeHtml(ag.speaker)}` : `<span style="color:var(--ink-muted);">Kein/e Redner/in festgelegt</span>`}
+                ${ag.notes ? `<div style="margin-top:4px;padding:6px 8px;background:var(--surface-subtle);border-radius:4px;">${escapeHtml(ag.notes)}</div>` : ""}
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                <button type="button" class="btn-link" data-rs-check-vorlage="${idx}" style="font-size:12px;">Vorlage prüfen →</button>
+                <select data-rs-result="${idx}" class="select-compact" style="padding:4px 8px;font-size:12px;max-width:170px;" aria-label="Abstimmungsergebnis">
+                  ${results.map((rv) => `<option value="${rv}" ${rv === curRes ? "selected" : ""}>${rv || "Ergebnis festhalten …"}</option>`).join("")}
+                </select>
+              </div>
+            </div>`;
+          })
+          .join("");
+        el("ratssaalBody").querySelectorAll("[data-rs-check-vorlage]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-rs-check-vorlage"));
+            const ag = items[idx];
+            if (!ag) return;
+            closeRatssaalModal();
+            if (el("vorlageTitleInput")) el("vorlageTitleInput").value = ag.title || "";
+            if (el("vorlageRefInput")) el("vorlageRefInput").value = ag.ref || "";
+            activateMode("vorlage");
+          });
+        });
+      }
+    }
+    el("ratssaalOverlay").classList.remove("hidden");
+  }
+  if (el("btnCloseRatssaal")) el("btnCloseRatssaal").addEventListener("click", closeRatssaalModal);
+  if (el("btnCloseRatssaalFoot")) el("btnCloseRatssaalFoot").addEventListener("click", closeRatssaalModal);
+  if (el("btnPrintRatssaal")) el("btnPrintRatssaal").addEventListener("click", () => window.print());
+  if (el("btnRatssaalSaveResults")) {
+    el("btnRatssaalSaveResults").addEventListener("click", () => {
+      if (!activeRatssaalSession) return;
+      const items = (activeRatssaalSession.agenda_items || []).map((ag, idx) => {
+        const sel = el("ratssaalBody")?.querySelector(`[data-rs-result="${idx}"]`);
+        return { ...ag, result: sel ? sel.value : (ag.result || "") };
+      });
+      withBusyButton(el("btnRatssaalSaveResults"), "Speichere …", async () => {
+        const r = await fetch(`/api/calendar/sessions/${activeRatssaalSession.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ agenda_items: items }),
+        });
+        if (r.ok) {
+          closeRatssaalModal();
+          await refreshCalendarView();
+        }
+      });
+    });
+  }
+
+  // --- OPARL SITZUNGEN ABRUFEN & AUTO-ERKENNUNG IM PROFIL ---
+  if (el("btnImportOparlSessions")) {
+    el("btnImportOparlSessions").addEventListener("click", () => {
+      withBusyButton(el("btnImportOparlSessions"), "Rufe Sitzungen ab …", async () => {
+        const r = await fetch("/api/calendar/import-oparl", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: (el("cityInput")?.value || "").trim(),
+            custom_oparl_url: (el("profOparlUrl")?.value || el("oparlCustomUrl")?.value || "").trim(),
+          }),
+        });
+        const d = await r.json().catch(() => ({}));
+        const msgBox = el("calStatusMsg");
+        if (msgBox) {
+          msgBox.textContent = d.message || (r.ok ? "Sitzungen abgerufen." : "Abruf fehlgeschlagen.");
+          msgBox.classList.remove("hidden", "error");
+          if (!d.connected) msgBox.classList.add("error");
+        }
+        if (d.imported_count > 0) await refreshCalendarView();
+      });
+    });
+  }
+
+  if (el("btnAutoDetectOparl")) {
+    el("btnAutoDetectOparl").addEventListener("click", () => {
+      const city = (el("profCity")?.value || el("cityInput")?.value || "").trim();
+      const st = (el("profState")?.value || "NW").trim();
+      if (!city) return;
+      withBusyButton(el("btnAutoDetectOparl"), "Suche …", async () => {
+        const r = await fetch(`/api/oparl/resolve?city=${encodeURIComponent(city)}&state_code=${encodeURIComponent(st)}`);
+        const d = await r.json().catch(() => ({}));
+        if (d.found && d.system_url) {
+          if (el("profOparlUrl")) el("profOparlUrl").value = d.system_url;
+          if (el("oparlCustomUrl")) el("oparlCustomUrl").value = d.system_url;
+          if (el("profOparlHint")) el("profOparlHint").textContent = `Gefunden: ${d.label || d.system_url} (bitte Profil speichern).`;
+        } else if (el("profOparlHint")) {
+          el("profOparlHint").textContent = `Für „${city}“ ist kein öffentlicher OParl-Endpunkt im Verzeichnis bekannt — eigene Adresse oder PDF-/Link-Import jederzeit nutzbar.`;
+        }
+      });
+    });
+  }
+
+  // --- ZENTRALES FRAKTIONS-GEDÄCHTNIS (1 FRAGEZEILE ÜBER ALLES) ---
+  if (el("btnAskMemory")) {
+    el("btnAskMemory").addEventListener("click", () => {
+      const q = (el("memoryQueryInput")?.value || "").trim();
+      const box = el("memoryResultBox");
+      if (!q || !box) return;
+      withBusyButton(el("btnAskMemory"), "Suche …", async () => {
+        const r = await fetch("/api/memory/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: q,
+            city: (el("cityInput")?.value || "").trim(),
+            llm_config: typeof getLlmConfig === "function" ? getLlmConfig() : null,
+          }),
+        });
+        const d = await r.json().catch(() => ({}));
+        box.classList.remove("hidden");
+        if (!r.ok) {
+          box.innerHTML = `<div class="status-msg error">${escapeHtml(d.detail || "Abfrage fehlgeschlagen.")}</div>`;
+          return;
+        }
+        if (!d.total_hits) {
+          box.innerHTML = `<div class="helper-text">Keine Treffer in Unterlagen, Haushalt, eigenen Anträgen, Sitzungen oder Kontakten zu „${escapeHtml(q)}“ gefunden.</div>`;
+          return;
+        }
+        const aiBlock = d.ai_answer
+          ? `<div style="padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;margin-bottom:8px;font-size:13.5px;line-height:1.5;">${escapeHtml(d.ai_answer)}</div>`
+          : "";
+        const bullets = (d.summary_bullets || [])
+          .map((b) => `<li style="margin-bottom:4px;">${escapeHtml(b)}</li>`)
+          .join("");
+        const chips = [];
+        if ((d.motion_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="tracker" style="font-size:12px;">${d.motion_hits.length} eigene Anträge →</button>`);
+        if ((d.budget_hits || []).length || (d.doc_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="bibliothek" style="font-size:12px;">${(d.budget_hits || []).length + (d.doc_hits || []).length} Unterlagen &amp; Haushalt →</button>`);
+        if ((d.session_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="kalender" style="font-size:12px;">${d.session_hits.length} Sitzungen/TOPs →</button>`);
+        if ((d.contact_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="kontakte" style="font-size:12px;">${d.contact_hits.length} Kontakte →</button>`);
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="font-size:13px;">${d.total_hits} Fundstelle${d.total_hits === 1 ? "" : "n"} im Fraktions-Gedächtnis</strong>
+            <span class="badge-engine">${escapeHtml(d.engine_used || "Lokal")}</span>
+          </div>
+          ${aiBlock}
+          ${bullets ? `<ul style="margin:0 0 8px;padding-left:18px;font-size:13px;">${bullets}</ul>` : ""}
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">${chips.join("")}</div>
+        `;
+        box.querySelectorAll("[data-mem-jump]").forEach((jb) => {
+          jb.addEventListener("click", () => activateMode(jb.getAttribute("data-mem-jump")));
+        });
+      });
+    });
+  }
+  bindEnter("memoryQueryInput", "btnAskMemory");
+
+  // --- FRAKTIONS-AUFGABEN (TO-DOS OHNE FORMELLEN ANTRAG) ---
+  async function refreshHomeTasks() {
+    const listEl = el("homeTasksList");
+    const badgeEl = el("homeTasksBadge");
+    if (!listEl) return;
+    try {
+      const r = await fetch("/api/tasks");
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = d.items || [];
+      const openCount = items.filter((t) => !t.done).length;
+      if (badgeEl) badgeEl.textContent = `${openCount} offen`;
+      if (el("homeKpiTasks")) el("homeKpiTasks").textContent = String(openCount);
+      if (!items.length) {
+        listEl.innerHTML = `<div class="helper-text" style="margin:0;">Noch keine offenen Fraktions-Aufgaben — trage oben schnell kleine To-Dos aus der Fraktionssitzung ein.</div>`;
+        return;
+      }
+      listEl.innerHTML = items
+        .slice(0, 12)
+        .map(
+          (t) => `<div class="task-item-row ${t.done ? "is-done" : ""}">
+            <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;margin:0;">
+              <input type="checkbox" data-task-toggle="${t.id}" ${t.done ? "checked" : ""} />
+              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span style="color:var(--ink-muted);font-size:12px;">bis ${escapeHtml(t.due_date)}</span>` : ""}</span>
+            </label>
+            <button type="button" class="btn-remove" data-task-del="${t.id}" title="Aufgabe löschen" aria-label="Aufgabe löschen">&times;</button>
+          </div>`
+        )
+        .join("");
+      listEl.querySelectorAll("[data-task-toggle]").forEach((cb) => {
+        cb.addEventListener("change", async () => {
+          const tid = cb.getAttribute("data-task-toggle");
+          await fetch(`/api/tasks/${tid}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ done: cb.checked }),
+          });
+          refreshHomeTasks();
+        });
+      });
+      listEl.querySelectorAll("[data-task-del]").forEach((db) => {
+        db.addEventListener("click", async () => {
+          const tid = db.getAttribute("data-task-del");
+          await fetch(`/api/tasks/${tid}`, { method: "DELETE" });
+          refreshHomeTasks();
+        });
+      });
+    } catch (_) {}
+  }
+
+  if (el("btnAddHomeTask")) {
+    el("btnAddHomeTask").addEventListener("click", () => {
+      const title = (el("homeTaskTitle")?.value || "").trim();
+      if (!title) {
+        if (el("homeTaskTitle")) el("homeTaskTitle").focus();
+        return;
+      }
+      withBusyButton(el("btnAddHomeTask"), "Speichere …", async () => {
+        const r = await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            assignee: (el("homeTaskAssignee")?.value || "").trim(),
+            due_date: (el("homeTaskDue")?.value || "").trim(),
+          }),
+        });
+        if (r.ok) {
+          if (el("homeTaskTitle")) el("homeTaskTitle").value = "";
+          if (el("homeTaskAssignee")) el("homeTaskAssignee").value = "";
+          if (el("homeTaskDue")) el("homeTaskDue").value = "";
+          await refreshHomeTasks();
+        }
+      });
+    });
+  }
+  if (el("btnKpiOpenTasks")) {
+    el("btnKpiOpenTasks").addEventListener("click", () => {
+      if (el("homeTasksCard")) el("homeTasksCard").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (el("homeTaskTitle")) el("homeTaskTitle").focus();
+    });
+  }
+  bindEnter("homeTaskTitle", "btnAddHomeTask");
+  refreshHomeTasks();
+
+  // --- 1-KLICK MUSTER-FRAKTION LADEN ---
+  if (el("btnLoadDemoShowcase")) {
+    el("btnLoadDemoShowcase").addEventListener("click", () => {
+      withBusyButton(el("btnLoadDemoShowcase"), "Lade Muster-Fraktion …", async () => {
+        const r = await fetch("/api/demo/seed-showcase", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ force: true }),
+        });
+        const d = await r.json().catch(() => ({}));
+        const msgEl = el("quickSetupMsg");
+        if (msgEl) {
+          msgEl.textContent = d.message || "Muster-Fraktion geladen ✓";
+          msgEl.classList.remove("hidden", "error");
+        }
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+        if (typeof refreshCalendarView === "function") refreshCalendarView();
+        if (typeof refreshTrackerList === "function") refreshTrackerList();
+        if (typeof refreshContacts === "function") refreshContacts();
+        if (typeof refreshHomeTasks === "function") refreshHomeTasks();
+      });
+    });
+  }
+
+  // --- 1-KLICK PER E-MAIL ÖFFNEN (VERKNÜPFT MIT KONTAKTBUCH: RATSBÜRO & FRAKTION) ---
+  function getRatsbueroEmail() {
+    const list = cachedContacts || [];
+    const exact = list.find(
+      (c) => c.email && c.category === "verwaltung" && /ratsb|sitzung|gremien/i.test(`${c.name} ${c.role_or_department}`)
+    );
+    if (exact) return exact.email;
+    const anyAdmin = list.find((c) => c.email && c.category === "verwaltung");
+    return anyAdmin ? anyAdmin.email : "";
+  }
+
+  function getFactionEmails() {
+    const list = cachedContacts || [];
+    return list
+      .filter((c) => c.email && (c.category === "fraktion" || c.category === "sachkundig"))
+      .map((c) => c.email.trim())
+      .filter(Boolean)
+      .join(",");
+  }
+
+  function openMailClient({ to = "", subject = "", body = "" }) {
+    const cleanBody = String(body || "").replace(/[#*`]/g, "").trim();
+    const maxLen = 1750;
+    const finalBody =
+      cleanBody.length > maxLen
+        ? cleanBody.slice(0, maxLen) + "\n\n[… gekürzt – bitte das exportierte Word-Dokument (.docx) anhängen]"
+        : cleanBody;
+    const href = `mailto:${encodeURIComponent(to).replace(/%2C/g, ",")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(finalBody)}`;
+    window.location.href = href;
+  }
+
+  if (el("btnEmailDraft")) {
+    el("btnEmailDraft").addEventListener("click", () => {
+      const txt = el("docEditor") && !el("docEditor").classList.contains("hidden")
+        ? el("docEditor").value
+        : (state.currentResult?.documents?.[state.activeDoc] || "");
+      const topic = state.currentResult?.meta?.topic || el("topicInput")?.value.trim() || "Antrag der Fraktion";
+      const faction = el("factionInput")?.value.trim() || "Fraktion";
+      openMailClient({
+        to: getRatsbueroEmail(),
+        subject: `${faction}: ${topic}`,
+        body: txt || `Sehr geehrte Damen und Herren,\n\nanbei übersenden wir unseren Antrag zum Thema „${topic}“.\n\nMit freundlichen Grüßen\n${faction}`,
+      });
+    });
+  }
+
+  if (el("btnEmailFollowup")) {
+    el("btnEmailFollowup").addEventListener("click", () => {
+      const md = state.currentFollowup?.markdown || "";
+      const subj = state.currentFollowup?.meta?.topic || "Sachstandsanfrage / Mitteilung der Fraktion";
+      openMailClient({
+        to: getRatsbueroEmail(),
+        subject: subj,
+        body: md,
+      });
+    });
+  }
+
+  if (el("btnEmailRatssaal")) {
+    el("btnEmailRatssaal").addEventListener("click", () => {
+      if (!activeRatssaalSession) return;
+      const s = activeRatssaalSession;
+      const lines = [
+        `Sitzungsvorbereitung: ${s.title}`,
+        `Datum: ${s.session_date} um ${s.start_time || "18:00"} Uhr${s.location ? ` · Ort: ${s.location}` : ""}`,
+        s.attendance_notes ? `Teilnahme / Vertretung: ${s.attendance_notes}` : "",
+        "",
+        "Tagesordnung & Fraktionslinie:",
+        ...(s.agenda_items || []).map(
+          (ag) =>
+            `- ${ag.top || "TOP"}${ag.is_non_public ? " [NÖ]" : ""}: ${ag.title}${ag.ref ? ` (${ag.ref})` : ""} -> ${ag.position}${ag.speaker ? ` | Redner/in: ${ag.speaker}` : ""}${ag.notes ? ` | ${ag.notes}` : ""}`
+        ),
+      ].filter((x) => x !== undefined);
+      openMailClient({
+        to: getFactionEmails(),
+        subject: `Sitzungsvorbereitung: ${s.title} (${s.session_date})`,
+        body: lines.join("\n"),
+      });
+    });
+  }
+}
+
+document.addEventListener("DOMContentLoaded", init);
