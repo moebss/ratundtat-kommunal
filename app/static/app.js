@@ -1830,7 +1830,7 @@ async function init() {
     el("btnEnterGuestDemo").addEventListener("click", async () => {
       sessionStorage.setItem("ratspilot_guest", "1");
       showAppShell(false);
-      switchMode("uebersicht");
+      activateMode("uebersicht");
       try {
         const r = await fetch("/api/demo/seed-showcase", {
           method: "POST",
@@ -3279,7 +3279,7 @@ async function init() {
             const rVal = (row?.querySelector('[data-ag-field="ref"]')?.value || "").trim();
             if (el("vorlageTitleInput")) el("vorlageTitleInput").value = tVal;
             if (el("vorlageRefInput")) el("vorlageRefInput").value = rVal;
-            switchMode("vorlage");
+            activateMode("vorlage");
             if (el("vorlageTextInput")) el("vorlageTextInput").focus();
           };
         });
@@ -5379,7 +5379,7 @@ async function init() {
             closeRatssaalModal();
             if (el("vorlageTitleInput")) el("vorlageTitleInput").value = ag.title || "";
             if (el("vorlageRefInput")) el("vorlageRefInput").value = ag.ref || "";
-            switchMode("vorlage");
+            activateMode("vorlage");
           });
         });
       }
@@ -5500,7 +5500,7 @@ async function init() {
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">${chips.join("")}</div>
         `;
         box.querySelectorAll("[data-mem-jump]").forEach((jb) => {
-          jb.addEventListener("click", () => switchMode(jb.getAttribute("data-mem-jump")));
+          jb.addEventListener("click", () => activateMode(jb.getAttribute("data-mem-jump")));
         });
       });
     });
