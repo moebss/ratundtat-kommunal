@@ -1,40 +1,48 @@
-/* RatUndTat Kommunal – Ruhiges, sachliches Editorial-/Büro-Design */
+/* RatUndTat Kommunal – Modernes Civic-Editorial-Design (Warm Paper & Prussian Civic Navy) */
 
 :root {
-  /* Neutrale Grundpalette (Schiefer / Papier / Weiß) */
-  --bg: #f8f9fb;
+  /* Warme, hochwertige Grundpalette (Rathaus-Papier / Elfenbein / Tiefes Schiefer-Tintenblau) */
+  --bg: #f4f2ec;
   --surface: #ffffff;
-  --surface-subtle: #f9fafb;
-  --surface-hover: #f3f4f6;
-  --ink: #111827;
-  --ink-secondary: #374151;
-  --ink-muted: #6b7280;
-  --border: #eaedf2;
-  --border-strong: #d5dbe3;
+  --surface-subtle: #faf9f6;
+  --surface-hover: #f0ede6;
+  --ink: #141a24;
+  --ink-secondary: #384354;
+  --ink-muted: #647082;
+  --border: #e5e1d8;
+  --border-strong: #cfc9bc;
 
-  /* Eine zurückhaltende Akzentfarbe (Verwaltungsblau) */
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: #eff4ff;
-  --accent-border: #c7d7fe;
+  /* Eine markante, seriöse Akzentfarbe (Preußisches Kommunal-Navy) */
+  --accent: #1b3b5f;
+  --accent-hover: #132b47;
+  --accent-soft: #edf2f8;
+  --accent-border: #bfd0e4;
 
-  /* Dezente, nicht-grelle Funktionsfarben (Quellen & offene Prüfpunkte) */
-  --cite-bg: #f0f7f4;
-  --cite-ink: #14532d;
-  --cite-border: #cde5d8;
-  --warn-bg: #fdf8ee;
-  --warn-ink: #7c4a03;
-  --warn-border: #ead4a6;
-  --danger-bg: #fef2f2;
+  /* Dezente Funktionsfarben (Quellen, Fristen & Schutzhinweise) */
+  --cite-bg: #eef6f1;
+  --cite-ink: #165336;
+  --cite-border: #c5e2d1;
+  --warn-bg: #fcf6e8;
+  --warn-ink: #7d4e08;
+  --warn-border: #ebd29d;
+  --danger-bg: #fdf1f1;
   --danger-ink: #991b1b;
-  --danger-border: #fecaca;
+  --danger-border: #f5c2c2;
 
-  /* Klare, zurückhaltende Geometrie */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-popover: 0 4px 16px rgba(15, 23, 42, 0.08);
-  --transition: 0.15s ease;
+  /* Typografie & Geometrie */
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --shadow-subtle: 0 1px 2px rgba(20, 26, 36, 0.04), 0 4px 14px rgba(20, 26, 36, 0.03);
+  --shadow-elevated: 0 2px 6px rgba(20, 26, 36, 0.05), 0 12px 30px rgba(20, 26, 36, 0.07);
+  --shadow-popover: 0 8px 28px rgba(20, 26, 36, 0.12);
+  --transition: 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 * {
@@ -43,10 +51,10 @@
 
 body {
   margin: 0;
-  font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg);
   color: var(--ink);
-  line-height: 1.58;
+  line-height: 1.6;
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -2070,6 +2078,245 @@ textarea:focus {
   .cal-agenda-grid-main {
     grid-template-columns: 1fr 1fr !important;
   }
+}
+
+/* --- Premium Visual Polish: Editorial Display, Frosted Topbar, Tactile Cards & Focus --- */
+.landing-gate {
+  min-height: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(27, 59, 95, 0.07) 0%, transparent 45%),
+    radial-gradient(circle at 88% 85%, rgba(180, 145, 85, 0.08) 0%, transparent 45%),
+    radial-gradient(rgba(20, 26, 36, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+
+.landing-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.2vw, 38px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.landing-lead {
+  max-width: 58ch;
+  font-size: 15.5px;
+  line-height: 1.68;
+}
+
+.landing-points {
+  list-style: none;
+  padding-left: 0;
+  gap: 12px;
+}
+
+.landing-points li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.landing-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.landing-card {
+  border-radius: var(--radius-lg);
+  border-top: 3px solid var(--accent);
+  box-shadow: var(--shadow-elevated);
+  padding: 30px;
+}
+
+.topbar {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(20, 26, 36, 0.03);
+}
+
+.brand h1 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.group-btn {
+  font-weight: 500;
+  font-size: 13.8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition), color var(--transition), transform var(--transition);
+}
+
+.group-btn:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.group-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(27, 59, 95, 0.25);
+}
+
+.profile-pill-btn {
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  transition: all var(--transition);
+}
+
+.profile-pill-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+.panel {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-subtle);
+  border: 1px solid var(--border);
+}
+
+.panel-header h2,
+.section-block h2 {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.home-kpi-box {
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 14px 14px 12px;
+  transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition), background var(--transition);
+}
+
+.home-kpi-box:hover {
+  background: var(--surface);
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-subtle);
+  transform: translateY(-2px);
+}
+
+.home-kpi-box:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.home-kpi-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+  line-height: 1.15;
+}
+
+.quick-task-card {
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition), background var(--transition);
+}
+
+.quick-task-card:hover {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-subtle);
+  transform: translateY(-2px);
+}
+
+.quick-task-card:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.quick-task-card strong {
+  color: var(--accent);
+  font-size: 14.5px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  box-shadow: 0 1px 2px rgba(27, 59, 95, 0.22);
+  transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: 0 3px 10px rgba(27, 59, 95, 0.24);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn-secondary {
+  border-radius: var(--radius-sm);
+  border-color: var(--border-strong);
+  background: var(--surface);
+  font-weight: 500;
+  transition: background var(--transition), border-color var(--transition), transform var(--transition);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--accent-border);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(27, 59, 95, 0.16);
+}
+
+.audit-source-card,
+.jurisdiction-card {
+  border-radius: var(--radius-md);
+  border-color: var(--border);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.audit-source-card:hover {
+  border-color: var(--border-strong);
+}
+
+.cat-pill {
+  border-radius: 999px;
+  font-weight: 500;
+  transition: all var(--transition);
+}
+
+.cat-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
 @media print {
