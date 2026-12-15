@@ -156,9 +156,9 @@
           <span class="home-kpi-num" id="homeKpiDrafts">0</span>
           <span class="home-kpi-lbl">Offene Entwürfe</span>
         </button>
-        <button type="button" class="home-kpi-box" data-switch-mode="kontakte">
-          <span class="home-kpi-num" id="homeKpiContacts">0</span>
-          <span class="home-kpi-lbl">Kontakte</span>
+        <button type="button" class="home-kpi-box" id="btnKpiOpenTasks">
+          <span class="home-kpi-num" id="homeKpiTasks">0</span>
+          <span class="home-kpi-lbl">Offene Aufgaben</span>
         </button>
       </div>
 
@@ -376,8 +376,8 @@
         <div class="source-tabs source-tabs-5" role="tablist">
           <button type="button" class="stab active" data-stab="pdf">PDF</button>
           <button type="button" class="stab" data-stab="url">Link</button>
-          <button type="button" class="stab" data-stab="archive">Bibliothek</button>
-          <button type="button" class="stab" data-stab="oparl">Ratsinfo</button>
+          <button type="button" class="stab" data-stab="archive">Unterlagen</button>
+          <button type="button" class="stab" data-stab="oparl">Ratsportal</button>
           <button type="button" class="stab" data-stab="manual">Text</button>
         </div>
 
@@ -390,7 +390,7 @@
           </label>
           <label class="checkbox-row" style="margin:6px 0 0;">
             <input id="pdfAutoSaveLibrary" type="checkbox" checked />
-            <span>PDF auch dauerhaft in unserer <strong>Bibliothek</strong> speichern</span>
+            <span>PDF auch dauerhaft in unseren <strong>Unterlagen</strong> speichern</span>
           </label>
         </div>
 
@@ -476,7 +476,7 @@
         </label>
         <label class="checkbox-row">
           <input id="autoArchiveCheckbox" type="checkbox" checked />
-          <span><strong>Bibliothek &amp; Haushaltspläne</strong> automatisch nach früheren Beschlüssen durchsuchen</span>
+          <span><strong>Unterlagen &amp; Haushaltspläne</strong> automatisch nach früheren Beschlüssen durchsuchen</span>
         </label>
         <label class="checkbox-row">
           <input id="includeLegalCheckbox" type="checkbox" checked />
@@ -812,6 +812,8 @@
     </section>
 
     <section class="panel panel-output">
+      <div id="calNextSessionBar" class="jurisdiction-card hidden" style="margin-bottom:14px;"></div>
+
       <div class="section-title-row" style="margin-bottom:12px;">
         <div class="cal-nav-row">
           <button type="button" id="btnCalPrevMonth" class="btn-secondary btn-small" aria-label="Vorheriger Monat">‹</button>
@@ -839,94 +841,107 @@
   </div><!-- /workspace -->
 
   <!-- MODE 4: BESCHLUSS-TRACKER (CONTROLLING & WIEDERVORLAGE) -->
-  <div class="workspace hidden" id="mode-tracker">
-    <section class="panel panel-input">
-      <div class="panel-header">
-        <h2>Neuen Antrag nachverfolgen</h2>
-        <span class="law-pill">Beschluss-Controlling</span>
-      </div>
-      <p class="helper-text">
-        Halte eingereichte und beschlossene Anträge fest, setze ein Wiedervorlage-Datum und erstelle per Klick eine förmliche Sachstandsanfrage an die Verwaltung.
-      </p>
-      <div class="field">
-        <label for="trTitle">Titel des Antrags / Vorgangs *</label>
-        <input id="trTitle" type="text" placeholder="z. B. Trinkwasserbrunnen am Bahnhof" />
-      </div>
-      <div class="form-grid-2">
-        <div class="field">
-          <label for="trType">Instrument</label>
-          <select id="trType">
-            <option value="Prüfantrag">Prüfantrag</option>
-            <option value="Beschlussantrag">Beschlussantrag</option>
-            <option value="Anfrage">Anfrage</option>
-            <option value="Änderungsantrag">Änderungsantrag</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="trStatus">Status</label>
-          <select id="trStatus">
-            <option value="Entwurf">Entwurf</option>
-            <option value="In Abstimmung">In Abstimmung (Fraktion)</option>
-            <option value="Freigegeben">Freigegeben</option>
-            <option value="Eingereicht">Eingereicht</option>
-            <option value="Im Ausschuss">Im Ausschuss</option>
-            <option value="Beschlossen">Beschlossen</option>
-            <option value="Umgesetzt">Umgesetzt</option>
-            <option value="Abgelehnt">Abgelehnt</option>
-          </select>
-        </div>
-      </div>
-      <div class="field">
-        <label for="trOwner">Zuständig / Verantwortlich (optional)</label>
-        <input id="trOwner" type="text" list="factionPeopleSuggestions" placeholder="z. B. Anna Muster (Verkehrsausschuss)" />
-      </div>
-      <div class="form-grid-2">
-        <div class="field">
-          <label for="trRef">Drucksachen-Nr. (optional)</label>
-          <input id="trRef" type="text" placeholder="z. B. DS 0142/2026" />
-        </div>
-        <div class="field">
-          <label for="trCommittee">Fachausschuss</label>
-          <input id="trCommittee" type="text" placeholder="z. B. Umweltausschuss" />
-        </div>
-      </div>
-      <div class="form-grid-2">
-        <div class="field">
-          <label for="trSessionDate">Sitzungsdatum</label>
-          <input id="trSessionDate" type="date" />
-        </div>
-        <div class="field">
-          <label for="trFollowupDate">Wiedervorlage-Datum (leer = +6 Monate)</label>
-          <input id="trFollowupDate" type="date" />
-        </div>
-      </div>
-      <div class="field">
-        <label for="trNotes">Notizen / Beschlussinhalt</label>
-        <textarea id="trNotes" rows="3" placeholder="Was genau sollte die Verwaltung bis wann prüfen oder umsetzen?"></textarea>
-      </div>
-      <div id="trackerStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-      <button type="button" id="btnAddTrackedMotion" class="btn-primary">Unter Laufende Anträge speichern</button>
-    </section>
-
+  <div class="workspace hidden" id="mode-tracker" style="grid-template-columns:1fr;">
     <section class="panel panel-output">
-      <div class="section-title-row">
-        <h2>Laufende Anträge &amp; Wiedervorlagen</h2>
+      <div class="section-title-row" style="margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">Laufende Anträge &amp; Wiedervorlagen</h2>
+          <span class="helper-text" style="margin:2px 0 0;display:block;">Alle Entwürfe, eingereichten Anträge und Beschlüsse im Überblick — inklusive Sachstandsanfrage und Presse-Text.</span>
+        </div>
         <span id="trackerCountBadge" class="count-pill">0 Anträge</span>
       </div>
+
+      <div class="cat-pills-bar" id="trStatusPills" role="tablist" aria-label="Anträge nach Status filtern" style="margin-bottom:10px;">
+        <button type="button" class="cat-pill active" data-tr-pill="">Alle</button>
+        <button type="button" class="cat-pill" data-tr-pill="offen_intern">Entwurf &amp; Abstimmung</button>
+        <button type="button" class="cat-pill" data-tr-pill="im_rat">Eingereicht &amp; Ausschuss</button>
+        <button type="button" class="cat-pill" data-tr-pill="beschlossen">Beschlossen</button>
+        <button type="button" class="cat-pill" data-tr-pill="ueberfaellig">Überfällig</button>
+        <button type="button" class="cat-pill" data-tr-pill="erledigt">Erledigt</button>
+      </div>
+
       <div class="inline-form" style="margin-bottom:12px;">
         <input id="trSearchInput" type="search" aria-label="Laufende Anträge durchsuchen" placeholder="Titel, Antragstext, Ausschuss, Zuständige oder Drucksachen-Nr. suchen …" />
-        <select id="trFilterStatus" class="select-compact" aria-label="Status filtern" style="max-width:215px;">
+        <select id="trFilterStatus" class="select-compact hidden" aria-label="Status filtern">
           <option value="">Alle Status</option>
           <option value="offen_intern">Entwurf &amp; Abstimmung</option>
           <option value="im_rat">Eingereicht &amp; Ausschuss</option>
           <option value="beschlossen">Beschlossen</option>
+          <option value="ueberfaellig">Überfällig</option>
           <option value="erledigt">Umgesetzt / Abgelehnt</option>
         </select>
       </div>
+
+      <details id="trManualAddDetails" class="prof-group" style="margin-bottom:14px;">
+        <summary><strong>+ Antrag manuell nachtragen</strong> <span class="helper-text">(z. B. ältere Beschlüsse oder eingereichte Anträge)</span></summary>
+        <div style="margin-top:10px;">
+          <div class="field">
+            <label for="trTitle">Titel des Antrags / Vorgangs *</label>
+            <input id="trTitle" type="text" placeholder="z. B. Trinkwasserbrunnen am Bahnhof" />
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="trType">Instrument</label>
+              <select id="trType">
+                <option value="Prüfantrag">Prüfantrag</option>
+                <option value="Beschlussantrag">Beschlussantrag</option>
+                <option value="Anfrage">Anfrage</option>
+                <option value="Änderungsantrag">Änderungsantrag</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="trStatus">Status</label>
+              <select id="trStatus">
+                <option value="Entwurf">Entwurf</option>
+                <option value="In Abstimmung">In Abstimmung (Fraktion)</option>
+                <option value="Freigegeben">Freigegeben</option>
+                <option value="Eingereicht">Eingereicht</option>
+                <option value="Im Ausschuss">Im Ausschuss</option>
+                <option value="Beschlossen">Beschlossen</option>
+                <option value="Umgesetzt">Umgesetzt</option>
+                <option value="Abgelehnt">Abgelehnt</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="trOwner">Zuständig / Verantwortlich (optional)</label>
+              <input id="trOwner" type="text" list="factionPeopleSuggestions" placeholder="z. B. Anna Muster (Verkehrsausschuss)" />
+            </div>
+            <div class="field">
+              <label for="trCommittee">Fachausschuss</label>
+              <input id="trCommittee" type="text" placeholder="z. B. Umweltausschuss" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="trRef">Drucksachen-Nr. (optional)</label>
+              <input id="trRef" type="text" placeholder="z. B. DS 0142/2026" />
+            </div>
+            <div class="field">
+              <label for="trSessionDate">Sitzungsdatum</label>
+              <input id="trSessionDate" type="date" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="trFollowupDate">Wiedervorlage-Datum (leer = +6 Monate)</label>
+              <input id="trFollowupDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="trNotes">Notizen / Beschlussinhalt</label>
+              <textarea id="trNotes" rows="2" placeholder="Was genau sollte die Verwaltung bis wann prüfen oder umsetzen?"></textarea>
+            </div>
+          </div>
+          <div id="trackerStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+          <button type="button" id="btnAddTrackedMotion" class="btn-primary" style="width:auto;padding:8px 18px;">Unter Laufende Anträge speichern</button>
+        </div>
+      </details>
+
       <div id="trackerList" class="sources-audit-list"></div>
       <div id="followupPreviewBox" class="section-block hidden" style="margin-top:20px;">
         <div class="section-title-row">
-          <h2>Generierte Sachstandsanfrage (Wiedervorlage)</h2>
+          <h2 id="followupBoxTitle">Erstellter Text (Sachstandsanfrage / Presse)</h2>
           <div class="doc-actions">
             <button type="button" id="btnCopyFollowup" class="btn-secondary btn-small">Kopieren</button>
             <button type="button" id="btnDownloadFollowupDocx" class="btn-secondary btn-small btn-docx">Als Word (.docx)</button>
@@ -1445,7 +1460,7 @@
 
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <span class="helper-text" style="margin:0;">Haushaltspläne hinterlegen?</span>
-        <button type="button" id="btnRadarToBudget" class="btn-link">Zum Haushalts-Navigator →</button>
+        <button type="button" id="btnRadarToBudget" class="btn-link">Zu Unterlagen &amp; Haushalt →</button>
       </div>
     </section>
 

@@ -2177,7 +2177,11 @@ async function init() {
   });
 
   if (el("btnRadarToBudget")) {
-    el("btnRadarToBudget").addEventListener("click", () => activateMode("haushalt"));
+    el("btnRadarToBudget").addEventListener("click", () => {
+      activateMode("bibliothek");
+      const hPill = document.querySelector('#libCategoryPills [data-lib-cat="haushalt"]');
+      if (hPill) hPill.click();
+    });
   }
 
   el("btnRunRadarNow").addEventListener("click", () => {
@@ -2889,6 +2893,8 @@ async function init() {
         const sid = btn.getAttribute("data-cal-jump");
         const card = document.getElementById(`cal-session-${sid}`);
         if (card) {
+          const det = card.querySelector("details");
+          if (det) det.open = true;
           card.scrollIntoView({ behavior: "smooth", block: "center" });
           card.classList.add("drop-active");
           setTimeout(() => card.classList.remove("drop-active"), 1400);
@@ -3031,6 +3037,43 @@ async function init() {
         if (s.deadline_state === "bald") return `<span class="open-pill">Antragsfrist in ${s.days_until_deadline} Tagen (${escapeHtml(s.deadline_date)})</span>`;
         return `<span class="cite-pill">Antragsfrist: ${escapeHtml(s.deadline_date)}</span>`;
       };
+
+      const nextBar = el("calNextSessionBar");
+      if (nextBar) {
+        const upcoming = sessions.find((x) => x.days_until_session !== null && x.days_until_session >= 0);
+        if (!upcoming) {
+          nextBar.classList.add("hidden");
+        } else {
+          const topCnt = (upcoming.agenda_items || []).length;
+          nextBar.classList.remove("hidden");
+          nextBar.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:11.5px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.03em;">Nächste Sitzung</div>
+                <strong style="font-size:15px;">${escapeHtml(upcoming.title)}</strong>
+                <span class="badge-subtle" style="margin-left:6px;">${escapeHtml(upcoming.session_date)} · ${escapeHtml(upcoming.start_time || "18:00")} Uhr</span>
+                ${topCnt ? `<span class="helper-text" style="margin-left:6px;">${topCnt} TOP${topCnt === 1 ? "" : "s"}</span>` : ""}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-next-ratssaal="${upcoming.id}">Im Ratssaal (Spickzettel)</button>
+                <button type="button" class="btn-secondary btn-small" data-next-jump="${upcoming.id}">TOPs öffnen ↓</button>
+              </div>
+            </div>`;
+          const rsBtn = nextBar.querySelector("[data-next-ratssaal]");
+          if (rsBtn) rsBtn.addEventListener("click", () => openRatssaalModal(upcoming));
+          const jmpBtn = nextBar.querySelector("[data-next-jump]");
+          if (jmpBtn) {
+            jmpBtn.addEventListener("click", () => {
+              const card = document.getElementById(`cal-session-${upcoming.id}`);
+              if (card) {
+                const det = card.querySelector("details");
+                if (det) det.open = true;
+                card.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+            });
+          }
+        }
+      }
 
       const votumClass = (pos) => {
         if (pos === "Zustimmung") return "votum-pill--zustimmung";
@@ -3497,10 +3540,36 @@ async function init() {
     const q = (el("trSearchInput") ? el("trSearchInput").value : "").trim().toLowerCase();
     const stGroup = el("trFilterStatus") ? el("trFilterStatus").value : "";
 
+    // Update live counts on status filter pills
+    if (el("trStatusPills")) {
+      const counts = {
+        "": items.length,
+        offen_intern: items.filter((x) => ["Entwurf", "In Abstimmung", "Freigegeben"].includes(x.status)).length,
+        im_rat: items.filter((x) => ["Eingereicht", "Im Ausschuss"].includes(x.status)).length,
+        beschlossen: items.filter((x) => x.status === "Beschlossen").length,
+        ueberfaellig: items.filter((x) => x.due_state === "ueberfaellig").length,
+        erledigt: items.filter((x) => ["Umgesetzt", "Abgelehnt"].includes(x.status)).length,
+      };
+      const labels = {
+        "": "Alle",
+        offen_intern: "Entwurf & Abstimmung",
+        im_rat: "Eingereicht & Ausschuss",
+        beschlossen: "Beschlossen",
+        ueberfaellig: "Überfällig",
+        erledigt: "Erledigt",
+      };
+      el("trStatusPills").querySelectorAll("[data-tr-pill]").forEach((pb) => {
+        const k = pb.getAttribute("data-tr-pill") || "";
+        pb.classList.toggle("active", k === stGroup);
+        pb.textContent = `${labels[k] || k} (${counts[k] || 0})`;
+      });
+    }
+
     const filtered = items.filter((it) => {
       if (stGroup === "offen_intern" && !["Entwurf", "In Abstimmung", "Freigegeben"].includes(it.status)) return false;
       if (stGroup === "im_rat" && !["Eingereicht", "Im Ausschuss"].includes(it.status)) return false;
       if (stGroup === "beschlossen" && it.status !== "Beschlossen") return false;
+      if (stGroup === "ueberfaellig" && it.due_state !== "ueberfaellig") return false;
       if (stGroup === "erledigt" && !["Umgesetzt", "Abgelehnt"].includes(it.status)) return false;
       if (!q) return true;
       const hay = [
@@ -3585,6 +3654,7 @@ async function init() {
                 : ""
             }
             <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}">Sachstandsanfrage</button>
+            <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse / Social-Post</button>
             <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:#9b1c1c;">Löschen</button>
           </div>
           <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
@@ -3723,10 +3793,53 @@ async function init() {
         if (r2.ok) {
           const data = await r2.json();
           state.currentFollowup = data;
+          if (el("followupBoxTitle")) el("followupBoxTitle").textContent = "Sachstandsanfrage (Wiedervorlage)";
           el("followupPreviewBox").classList.remove("hidden");
           el("followupViewer").innerHTML = markdownToHtml(data.markdown || "");
           el("followupPreviewBox").scrollIntoView({ behavior: "smooth" });
         }
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-press]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.getAttribute("data-tr-press"));
+        const it = cachedTrackerItems.find((x) => Number(x.id) === id);
+        if (!it) return;
+        const city = it.city || el("cityInput")?.value.trim() || "unserer Kommune";
+        const faction = el("factionInput")?.value.trim() || "Unsere Fraktion";
+        const sign = el("profSignatory")?.value.trim() || `Fraktionsvorsitz (${faction})`;
+        const committee = it.committee || "Stadtrat";
+        const isDone = ["Beschlossen", "Umgesetzt"].includes(it.status);
+        const headline = isDone
+          ? `Erfolg für ${city}: ${committee} beschließt Initiative „${it.title}“`
+          : `Initiative für ${city}: ${faction} beantragt „${it.title}“`;
+        const lead = isDone
+          ? `Auf Initiative von ${faction} hat der ${committee} den ${it.motion_type} „${it.title}“${it.reference ? ` (${it.reference})` : ""} auf den Weg gebracht.`
+          : `${faction} bringt das Thema „${it.title}“ als ${it.motion_type}${it.reference ? ` (${it.reference})` : ""} in den ${committee} ein.`;
+        const details = it.admin_reply
+          ? `\n\n**Aktueller Stand der Verwaltung:** ${it.admin_reply}`
+          : (it.notes ? `\n\n**Worum es geht:** ${it.notes}` : "");
+        const md = [
+          `# Pressemitteilung: ${headline}`,
+          "",
+          `**${city}** – ${lead}${details}`,
+          "",
+          `> „Uns ist wichtig, dass bei diesem Thema endlich spürbar vorangeht — konkret, transparent und im Sinne der Menschen vor Ort.“ — *${sign}*`,
+          "",
+          "---",
+          "",
+          "## Kurzfassung für Instagram / Facebook / Website",
+          "",
+          `${isDone ? "Gute Nachricht" : "Neu eingereicht"} für ${city}: **${it.title}** (${it.status}). ${lead}`,
+          it.admin_reply ? `\nStand aus dem Rathaus: ${it.admin_reply}` : "",
+          `\n#${city.replace(/[^A-Za-zÄÖÜäöüß0-9]/g, "")} #Kommunalpolitik #${committee.replace(/[^A-Za-zÄÖÜäöüß0-9]/g, "")}`,
+        ].join("\n");
+        state.currentFollowup = { markdown: md, meta: { city, faction_name: faction, council_type: committee, topic: `Presse – ${it.title}` } };
+        if (el("followupBoxTitle")) el("followupBoxTitle").textContent = `Presse & Social-Post (${it.status})`;
+        el("followupPreviewBox").classList.remove("hidden");
+        el("followupViewer").innerHTML = markdownToHtml(md);
+        el("followupPreviewBox").scrollIntoView({ behavior: "smooth" });
       });
     });
   }
@@ -3741,6 +3854,14 @@ async function init() {
 
   if (el("trSearchInput")) el("trSearchInput").addEventListener("input", renderTrackerItems);
   if (el("trFilterStatus")) el("trFilterStatus").addEventListener("change", renderTrackerItems);
+  if (el("trStatusPills")) {
+    el("trStatusPills").querySelectorAll("[data-tr-pill]").forEach((pb) => {
+      pb.addEventListener("click", () => {
+        if (el("trFilterStatus")) el("trFilterStatus").value = pb.getAttribute("data-tr-pill") || "";
+        renderTrackerItems();
+      });
+    });
+  }
 
   el("btnAddTrackedMotion").addEventListener("click", () => {
     withBusyButton(el("btnAddTrackedMotion"), "Speichere …", async () => {
@@ -4057,7 +4178,7 @@ async function init() {
       if (el("homeKpiSessions")) el("homeKpiSessions").textContent = String(cnts.sessions || 0);
       if (el("homeKpiDeadlines")) el("homeKpiDeadlines").textContent = String(cnts.deadlines || 0);
       if (el("homeKpiDrafts")) el("homeKpiDrafts").textContent = String(cnts.open_drafts || 0);
-      if (el("homeKpiContacts")) el("homeKpiContacts").textContent = String(cnts.contacts || 0);
+      if (el("homeKpiTasks")) el("homeKpiTasks").textContent = String(cnts.open_tasks || 0);
 
       if (el("homeHintsList") && el("homeHintsSection")) {
         const hints = d.hints || [];
@@ -5380,6 +5501,7 @@ async function init() {
       const items = d.items || [];
       const openCount = items.filter((t) => !t.done).length;
       if (badgeEl) badgeEl.textContent = `${openCount} offen`;
+      if (el("homeKpiTasks")) el("homeKpiTasks").textContent = String(openCount);
       if (!items.length) {
         listEl.innerHTML = `<div class="helper-text" style="margin:0;">Noch keine offenen Fraktions-Aufgaben — trage oben schnell kleine To-Dos aus der Fraktionssitzung ein.</div>`;
         return;
@@ -5441,6 +5563,12 @@ async function init() {
           await refreshHomeTasks();
         }
       });
+    });
+  }
+  if (el("btnKpiOpenTasks")) {
+    el("btnKpiOpenTasks").addEventListener("click", () => {
+      if (el("homeTasksCard")) el("homeTasksCard").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (el("homeTaskTitle")) el("homeTaskTitle").focus();
     });
   }
   bindEnter("homeTaskTitle", "btnAddHomeTask");
