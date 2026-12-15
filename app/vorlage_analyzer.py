@@ -5,9 +5,11 @@ import datetime as dt
 import re
 from typing import Any, Dict, List
 
+from .llm_router import build_system_prompt, call_llm_json, resolve_llm_config
 from .municipal_knowledge import BUNDESLAENDER, detect_state_code, resolve_legal_framework
 from .profile_context import scan_pages_for_profile
 from .ris_indexer import search_archive
+from .saas_security import check_and_log_ai_usage, get_current_faction_id
 from .sources_engine import anonymize_pii, detect_non_public_markers, extract_pdf_base64
 from .storage import get_profile, list_tracked_motions
 
@@ -335,6 +337,49 @@ Bei der Durchsicht der Verwaltungsvorlage „{vorlage_title}“ ({len(pages)} Se
 Die beantragten Ergänzungen stellen sicher, dass der {council_type} auf Basis vollständiger Kosten-, Förder- und Alternativendaten entscheidet ({legal_fw['budget_basis']}).
 """
 
+    # Optional EU-LLM enhancement for committee questions & amendment (TECHNICALLY BLOCKED for non-public / NÖ docs!)
+    engine_used = "Lokal (seiten- & quellenbasiert)"
+    eff_llm = resolve_llm_config(payload.get("llm_config"), tier="pro")
+    provider = eff_llm.get("provider", "local")
+    if non_public_markers and provider not in ("local", "ollama"):
+        engine_used = "Lokal (NÖ-Schutz aktiv – keine Cloud-KI)"
+    elif provider != "local":
+        try:
+            fid = get_current_faction_id()
+            check_and_log_ai_usage(fid, task_kind="vorlage_analyze", provider=provider, model=eff_llm.get("model") or "")
+            pages_excerpt = "\n\n".join(f"[S. {p['page']}] {p['text'][:1800]}" for p in pages[:6])
+            bud_ctx = "\n".join(
+                f"- Haushalt {b['title']} (Konten: {', '.join(b['accounts']) or 'k.A.'}, Beträge: {', '.join(b['amounts']) or 'k.A.'}): {b['excerpt'][:200]}"
+                for b in budget_comparison[:3]
+            ) or "Keine Haushaltsstellen im Bestand gefunden."
+            mot_ctx = "\n".join(
+                f"- Eigener Antrag „{rm['title']}“ ({rm['status']}): {rm.get('admin_reply') or 'keine Antwort hinterlegt'}"
+                for rm in related_motions[:3]
+            ) or "Keine passenden eigenen Anträge."
+            sys_p = (
+                build_system_prompt("beschlussantrag")
+                + "\n\nAUFGABE: Prüfe die Verwaltungsvorlage für eine kommunale Fraktion. "
+                "Erfinde KEINE Zahlen oder Fakten. Zitiere nur vorhandene Seiten [S. X]. "
+                "Antworte strikt als JSON-Objekt mit 'committee_questions' (Liste aus genau 5 präzisen Rückfragen) "
+                "und 'amendment_markdown' (ausformulierter Änderungsantrag als Markdown)."
+            )
+            usr_p = (
+                f"Kommune: {city} ({state_info['name']}, {legal_fw['law_short']}) | Gremium: {council_type} | Fraktion: {faction_name}\n"
+                f"Vorlage: {vorlage_title} ({vorlage_ref or 'o. Nr.'})\n"
+                f"Erkannte Produktkonten: {', '.join(accounts_found) or 'keine'}\n"
+                f"Haushaltsabgleich:\n{bud_ctx}\n"
+                f"Eigene frühere Anträge:\n{mot_ctx}\n\n"
+                f"AUSZUG VERWALTUNGSVORLAGE:\n{pages_excerpt}"
+            )
+            llm_out = call_llm_json(eff_llm, sys_p, usr_p, timeout=45)
+            if isinstance(llm_out.get("committee_questions"), list) and len(llm_out["committee_questions"]) >= 3:
+                questions = [str(q).strip() for q in llm_out["committee_questions"][:5] if str(q).strip()]
+            if isinstance(llm_out.get("amendment_markdown"), str) and len(llm_out["amendment_markdown"].strip()) > 120:
+                amendment_markdown = llm_out["amendment_markdown"].strip()
+            engine_used = f"{provider.upper()} ({eff_llm.get('model') or 'Standard'})"
+        except Exception:
+            engine_used = "Lokal (Fallback – KI nicht erreichbar)"
+
     return {
         "meta": {
             "city": city,
@@ -349,6 +394,7 @@ Die beantragten Ergänzungen stellen sicher, dass der {council_type} auf Basis v
             "pii_redacted_count": pii_redacted_total,
             "non_public_markers": non_public_markers,
             "accounts_found": accounts_found,
+            "engine_used": engine_used,
             "compare_counts": {
                 "budgets": len(budget_comparison),
                 "archive": len(related_archive),

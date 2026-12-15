@@ -1417,6 +1417,28 @@ async function init() {
     showLandingGate();
   });
 
+  if (el("btnChangePassword")) {
+    el("btnChangePassword").addEventListener("click", () => {
+      const cur = el("uProfCurPwd") ? el("uProfCurPwd").value : "";
+      const nw = el("uProfNewPwd") ? el("uProfNewPwd").value : "";
+      if (!cur || nw.length < 6) {
+        return authMsg("Bitte gib dein aktuelles Passwort und ein neues Passwort mit mindestens 6 Zeichen an.", true);
+      }
+      withBusyButton(el("btnChangePassword"), "Ändere …", async () => {
+        const r = await fetch("/api/auth/change-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Session-Token": getSessionToken() },
+          body: JSON.stringify({ current_password: cur, new_password: nw }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return authMsg(d.detail || "Passwort konnte nicht geändert werden.", true);
+        if (el("uProfCurPwd")) el("uProfCurPwd").value = "";
+        if (el("uProfNewPwd")) el("uProfNewPwd").value = "";
+        authMsg(d.message || "Passwort erfolgreich geändert ✓");
+      });
+    });
+  }
+
   el("btnSaveAppSettings").addEventListener("click", () => {
     withBusyButton(el("btnSaveAppSettings"), "Speichere …", async () => {
       const box = el("settingsStatusMsg");
@@ -3641,61 +3663,14 @@ async function init() {
     await triggerDocxDownload(state.currentFollowup.markdown, state.currentFollowup.meta, "sachstandsanfrage");
   });
 
-  // --- Mode 5: Haushalts-Navigator ---
-  if (el("haushaltSavePdfInput")) {
-    el("haushaltSavePdfInput").addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = "";
-      if (!file) return;
-      const msgBox = el("haushaltSaveStatusMsg");
-      const showMsg = (txt, err = false) => {
-        if (!msgBox) return;
-        msgBox.textContent = txt;
-        msgBox.classList.toggle("error", err);
-        msgBox.classList.remove("hidden");
-      };
-      const city = el("cityInput").value.trim() || "Kommune";
-      const level = el("haushaltSaveLevel") ? el("haushaltSaveLevel").value : "kommune";
-      const year = el("haushaltSaveYear") ? (el("haushaltSaveYear").value.trim() || "2026") : "2026";
-      const levelEntityMap = {
-        kommune: city,
-        kreis: `Landkreis (${city})`,
-        land: el("stateSelect") ? el("stateSelect").value : "Land",
-        bund: "Bundeshaushalt",
-      };
-      showMsg(`Lese kompletten Haushaltsplan „${file.name}“ ein (alle Seiten) …`);
-      const b64 = await new Promise((res) => {
-        const fr = new FileReader();
-        fr.onload = () => res(String(fr.result || ""));
-        fr.readAsDataURL(file);
-      });
-      try {
-        const r = await fetch("/api/library/upload-typed-pdf", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            city,
-            category: "haushalt",
-            level,
-            fiscal_year: year,
-            entity_name: levelEntityMap[level] || city,
-            filename: file.name,
-            content_base64: b64,
-          }),
-        });
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.detail || "Haushalt konnte nicht gespeichert werden.");
-        if (el("haushaltSavePdfLabel")) {
-          el("haushaltSavePdfLabel").textContent = `Gespeichert: ${file.name} (${d.indexed_pages || d.total_pdf_pages || "?"} Seiten)`;
-        }
-        showMsg(d.message || "Haushaltsplan dauerhaft gespeichert.");
-        await refreshArchiveStats();
-        if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
-        if (typeof refreshLevelsOverview === "function") await refreshLevelsOverview();
-      } catch (err) {
-        showMsg(err.message, true);
-      }
-    });
+  // Shared client-side PDF size guard (prevents browser freeze on huge Base64 payloads)
+  function checkPdfFileLimit(file, maxMb = 35) {
+    if (!file) return null;
+    const sizeMb = file.size / (1024 * 1024);
+    if (sizeMb > maxMb) {
+      return `Die Datei „${file.name}“ ist ${sizeMb.toFixed(1)} MB groß (Limit: ${maxMb} MB). Tipp: Große Haushaltspläne einfach in 2–3 Kapitel-PDFs aufteilen.`;
+    }
+    return null;
   }
 
   // --- Einrichtungs-Leitfaden & Dokumenten-Checkliste (Startansicht) ---
@@ -4034,81 +4009,6 @@ async function init() {
 
   refreshDocumentChecklist();
 
-  el("budgetPdfInput").addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.budgetPdfBase64 = String(reader.result || "");
-      state.budgetPdfFilename = file.name;
-      el("budgetPdfLabel").textContent = `Haushalts-PDF bereit: ${file.name}`;
-    };
-    reader.readAsDataURL(file);
-  });
-
-  el("btnSearchBudget").addEventListener("click", async () => {
-    const statusBox = el("budgetStatusMsg");
-    statusBox.classList.add("hidden");
-    try {
-      const r = await fetch("/api/budget/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          city: el("cityInput").value.trim() || "Kommune",
-          query: el("budgetQueryInput").value.trim(),
-          pdf_base64: state.budgetPdfBase64,
-          filename: state.budgetPdfFilename,
-        }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || "Suche fehlgeschlagen.");
-      el("budgetEmpty").classList.add("hidden");
-      el("budgetResult").classList.remove("hidden");
-      el("budgetHeaderCard").innerHTML = `
-        <h3>Haushalts-Treffer zu „${escapeHtml(d.query)}“ (${d.count})</h3>
-        <div style="font-size:12.5px;color:#334e68;">${escapeHtml(d.mode)}</div>`;
-      const hits = d.hits || [];
-      el("budgetHitsList").innerHTML = hits.length
-        ? hits
-            .map(
-              (h, idx) => `<div class="audit-source-card">
-                <div class="audit-source-head">
-                  <div><strong>${escapeHtml(h.title)}</strong> <span class="cite-pill">S. ${h.page}</span></div>
-                  <button type="button" class="btn-secondary btn-small" data-budget-use="${idx}">Als Deckungsquelle übernehmen</button>
-                </div>
-                <div style="font-size:12.5px;margin:4px 0;">
-                  <strong>Produktkonten:</strong> ${(h.accounts || []).join(", ") || "keine erkannt"} ·
-                  <strong>Beträge:</strong> ${(h.amounts || []).join(" · ") || "keine erkannt"}
-                </div>
-                <div class="audit-quote">${escapeHtml(h.excerpt)}</div>
-              </div>`
-            )
-            .join("")
-        : `<div class="helper-text">Keine Treffer gefunden. Lade oben einen Haushaltsplan als PDF hoch oder prüfe dein Suchwort.</div>`;
-
-      el("budgetHitsList").querySelectorAll("[data-budget-use]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const hit = hits[Number(btn.getAttribute("data-budget-use"))];
-          state.attachedSources.push({
-            source_type: "manual",
-            title: hit.title,
-            publisher: hit.publisher,
-            url: hit.url || "",
-            date: hit.date || new Date().toISOString().slice(0, 10),
-            excerpt: `Produktkonten: ${(hit.accounts || []).join(", ") || "k. A."} | Beträge: ${(hit.amounts || []).join(", ") || "k. A."} | ${hit.excerpt}`,
-          });
-          renderAttachedSources();
-          btn.textContent = "Übernommen ✓";
-          btn.disabled = true;
-        });
-      });
-    } catch (err) {
-      statusBox.textContent = err.message;
-      statusBox.classList.add("error");
-      statusBox.classList.remove("hidden");
-    }
-  });
-
   // --- Mode 6: Fraktionsprofil & Fristenrechner ---
   function updateDeadlineCalc() {
     const val = el("calcSessionDate").value;
@@ -4266,6 +4166,14 @@ async function init() {
   el("vorlagePdfInput").addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    const sizeErr = checkPdfFileLimit(file, 35);
+    if (sizeErr) {
+      el("vorlageStatusMsg").textContent = sizeErr;
+      el("vorlageStatusMsg").classList.add("error");
+      el("vorlageStatusMsg").classList.remove("hidden");
+      e.target.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       state.vorlagePdfBase64 = String(reader.result || "");
@@ -4313,6 +4221,7 @@ async function init() {
           <span class="j-tag">Rechtsrahmen: ${escapeHtml(m.law_short)}</span>
           <span class="j-tag">Risiko-Signale: ${(d.risk_flags || []).length}</span>
           <span class="j-tag">Kostenstellen/Konten: ${(m.accounts_found || []).join(", ") || "keine erkannt"}</span>
+          ${m.engine_used ? `<span class="j-tag">${escapeHtml(m.engine_used)}</span>` : ""}
         </div>`;
 
       el("vorlageRisks").innerHTML = (d.risk_flags || []).length
@@ -4809,7 +4718,6 @@ async function init() {
   bindEnter("loginEmail", "btnDoLogin");
   bindEnter("loginPassword", "btnDoLogin");
   bindEnter("topicInput", "btnGenerate");
-  bindEnter("budgetQueryInput", "btnSearchBudget");
   bindEnter("urlSourceInput", "btnAddUrl");
   bindEnter("libUrlInput", "btnLibAddUrl");
   bindEnter("oparlQueryInput", "btnSearchOparl");

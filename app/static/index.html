@@ -910,80 +910,6 @@
     </section>
   </div><!-- /workspace -->
 
-  <!-- MODE 5: HAUSHALTS-NAVIGATOR -->
-  <div class="workspace hidden" id="mode-haushalt">
-    <section class="panel panel-input">
-      <div class="inline-mode-switch" role="tablist" aria-label="Unterlagen oder Haushalt wählen">
-        <button type="button" data-switch-mode="bibliothek">Alle Unterlagen</button>
-        <button type="button" class="active" data-switch-mode="haushalt">Haushalt durchsuchen</button>
-      </div>
-      <div class="panel-header">
-        <h2>Haushalts-Navigator</h2>
-        <span class="law-pill">Produktkonten &amp; Ansätze</span>
-      </div>
-
-      <div class="jurisdiction-card" style="margin-bottom:14px;">
-        <h3 style="margin:0 0 6px;font-size:14.5px;">Haushaltsplan dauerhaft einspeichern (alle Seiten)</h3>
-        <p class="helper-text" style="margin-bottom:8px;">
-          Lade hier den kompletten Haushaltsplan eurer Kommune, eures Kreises, Landes oder des Bundes als PDF hoch. Alle Seiten werden dauerhaft gespeichert und mit Anträgen &amp; Bibliothek verknüpft.
-        </p>
-        <div class="form-grid-2">
-          <div class="field">
-            <label for="haushaltSaveLevel">Ebene</label>
-            <select id="haushaltSaveLevel">
-              <option value="kommune">Kommune (Stadt / Gemeinde)</option>
-              <option value="kreis">Landkreis / Kreistag</option>
-              <option value="land">Bundesland (Landtag)</option>
-              <option value="bund">Bund (Bundestag)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="haushaltSaveYear">Haushaltsjahr</label>
-            <input id="haushaltSaveYear" type="text" value="2026" placeholder="z. B. 2026" />
-          </div>
-        </div>
-        <label class="dropzone dropzone-compact" for="haushaltSavePdfInput" style="margin-bottom:0;">
-          <input id="haushaltSavePdfInput" type="file" accept="application/pdf,.pdf" hidden />
-          <strong id="haushaltSavePdfLabel">Kompletten Haushaltsplan (PDF) auswählen &amp; speichern</strong>
-          <span>Auch große Haushaltspläne mit hunderten Seiten werden vollständig eingelesen</span>
-        </label>
-        <div id="haushaltSaveStatusMsg" class="status-msg hidden" style="margin-top:8px;margin-bottom:0;"></div>
-      </div>
-
-      <hr class="divider" />
-
-      <p class="helper-text">
-        Durchsuche eure gespeicherten Haushaltspläne nach Produktkonten, Zuschüssen und Euro-Ansätzen zu einem Thema:
-      </p>
-      <div class="field">
-        <label for="budgetQueryInput">Thema / Stichwort im Haushalt *</label>
-        <input id="budgetQueryInput" type="text" placeholder="z. B. Stadtgrün, Spielplätze, Radweg, Grundschule, Feuerwehr …" />
-      </div>
-      <details class="prof-group" style="margin-bottom:10px;">
-        <summary>Optional: Einzelnes PDF nur einmalig durchsuchen (ohne Speichern)</summary>
-        <label class="dropzone dropzone-compact" for="budgetPdfInput" style="margin-top:8px;margin-bottom:0;">
-          <input id="budgetPdfInput" type="file" accept="application/pdf,.pdf" hidden />
-          <strong id="budgetPdfLabel">Haushalts-PDF für einmalige Suche auswählen</strong>
-          <span>Zeigt Produktkonten, Euro-Beträge und exakte Seitenzahlen</span>
-        </label>
-      </details>
-      <div id="budgetStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-      <button type="button" id="btnSearchBudget" class="btn-primary">Haushaltsstellen &amp; Ansätze suchen</button>
-    </section>
-
-    <section class="panel panel-output">
-      <div id="budgetEmpty" class="empty-state">
-        <div class="empty-icon">€</div>
-        <h2>Wo steckt welches Geld im Haushalt?</h2>
-        <p>Gib ein Stichwort in die Haushalts-Suche ein. Gefundene Produktkonten kannst du mit einem Klick als Deckungsquelle in „Ideen &amp; Anträge“ übernehmen.</p>
-      </div>
-      <div id="budgetResult" class="hidden">
-        <div id="budgetHeaderCard" class="jurisdiction-card"></div>
-        <div id="budgetHitsList" class="sources-audit-list"></div>
-      </div>
-    </section>
-  </div><!-- /workspace -->
-
   <!-- MODE 6: FRAKTIONSPROFIL & ÜBERGABE (TEIL DES PROFIL-BEREICHS) -->
   <div class="workspace hidden" id="mode-profil">
     <div class="profile-tabs-header">
@@ -1615,6 +1541,20 @@
           <button type="button" id="btnSaveUserProfile" class="btn-primary" style="margin-top:0;">Nutzerprofil speichern</button>
           <button type="button" id="btnDoLogout" class="btn-secondary">Abmelden</button>
         </div>
+        <details class="prof-group" style="margin-top:12px;">
+          <summary>Passwort ändern</summary>
+          <div class="form-grid-2" style="margin-top:8px;">
+            <div class="field" style="margin-bottom:6px;">
+              <label for="uProfCurPwd">Aktuelles Passwort</label>
+              <input id="uProfCurPwd" type="password" placeholder="••••••" autocomplete="current-password" />
+            </div>
+            <div class="field" style="margin-bottom:6px;">
+              <label for="uProfNewPwd">Neues Passwort (min. 6 Zeichen)</label>
+              <input id="uProfNewPwd" type="password" placeholder="••••••" autocomplete="new-password" />
+            </div>
+          </div>
+          <button type="button" id="btnChangePassword" class="btn-secondary btn-small">Passwort aktualisieren</button>
+        </details>
         <div style="margin-top:14px;">
           <strong style="font-size:13px;">Mitglieder in dieser Fraktions-Umgebung:</strong>
           <div id="factionMembersList" class="sources-audit-list" style="margin-top:6px;"></div>

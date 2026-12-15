@@ -1319,11 +1319,50 @@ def run_verification() -> None:
         assert http.delete(f"{base}/api/tracker/{m_v57['id']}/comments/{cid58}").status_code == 200
         http.delete(f"{base}/api/tracker/{m_v57['id']}")
 
+        # 59. /api/health endpoint & HTTP Security Headers
+        r_hlth = http.get(f"{base}/api/health")
+        assert r_hlth.status_code == 200 and r_hlth.json()["status"] == "ok", r_hlth.text
+        assert r_hlth.headers.get("x-content-type-options") == "nosniff"
+        assert r_hlth.headers.get("x-frame-options") == "DENY"
+
+        # 60. Change Password endpoint verifies current password, updates hash & revokes other sessions
+        r_login2 = http.post(f"{base}/api/auth/login", json={"email": f"fa_{ts51}@example.de", "password": "Password123!"})
+        assert r_login2.status_code == 200
+        tok_a_second = r_login2.json()["token"]
+        assert http.post(
+            f"{base}/api/auth/change-password",
+            headers={"X-Session-Token": tok_a},
+            json={"current_password": "WrongPassword!", "new_password": "NewPassword99!"},
+        ).status_code == 400
+        r_chp = http.post(
+            f"{base}/api/auth/change-password",
+            headers={"X-Session-Token": tok_a},
+            json={"current_password": "Password123!", "new_password": "NewPassword99!"},
+        )
+        assert r_chp.status_code == 200 and r_chp.json()["changed"] is True, r_chp.text
+        # Other session must be revoked immediately, new password must work
+        assert http.get(f"{base}/api/auth/me", headers={"X-Session-Token": tok_a_second}).json()["authenticated"] is False
+        assert http.post(f"{base}/api/auth/login", json={"email": f"fa_{ts51}@example.de", "password": "NewPassword99!"}).status_code == 200
+
+        # 61. Vorlage Analyzer hard-blocks external cloud LLM on NÖ markers (even if cloud provider is requested)
+        r_v61 = http.post(
+            f"{base}/api/vorlage/analyze",
+            json={
+                "city": "Kerpen",
+                "state_code": "NW",
+                "title": "NÖ Grundstücksankauf West",
+                "raw_text": "NICHT-ÖFFENTLICH: Vertrauliche Vorlage über einen Grundstückskauf für 420.000 EUR.",
+                "llm_config": {"provider": "mistral", "api_key": "fake-key-must-never-be-called"},
+            },
+        )
+        assert r_v61.status_code == 200, r_v61.text
+        assert "NÖ-Schutz" in (r_v61.json()["meta"].get("engine_used") or ""), r_v61.json()["meta"]
+
         # Restore original profile & clean test archive
         http.put(f"{base}/api/profile", json={**orig_profile, "seed_base_sources": False})
         http.delete(f"{base}/api/archive/{test_city}")
 
-        print("ALL 58 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
+        print("ALL 61 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
     finally:
         server.should_exit = True
         thread.join(timeout=3)

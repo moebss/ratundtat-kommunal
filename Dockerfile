@@ -11,7 +11,15 @@ COPY app ./app
 COPY prompts ./prompts
 COPY supabase ./supabase
 
-RUN mkdir -p /app/data
+RUN addgroup --system ratundtat \
+    && adduser --system --ingroup ratundtat ratundtat \
+    && mkdir -p /app/data \
+    && chown -R ratundtat:ratundtat /app
+
+USER ratundtat
 EXPOSE 8090
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/api/health', timeout=4)" || exit 1
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8090"]

@@ -429,3 +429,24 @@ def remove_faction_member(token: str, target_user_id: str) -> Dict[str, Any]:
     updated = get_session_context(token)
     updated["message"] = f"„{removed_name}“ wurde aus der Fraktion entfernt und alle aktiven Sitzungen wurden sofort gesperrt."
     return updated
+
+
+def change_user_password(token: str, current_password: str, new_password: str) -> Dict[str, Any]:
+    """Verify current password, store new PBKDF2-SHA256 hash, and revoke other active sessions of this user."""
+    ctx = get_session_context(token)
+    if not ctx.get("authenticated") or not ctx.get("user"):
+        raise PermissionError("Bitte melde dich zuerst an, um dein Passwort zu ändern.")
+    if len(new_password or "") < 6:
+        raise ValueError("Das neue Passwort muss mindestens 6 Zeichen lang sein.")
+    uid = ctx["user"]["id"]
+    with _conn() as conn:
+        row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (uid,)).fetchone()
+        if not row or not _verify_password(current_password or "", row["password_hash"]):
+            raise ValueError("Das aktuelle Passwort stimmt nicht.")
+        new_hash = _hash_password(new_password)
+        now = dt.datetime.now().isoformat(timespec="seconds")
+        conn.execute("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", (new_hash, now, uid))
+        # Revoke all OTHER sessions of this user so stolen sessions become invalid immediately
+        conn.execute("DELETE FROM sessions WHERE user_id = ? AND token != ?", (uid, token))
+        conn.commit()
+    return {"changed": True, "message": "Passwort erfolgreich geändert. Alle anderen Geräte wurden vorsorglich abgemeldet."}

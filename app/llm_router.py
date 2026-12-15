@@ -6,9 +6,12 @@ Endkunden eigene API-Keys verwalten müssen.
 """
 
 from __future__ import annotations
+import json
 import os
 import pathlib
 from typing import Any, Dict, Optional
+
+import requests
 
 PROMPTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "prompts"
 
@@ -111,3 +114,85 @@ def resolve_llm_config(
         }
 
     return {"provider": "local", "api_key": "", "model": "", "base_url": "", "source": "local_templates"}
+
+
+def call_llm_json(
+    llm_cfg: Dict[str, Any],
+    system_prompt: str,
+    user_prompt: str,
+    timeout: int = 45,
+) -> Dict[str, Any]:
+    """Call configured EU/Cloud or local Ollama LLM and parse strict JSON object output."""
+    provider = str(llm_cfg.get("provider") or "local").strip().lower()
+    api_key = str(llm_cfg.get("api_key") or "").strip()
+    model = str(llm_cfg.get("model") or "").strip()
+    base_url = str(llm_cfg.get("base_url") or "").strip()
+
+    if provider == "local":
+        raise ValueError("Kein LLM-Provider aktiv.")
+    if provider != "ollama" and not api_key:
+        raise ValueError(f"API-Key für Provider '{provider}' fehlt.")
+
+    if provider == "gemini":
+        m = model or "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
+        resp = requests.post(
+            url,
+            json={
+                "systemInstruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"parts": [{"text": user_prompt}]}],
+                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+            },
+            timeout=timeout,
+        )
+        resp.raise_for_status()
+        raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+    else:
+        if provider == "mistral":
+            endpoint = base_url if base_url.endswith("/chat/completions") else (base_url or "https://api.mistral.ai/v1").rstrip("/") + "/chat/completions"
+            m = model or "mistral-large-latest"
+            headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        elif provider == "openai":
+            endpoint = base_url if base_url.endswith("/chat/completions") else (base_url or "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
+            m = model or "gpt-4o-mini"
+            headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        elif provider == "openrouter":
+            endpoint = base_url if base_url.endswith("/chat/completions") else (base_url or "https://openrouter.ai/api/v1").rstrip("/") + "/chat/completions"
+            m = model or "mistralai/mistral-small-3.1-24b-instruct"
+            headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        elif provider == "ollama":
+            endpoint = (base_url or "http://127.0.0.1:11434/v1").rstrip("/") + "/chat/completions"
+            m = model or "llama3.1:8b"
+            headers = {"Content-Type": "application/json"}
+        else:
+            raise ValueError(f"Unbekannter LLM-Provider: {provider}")
+
+        session = requests.Session()
+        if "127.0.0.1" in endpoint or "localhost" in endpoint:
+            session.trust_env = False
+        resp = session.post(
+            endpoint,
+            headers=headers,
+            json={
+                "model": m,
+                "temperature": 0.2,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            },
+            timeout=timeout,
+        )
+        resp.raise_for_status()
+        raw_text = resp.json()["choices"][0]["message"]["content"]
+
+    cleaned = (raw_text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`")
+        if cleaned.startswith("json"):
+            cleaned = cleaned[4:].strip()
+    parsed = json.loads(cleaned)
+    if not isinstance(parsed, dict):
+        raise ValueError("LLM-Antwort war kein JSON-Objekt.")
+    return parsed

@@ -23,6 +23,7 @@ load_local_env()
 
 from .agent_pipeline import generate_faction_dossier
 from .auth_tenants import (
+    change_user_password,
     get_app_settings,
     get_session_context,
     login_user,
@@ -131,6 +132,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 PUBLIC_API_PATHS = {
+    "/api/health",
     "/api/config",
     "/api/saas/status",
     "/api/auth/login",
@@ -141,7 +143,7 @@ PUBLIC_API_PATHS = {
 
 @app.middleware("http")
 async def _enforce_saas_auth_middleware(request: Request, call_next):
-    """Bind tenant context (faction_id + member_role) for EVERY request and enforce RATUNDTAT_REQUIRE_AUTH=true."""
+    """Bind tenant context (faction_id + member_role), enforce RATUNDTAT_REQUIRE_AUTH, and attach HTTP security headers."""
     path = request.url.path
     tok = None
     if path.startswith("/api/"):
@@ -155,10 +157,37 @@ async def _enforce_saas_auth_middleware(request: Request, call_next):
             if path not in PUBLIC_API_PATHS:
                 return JSONResponse(status_code=401, content={"detail": str(exc)})
     try:
-        return await call_next(request)
+        response = await call_next(request)
     finally:
         if tok is not None:
             CURRENT_TENANT.reset(tok)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
+    return response
+
+
+@app.get("/api/health")
+def api_health() -> Dict[str, Any]:
+    """Lightweight health check for Docker, Reverse Proxy & Uptime Monitoring."""
+    import sqlite3 as _sq
+    from .storage import DB_PATH as _APP_DB
+    db_ok = True
+    try:
+        c = _sq.connect(str(_APP_DB))
+        try:
+            c.execute("SELECT 1").fetchone()
+        finally:
+            c.close()
+    except Exception:
+        db_ok = False
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "app": "RatUndTat Kommunal",
+        "db": "ok" if db_ok else "error",
+        "version": app.version,
+    }
 
 
 @app.on_event("startup")
@@ -338,6 +367,7 @@ class VorlageAnalyzeRequest(BaseModel):
     pdf_base64: str = ""
     raw_text: str = ""
     use_profile: bool = True
+    llm_config: Optional[Dict[str, Any]] = None
 
 
 class RisHtmlSyncRequest(BaseModel):
@@ -1315,6 +1345,24 @@ def api_auth_update_member_role(
         return update_member_role(x_session_token or "", user_id, req.member_role)
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@app.post("/api/auth/change-password")
+def api_auth_change_password(
+    req: ChangePasswordRequest,
+    x_session_token: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    try:
+        return change_user_password(x_session_token or "", req.current_password, req.new_password)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
