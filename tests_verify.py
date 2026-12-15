@@ -1358,11 +1358,89 @@ def run_verification() -> None:
         assert r_v61.status_code == 200, r_v61.text
         assert "NÖ-Schutz" in (r_v61.json()["meta"].get("engine_used") or ""), r_v61.json()["meta"]
 
+        # 62. OParl Automatic Endpoint Resolution + Profile Auto-Bind
+        r_op62 = http.get(f"{base}/api/oparl/resolve", params={"city": "Stadt Kerpen", "state_code": "NW"})
+        assert r_op62.status_code == 200 and r_op62.json()["found"] is True, r_op62.text
+        assert "oparl" in r_op62.json()["system_url"].lower()
+        r_op62_none = http.get(f"{base}/api/oparl/resolve", params={"city": "Fantasiestadt999"})
+        assert r_op62_none.status_code == 200 and r_op62_none.json()["found"] is False
+
+        # 63. Agenda Text Import (Ö/NÖ + DS-Nr.) & Rich TOP Votum/Result Storage
+        r_s63 = http.post(
+            f"{base}/api/calendar/sessions",
+            headers={"X-Session-Token": tok_a},
+            json={"title": "Bauausschuss Test", "session_date": "2027-02-10", "start_time": "18:00"},
+        )
+        assert r_s63.status_code == 200, r_s63.text
+        sid63 = r_s63.json()["id"]
+        r_imp63 = http.post(
+            f"{base}/api/calendar/sessions/{sid63}/import-agenda",
+            headers={"X-Session-Token": tok_a},
+            json={
+                "agenda_text": (
+                    "Öffentlicher Teil\n"
+                    "TOP 1 Eröffnung und Feststellung der Beschlussfähigkeit\n"
+                    "TOP 2 Neubau Grundschule Süd DS 0312/2026\n"
+                    "Nichtöffentlicher Teil\n"
+                    "TOP 3 Grundstücksangelegenheit Gewerbegebiet VO/2026/088\n"
+                )
+            },
+        )
+        assert r_imp63.status_code == 200 and r_imp63.json()["imported_count"] == 3, r_imp63.text
+        ag63 = r_imp63.json()["session"]["agenda_items"]
+        assert ag63[1]["ref"] == "DS 0312/2026" and ag63[1]["is_non_public"] is False
+        assert ag63[2]["is_non_public"] is True and ag63[2]["ref"] == "VO/2026/088"
+        http.delete(f"{base}/api/calendar/sessions/{sid63}", headers={"X-Session-Token": tok_a})
+
+        # 64. Central Faction Memory (/api/memory/ask) across motions/archive + NÖ hard-block
+        r_m64 = http.post(
+            f"{base}/api/tracker",
+            headers={"X-Session-Token": tok_a},
+            json={
+                "city": "Kerpen",
+                "title": "NÖ Grundstücksankauf Schulcampus",
+                "motion_type": "Prüfantrag",
+                "status": "In Abstimmung",
+                "notes": "NICHT-ÖFFENTLICH: Vertrauliche Kaufpreisverhandlung.",
+            },
+        )
+        assert r_m64.status_code == 200, r_m64.text
+        m64_id = r_m64.json()["id"]
+        r_mem64 = http.post(
+            f"{base}/api/memory/ask",
+            headers={"X-Session-Token": tok_a},
+            json={
+                "question": "Was haben wir zum Grundstücksankauf Schulcampus?",
+                "llm_config": {"provider": "mistral", "api_key": "fake-key-must-not-be-called"},
+            },
+        )
+        assert r_mem64.status_code == 200, r_mem64.text
+        d_mem64 = r_mem64.json()
+        assert d_mem64["total_hits"] >= 1, d_mem64
+        assert d_mem64["has_non_public"] is True, d_mem64
+        assert "NÖ-Schutz" in d_mem64["engine_used"], d_mem64
+        http.delete(f"{base}/api/tracker/{m64_id}", headers={"X-Session-Token": tok_a})
+
+        # 65. Multi-Tenant Faction Tasks (To-Dos) CRUD & Isolation
+        r_t65 = http.post(
+            f"{base}/api/tasks",
+            headers={"X-Session-Token": tok_a},
+            json={"title": "Vertretung für Bauausschuss melden", "assignee": "Lisa S.", "due_date": "2027-02-08"},
+        )
+        assert r_t65.status_code == 200 and r_t65.json()["done"] is False, r_t65.text
+        tid65 = r_t65.json()["id"]
+        # Faction B must not see Faction A's task
+        r_tb65 = http.get(f"{base}/api/tasks", headers={"X-Session-Token": tok_b}).json()
+        assert not any(t["id"] == tid65 for t in r_tb65["items"])
+        r_tp65 = http.patch(f"{base}/api/tasks/{tid65}", headers={"X-Session-Token": tok_a}, json={"done": True})
+        assert r_tp65.status_code == 200 and r_tp65.json()["done"] is True
+        assert http.delete(f"{base}/api/tasks/{tid65}", headers={"X-Session-Token": tok_a}).status_code == 200
+
         # Restore original profile & clean test archive
         http.put(f"{base}/api/profile", json={**orig_profile, "seed_base_sources": False})
         http.delete(f"{base}/api/archive/{test_city}")
 
-        print("ALL 61 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
+        print("ALL 65 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
     finally:
         server.should_exit = True
         thread.join(timeout=3)

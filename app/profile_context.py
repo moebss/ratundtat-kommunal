@@ -20,6 +20,8 @@ EXT_TEXT_KEYS = (
     "erfolge_projekte",
     "netzwerk_partner",
     "ton_stil",
+    "oparl_url",
+    "ris_portal_url",
 )
 ROLLEN = ("", "Mehrheit / Koalition", "Opposition", "Wechselnde Mehrheiten")
 HAUSHALTSLINIEN = ("", "Konsolidierung", "Ausgewogen", "Investitionsorientiert")

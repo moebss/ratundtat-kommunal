@@ -240,7 +240,7 @@ OPARL_PRESETS: List[Dict[str, str]] = [
         "system_url": "https://buergerinfo.stadt-koeln.de/oparl/system",
         "papers_url": "https://buergerinfo.stadt-koeln.de/oparl/system",
         "portal_url": "https://ratsinformation.stadt-koeln.de",
-        "verified_on": "2026-12-08",
+        "verified_on": "2026-12-15",
     },
     {
         "city": "Münster",
@@ -249,7 +249,7 @@ OPARL_PRESETS: List[Dict[str, str]] = [
         "system_url": "https://oparl.stadt-muenster.de/system",
         "papers_url": "https://oparl.stadt-muenster.de/system",
         "portal_url": "https://www.stadt-muenster.de/sessionnet/sessionnetbi/infobi.php",
-        "verified_on": "2026-12-08",
+        "verified_on": "2026-12-15",
     },
     {
         "city": "München",
@@ -258,7 +258,7 @@ OPARL_PRESETS: List[Dict[str, str]] = [
         "system_url": "https://www.muenchen-transparent.de/oparl/v1.0",
         "papers_url": "https://www.muenchen-transparent.de/oparl/v1.0",
         "portal_url": "https://www.muenchen-transparent.de",
-        "verified_on": "2026-12-08",
+        "verified_on": "2026-12-15",
     },
     {
         "city": "Freiburg im Breisgau",
@@ -267,7 +267,7 @@ OPARL_PRESETS: List[Dict[str, str]] = [
         "system_url": "https://ris.freiburg.de/oparl",
         "papers_url": "https://ris.freiburg.de/oparl",
         "portal_url": "https://ris.freiburg.de",
-        "verified_on": "2026-12-08",
+        "verified_on": "2026-12-15",
     },
     {
         "city": "Bochum",
@@ -276,9 +276,255 @@ OPARL_PRESETS: List[Dict[str, str]] = [
         "system_url": "https://bochum.ratsinfomanagement.net/webservice/oparl/v1.1/system",
         "papers_url": "https://bochum.ratsinfomanagement.net/webservice/oparl/v1.1/system",
         "portal_url": "https://bochum.ratsinfomanagement.net",
-        "verified_on": "2026-12-08",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Aachen",
+        "state": "NW",
+        "label": "Stadt Aachen – Ratsinfo OParl",
+        "system_url": "https://ratsinfo.aachen.de/webservice/oparl/v1.1/system",
+        "papers_url": "https://ratsinfo.aachen.de/webservice/oparl/v1.1/system",
+        "portal_url": "https://ratsinfo.aachen.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Bonn",
+        "state": "NW",
+        "label": "Bundesstadt Bonn – BoRIS OParl",
+        "system_url": "https://www.bonn.sitzung-online.de/public/oparl/system",
+        "papers_url": "https://www.bonn.sitzung-online.de/public/oparl/system",
+        "portal_url": "https://www.bonn.sitzung-online.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Essen",
+        "state": "NW",
+        "label": "Stadt Essen – RIS OParl",
+        "system_url": "https://ris.essen.de/webservice/oparl/v1.1/system",
+        "papers_url": "https://ris.essen.de/webservice/oparl/v1.1/system",
+        "portal_url": "https://ris.essen.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Düsseldorf",
+        "state": "NW",
+        "label": "Landeshauptstadt Düsseldorf – Ratsinfo OParl",
+        "system_url": "https://ris-oparl.itk-rheinland.de/Oparl/systems/05111000",
+        "papers_url": "https://ris-oparl.itk-rheinland.de/Oparl/systems/05111000",
+        "portal_url": "https://ratsinfo.duesseldorf.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Neuss",
+        "state": "NW",
+        "label": "Stadt Neuss – ITK Rheinland OParl",
+        "system_url": "https://ris-oparl.itk-rheinland.de/Oparl/systems/05162024",
+        "papers_url": "https://ris-oparl.itk-rheinland.de/Oparl/systems/05162024",
+        "portal_url": "https://ratsinfo.neuss.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Krefeld",
+        "state": "NW",
+        "label": "Stadt Krefeld – Ratsinfo OParl",
+        "system_url": "https://ris.krefeld.de/webservice/oparl/v1.1/system",
+        "papers_url": "https://ris.krefeld.de/webservice/oparl/v1.1/system",
+        "portal_url": "https://ris.krefeld.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Mönchengladbach",
+        "state": "NW",
+        "label": "Stadt Mönchengladbach – ITK Rheinland OParl",
+        "system_url": "https://ris-oparl.itk-rheinland.de/Oparl/systems/05116000",
+        "papers_url": "https://ris-oparl.itk-rheinland.de/Oparl/systems/05116000",
+        "portal_url": "https://ratsinfo.moenchengladbach.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Gelsenkirchen",
+        "state": "NW",
+        "label": "Stadt Gelsenkirchen – Ratsinfo OParl",
+        "system_url": "https://ratsinfo.gelsenkirchen.de/webservice/oparl/v1.1/system",
+        "papers_url": "https://ratsinfo.gelsenkirchen.de/webservice/oparl/v1.1/system",
+        "portal_url": "https://ratsinfo.gelsenkirchen.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Bielefeld",
+        "state": "NW",
+        "label": "Stadt Bielefeld – Ratsinfo OParl",
+        "system_url": "https://anwendungen.bielefeld.de/webservice/oparl/v1.1/system",
+        "papers_url": "https://anwendungen.bielefeld.de/webservice/oparl/v1.1/system",
+        "portal_url": "https://anwendungen.bielefeld.de/ratsinfo",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Paderborn",
+        "state": "NW",
+        "label": "Stadt Paderborn – Ratsinfo OParl",
+        "system_url": "https://paderborn.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "papers_url": "https://paderborn.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "portal_url": "https://paderborn.ratsinfomanagement.net",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Gütersloh",
+        "state": "NW",
+        "label": "Stadt Gütersloh – Ratsinfo OParl",
+        "system_url": "https://guetersloh.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "papers_url": "https://guetersloh.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "portal_url": "https://guetersloh.ratsinfomanagement.net",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Herne",
+        "state": "NW",
+        "label": "Stadt Herne – Ratsinfo OParl",
+        "system_url": "https://herne.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "papers_url": "https://herne.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "portal_url": "https://herne.ratsinfomanagement.net",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Hamm",
+        "state": "NW",
+        "label": "Stadt Hamm – Ratsinfo OParl",
+        "system_url": "https://hamm.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "papers_url": "https://hamm.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "portal_url": "https://hamm.ratsinfomanagement.net",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Siegen",
+        "state": "NW",
+        "label": "Universitätsstadt Siegen – Ratsinfo OParl",
+        "system_url": "https://siegen.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "papers_url": "https://siegen.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "portal_url": "https://siegen.ratsinfomanagement.net",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Kerpen",
+        "state": "NW",
+        "label": "Kolpingstadt Kerpen – Ratsinfo (SD.NET / OParl)",
+        "system_url": "https://kerpen.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "papers_url": "https://kerpen.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "portal_url": "https://kerpen.ratsinfomanagement.net",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Rhein-Erft-Kreis",
+        "state": "NW",
+        "label": "Rhein-Erft-Kreis – Kreistagsinfo (OParl)",
+        "system_url": "https://rhein-erft-kreis.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "papers_url": "https://rhein-erft-kreis.ratsinfomanagement.net/webservice/oparl/v1.1/system",
+        "portal_url": "https://rhein-erft-kreis.ratsinfomanagement.net",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Frankfurt am Main",
+        "state": "HE",
+        "label": "Stadt Frankfurt am Main – PARLIS OParl",
+        "system_url": "https://www.stvv.frankfurt.de/oparl/system",
+        "papers_url": "https://www.stvv.frankfurt.de/oparl/system",
+        "portal_url": "https://www.stvv.frankfurt.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Hannover",
+        "state": "NI",
+        "label": "Landeshauptstadt Hannover – Ratsinfo OParl",
+        "system_url": "https://e-government.hannover-stadt.de/lhhsimwebdd.nsf/oparl/system",
+        "papers_url": "https://e-government.hannover-stadt.de/lhhsimwebdd.nsf/oparl/system",
+        "portal_url": "https://e-government.hannover-stadt.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Kiel",
+        "state": "SH",
+        "label": "Landeshauptstadt Kiel – Ratsinfo OParl",
+        "system_url": "https://ratsinfo.kiel.de/webservice/oparl/v1.1/system",
+        "papers_url": "https://ratsinfo.kiel.de/webservice/oparl/v1.1/system",
+        "portal_url": "https://ratsinfo.kiel.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Rostock",
+        "state": "MV",
+        "label": "Hanse- und Universitätsstadt Rostock – KSRIS OParl",
+        "system_url": "https://ksris.rostock.de/webservice/oparl/v1.1/system",
+        "papers_url": "https://ksris.rostock.de/webservice/oparl/v1.1/system",
+        "portal_url": "https://ksris.rostock.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Potsdam",
+        "state": "BB",
+        "label": "Landeshauptstadt Potsdam – ALLRIS / OParl",
+        "system_url": "https://egov.potsdam.de/bi/oparl/1.0/system",
+        "papers_url": "https://egov.potsdam.de/bi/oparl/1.0/system",
+        "portal_url": "https://egov.potsdam.de/bi/",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Mainz",
+        "state": "RP",
+        "label": "Landeshauptstadt Mainz – Ratsinfo OParl",
+        "system_url": "https://bi.mainz.de/oparl/system",
+        "papers_url": "https://bi.mainz.de/oparl/system",
+        "portal_url": "https://bi.mainz.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Karlsruhe",
+        "state": "BW",
+        "label": "Stadt Karlsruhe – Ratsinfo OParl",
+        "system_url": "https://sitzungskalender.karlsruhe.de/oparl/system",
+        "papers_url": "https://sitzungskalender.karlsruhe.de/oparl/system",
+        "portal_url": "https://sitzungskalender.karlsruhe.de",
+        "verified_on": "2026-12-15",
+    },
+    {
+        "city": "Augsburg",
+        "state": "BY",
+        "label": "Stadt Augsburg – Ratsinfo OParl",
+        "system_url": "https://ratsinfo.augsburg.de/oparl/system",
+        "papers_url": "https://ratsinfo.augsburg.de/oparl/system",
+        "portal_url": "https://ratsinfo.augsburg.de",
+        "verified_on": "2026-12-15",
     },
 ]
+
+
+def resolve_oparl_endpoint(city: str, state_code: str = "") -> Dict[str, Any]:
+    """Match a German municipality/county name against known public OParl endpoints."""
+    raw = (city or "").strip().lower()
+    if not raw:
+        return {"found": False, "system_url": "", "portal_url": "", "label": "", "city": ""}
+
+    # Strip common municipal prefixes like "Stadt ", "Gemeinde ", "Landkreis ", "Kreis "
+    cleaned = raw
+    for prefix in ("stadt ", "gemeinde ", "landkreis ", "kreis ", "hansestadt ", "kolpingstadt ", "universitätsstadt ", "landeshauptstadt ", "bundesstadt "):
+        if cleaned.startswith(prefix):
+            cleaned = cleaned[len(prefix):].strip()
+
+    st = (state_code or "").strip().upper()
+    # 1. Exact match first
+    for preset in OPARL_PRESETS:
+        p_city = preset["city"].lower()
+        if cleaned == p_city or raw == p_city:
+            return {"found": True, **preset}
+
+    # 2. Prefix / clean word boundary match (e.g., "Freiburg" -> "Freiburg im Breisgau", "Frankfurt" -> "Frankfurt am Main")
+    for preset in OPARL_PRESETS:
+        p_city = preset["city"].lower()
+        if st and preset.get("state") and preset["state"] != st:
+            continue
+        if len(cleaned) >= 4 and (p_city.startswith(cleaned + " ") or cleaned.startswith(p_city + " ")):
+            return {"found": True, **preset}
+
+    return {"found": False, "system_url": "", "portal_url": "", "label": "", "city": city}
 
 # 4-Ebenen-Zuständigkeitsmatrix (Kommune / Kreis / Land / Bund) — verständlich erklärt für Einsteiger
 FEDERAL_LEVELS: Dict[str, Dict[str, Any]] = {

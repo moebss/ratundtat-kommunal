@@ -55,6 +55,7 @@ from .federal_connectors import (
     upload_level_budget_pdf,
 )
 from .llm_router import get_central_llm_status
+from .memory_engine import ask_faction_memory
 from .municipal_knowledge import (
     BUNDESLAENDER,
     CIVIC_GLOSSARY,
@@ -62,6 +63,7 @@ from .municipal_knowledge import (
     OPARL_PRESETS,
     detect_state_code,
     locate_nearest_municipality,
+    resolve_oparl_endpoint,
 )
 from .onboarding_engine import run_auto_onboarding
 from .profile_context import PARTY_PROFILES, completeness
@@ -86,6 +88,7 @@ from .ris_indexer import (
 from .sources_engine import (
     anonymize_pii,
     extract_pdf_base64,
+    fetch_oparl_meetings,
     fetch_url_source,
     safe_http_get,
     search_oparl_papers,
@@ -95,15 +98,16 @@ from .storage import (
     assign_motion_to_session,
     create_calendar_session,
     create_contact,
+    create_task,
     create_tracked_motion,
     delete_calendar_session,
     delete_contact,
-    delete_motion_comment,
-    list_contacts,
-    update_contact,
     delete_dossier,
+    delete_motion_comment,
+    delete_task,
     delete_tracked_motion,
     export_sessions_ics,
+    get_calendar_session,
     get_dossier,
     get_profile,
     get_storage_stats,
@@ -111,12 +115,17 @@ from .storage import (
     get_weekly_overview,
     import_ics_text,
     list_calendar_sessions,
+    list_contacts,
     list_dossiers,
+    list_tasks,
     list_tracked_motions,
     optimize_storage,
+    parse_agenda_text,
     save_dossier,
     save_profile,
     update_calendar_session,
+    update_contact,
+    update_task,
     update_tracked_motion,
 )
 from .vorlage_analyzer import analyze_vorlage
@@ -1532,8 +1541,13 @@ def api_calendar_import_ics(req: CalendarImportIcsRequest) -> Dict[str, Any]:
     try:
         raw_ics = (req.ics_text or "").strip()
         if not raw_ics and (req.ics_url or "").strip():
-            resp = safe_http_get(req.ics_url.strip(), timeout=10, max_bytes=2_000_000)
-            raw_ics = resp.text
+            raw_bytes, _, _ = safe_http_get(
+                req.ics_url.strip(),
+                headers={"User-Agent": "RatUndTat-Kommunal/1.6", "Accept": "text/calendar,*/*"},
+                timeout=10,
+                max_bytes=2_000_000,
+            )
+            raw_ics = raw_bytes.decode("utf-8", errors="replace")
         if not raw_ics:
             raise ValueError("Bitte lade eine .ics-Kalenderdatei hoch oder gib eine gültige Kalender-Adresse (.ics) an.")
         return import_ics_text(raw_ics, city=req.city)
@@ -1541,6 +1555,138 @@ def api_calendar_import_ics(req: CalendarImportIcsRequest) -> Dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Kalender konnte nicht geladen werden: {exc}") from exc
+
+
+class AgendaImportRequest(BaseModel):
+    agenda_text: str = ""
+    filename: str = ""
+    content_base64: str = ""
+    replace: bool = False
+
+
+class OparlImportMeetingsRequest(BaseModel):
+    city: str = ""
+    custom_oparl_url: str = ""
+
+
+@app.post("/api/calendar/sessions/{session_id}/import-agenda")
+def api_calendar_import_agenda(session_id: int, req: AgendaImportRequest) -> Dict[str, Any]:
+    existing = get_calendar_session(session_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Sitzung nicht gefunden.")
+    raw_text = (req.agenda_text or "").strip()
+    if not raw_text and (req.content_base64 or "").strip():
+        try:
+            pdf_src = extract_pdf_base64(req.filename or "tagesordnung.pdf", req.content_base64)
+            raw_text = "\n".join(str(p.get("text") or "") for p in (pdf_src.get("pages") or []))
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"PDF-Tagesordnung konnte nicht gelesen werden: {exc}") from exc
+    if not raw_text:
+        raise HTTPException(status_code=400, detail="Bitte füge den Text der Tagesordnung ein oder lade die Einladung als PDF hoch.")
+    parsed = parse_agenda_text(raw_text)
+    if not parsed:
+        raise HTTPException(
+            status_code=400,
+            detail="Keine nummerierten Tagesordnungspunkte (z. B. 'TOP 1 ...' oder '1. ...') erkannt. Bitte Format prüfen.",
+        )
+    merged = parsed if req.replace else (list(existing.get("agenda_items") or []) + parsed)
+    updated = update_calendar_session(session_id, {"agenda_items": merged})
+    return {
+        "imported_count": len(parsed),
+        "session": updated,
+        "message": f"{len(parsed)} Tagesordnungspunkt(e) automatisch erkannt und übernommen.",
+    }
+
+
+@app.post("/api/calendar/import-oparl")
+def api_calendar_import_oparl(req: OparlImportMeetingsRequest) -> Dict[str, Any]:
+    prof = get_profile()
+    target_city = (req.city or prof.get("city") or "").strip()
+    res = fetch_oparl_meetings(city=target_city, custom_oparl_url=req.custom_oparl_url, max_meetings=12)
+    if not res.get("connected"):
+        return {**res, "imported_count": 0}
+    imported = 0
+    for m in res.get("meetings") or []:
+        try:
+            create_calendar_session({**m, "city": target_city})
+            imported += 1
+        except Exception:
+            continue
+    return {
+        "connected": True,
+        "endpoint": res.get("endpoint", ""),
+        "imported_count": imported,
+        "message": f"{imported} anstehende Sitzung(en) inkl. Tagesordnung aus dem Ratsinformationssystem (OParl) übernommen.",
+    }
+
+
+@app.get("/api/oparl/resolve")
+def api_oparl_resolve(city: str = "", state_code: str = "") -> Dict[str, Any]:
+    return resolve_oparl_endpoint(city=city, state_code=state_code)
+
+
+class MemoryAskRequest(BaseModel):
+    question: str
+    city: str = ""
+    llm_config: Optional[Dict[str, Any]] = None
+
+
+@app.post("/api/memory/ask")
+def api_memory_ask(req: MemoryAskRequest) -> Dict[str, Any]:
+    try:
+        return ask_faction_memory(question=req.question, city=req.city, llm_config=req.llm_config)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Fraktions-Gedächtnis konnte nicht abgefragt werden: {exc}") from exc
+
+
+class TaskCreateRequest(BaseModel):
+    title: str
+    assignee: str = ""
+    due_date: str = ""
+    session_id: Optional[int] = None
+
+
+class TaskUpdateRequest(BaseModel):
+    title: Optional[str] = None
+    assignee: Optional[str] = None
+    due_date: Optional[str] = None
+    done: Optional[bool] = None
+
+
+@app.get("/api/tasks")
+def api_list_tasks(include_done: bool = True, session_id: Optional[int] = None) -> Dict[str, Any]:
+    items = list_tasks(include_done=include_done, session_id=session_id)
+    return {"count": len(items), "items": items}
+
+
+@app.post("/api/tasks")
+def api_create_task(req: TaskCreateRequest) -> Dict[str, Any]:
+    try:
+        payload = req.model_dump() if hasattr(req, "model_dump") else req.dict()
+        return create_task(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.patch("/api/tasks/{task_id}")
+def api_update_task(task_id: int, req: TaskUpdateRequest) -> Dict[str, Any]:
+    try:
+        payload = req.model_dump(exclude_none=True) if hasattr(req, "model_dump") else req.dict(exclude_none=True)
+        updated = update_task(task_id, payload)
+        if not updated:
+            raise HTTPException(status_code=404, detail="Aufgabe nicht gefunden.")
+        return updated
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/tasks/{task_id}")
+def api_delete_task(task_id: int) -> Dict[str, Any]:
+    if not delete_task(task_id):
+        raise HTTPException(status_code=404, detail="Aufgabe nicht gefunden.")
+    return {"deleted": True}
 
 
 @app.get("/api/calendar/export.ics")

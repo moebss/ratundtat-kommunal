@@ -10,10 +10,11 @@ from urllib.robotparser import RobotFileParser
 from bs4 import BeautifulSoup
 
 from .federal_connectors import seed_four_level_sample_budgets, seed_profile_base_sources
-from .municipal_knowledge import BUNDESLAENDER, OPARL_PRESETS
+from .municipal_knowledge import BUNDESLAENDER, OPARL_PRESETS, resolve_oparl_endpoint
 from .profile_context import PARTY_PROFILES
 from .ris_indexer import sync_oparl_to_archive, upsert_archive_entry
 from .sources_engine import anonymize_pii, safe_http_get, validate_public_url
+from .storage import get_profile, save_profile
 
 # Offizielle kommunalpolitische Fachvereinigungen / Grundsatzportale (öffentlich, überparteilich abgedeckt)
 PARTY_MUNICIPAL_RESOURCES: Dict[str, List[Dict[str, str]]] = {
@@ -234,25 +235,57 @@ def run_auto_onboarding(
         total_added += b_res["indexed_count"]
         steps_log.append(f"4-Ebenen-Haushaltsstruktur (Beispiel): {b_res['indexed_count']} Ebenen")
 
-    # 4. Optional live OParl sync if city has known preset
-    if try_oparl_sync:
-        has_preset = any(p["city"].lower() in c.lower() or c.lower() in p["city"].lower() for p in OPARL_PRESETS)
-        if has_preset:
-            op = sync_oparl_to_archive(city=c, max_pages=2)
-            total_added += op.get("indexed_count", 0)
-            steps_log.append(f"OParl Live-Sync: {op.get('message')}")
+    # 4. Automatic OParl endpoint resolution & optional live sync
+    oparl_match = resolve_oparl_endpoint(c, st)
+    discovered_oparl_url = str(oparl_match.get("system_url") or "")
+    discovered_portal_url = str(oparl_match.get("portal_url") or "")
 
-    # 5. Optional legal robots.txt-checked crawl of official municipal website
+    # 5. Optional legal robots.txt-checked crawl of official municipal website (also discovers OParl links)
     if (website_url or "").strip():
         sc = scrape_public_municipality_site(city=c, website_url=website_url.strip(), max_pages=4)
         total_added += sc.get("scraped_count", 0)
         steps_log.append(f"Stadt-Webseite: {sc.get('message')}")
+        if not discovered_oparl_url:
+            for lnk in sc.get("discovered_links") or []:
+                u = str(lnk.get("url") or "")
+                if "oparl" in u.lower():
+                    discovered_oparl_url = u
+                    break
+
+    # Persist resolved OParl & RIS portal URLs directly into faction profile
+    if discovered_oparl_url or discovered_portal_url:
+        try:
+            cur_prof = get_profile()
+            cur_ext = dict(cur_prof.get("extended") or {})
+            if discovered_oparl_url:
+                cur_ext["oparl_url"] = discovered_oparl_url
+            if discovered_portal_url:
+                cur_ext["ris_portal_url"] = discovered_portal_url
+            save_profile({**cur_prof, "city": c, "state_code": st, "extended": cur_ext})
+            steps_log.append(f"Ratsinformationssystem (OParl) automatisch verknüpft: {discovered_oparl_url}")
+        except Exception:
+            pass
+    else:
+        steps_log.append(
+            f"Für {c} ist noch kein öffentlicher OParl-Endpunkt im Verzeichnis hinterlegt (PDF-/Link-Import & eigene OParl-Adresse jederzeit nutzbar)."
+        )
+
+    if try_oparl_sync and discovered_oparl_url:
+        op = sync_oparl_to_archive(city=c, custom_oparl_url=discovered_oparl_url, max_pages=2)
+        total_added += op.get("indexed_count", 0)
+        steps_log.append(f"OParl Live-Sync: {op.get('message')}")
 
     return {
         "city": c,
         "state_code": st,
         "party_id": party_id,
         "total_added": total_added,
+        "oparl_endpoint": discovered_oparl_url,
+        "ris_portal_url": discovered_portal_url,
+        "oparl_found": bool(discovered_oparl_url),
         "steps": steps_log,
-        "message": f"Schnell-Einrichtung für {c} abgeschlossen ({total_added} Einträge in der Bibliothek bereitgestellt).",
+        "message": (
+            f"Schnell-Einrichtung für {c} abgeschlossen ({total_added} Einträge bereitgestellt"
+            + ("; OParl-Ratsinfo automatisch verknüpft)." if discovered_oparl_url else ").")
+        ),
     }

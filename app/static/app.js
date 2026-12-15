@@ -90,16 +90,28 @@ function collectExtended() {
     erfolge_projekte: g("profErfolge"),
     netzwerk_partner: g("profNetzwerk"),
     ton_stil: g("profTon"),
+    oparl_url: document.getElementById("profOparlUrl") ? g("profOparlUrl") : "",
   };
 }
 
 function fillExtendedForm(ext) {
   ext = ext || {};
   const set = (id, v) => {
-    document.getElementById(id).value = v === 0 || v ? String(v) : "";
+    const n = document.getElementById(id);
+    if (n) n.value = v === 0 || v ? String(v) : "";
   };
   set("profPartei", ext.partei);
   if (document.getElementById("quickPartySelect")) set("quickPartySelect", ext.partei);
+  set("profOparlUrl", ext.oparl_url);
+  if (ext.oparl_url && document.getElementById("oparlCustomUrl") && !document.getElementById("oparlCustomUrl").value.trim()) {
+    document.getElementById("oparlCustomUrl").value = ext.oparl_url;
+  }
+  const opHint = document.getElementById("profOparlHint");
+  if (opHint) {
+    opHint.textContent = ext.oparl_url
+      ? "OParl-Ratsinformationssystem verknüpft — Drucksachen, Sitzungen und TOPs lassen sich direkt abrufen."
+      : "Wird beim Einrichten automatisch gesucht (falls eure Kommune eine öffentliche OParl-Schnittstelle anbietet).";
+  }
   set("profLeitbild", ext.leitbild);
   set("profProgramm", ext.programm_kernforderungen);
   set("profRoteLinien", ext.rote_linien);
@@ -3020,17 +3032,40 @@ async function init() {
         return `<span class="cite-pill">Antragsfrist: ${escapeHtml(s.deadline_date)}</span>`;
       };
 
+      const votumClass = (pos) => {
+        if (pos === "Zustimmung") return "votum-pill--zustimmung";
+        if (pos === "Ablehnung") return "votum-pill--ablehnung";
+        if (pos === "Änderungsantrag") return "votum-pill--aenderung";
+        if (pos === "Enthaltung") return "votum-pill--enthaltung";
+        return "votum-pill--offen";
+      };
+
       const buildAgendaRowHtml = (ag = {}) => {
         const positions = ["Offen", "Zustimmung", "Änderungsantrag", "Ablehnung", "Enthaltung"];
+        const results = ["", "Beschlossen", "Vertagt", "Abgelehnt", "Zur Kenntnis"];
         const curPos = positions.includes(ag.position) ? ag.position : "Offen";
-        return `<div class="cal-agenda-row" style="display:grid;grid-template-columns:82px 1fr 145px 125px 28px;gap:6px;align-items:center;margin-bottom:6px;">
-          <input type="text" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="padding:5px 7px;font-size:12.5px;" aria-label="TOP-Nummer" />
-          <input type="text" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" style="padding:5px 7px;font-size:12.5px;" aria-label="Tagesordnungspunkt" />
-          <select data-ag-field="position" class="select-compact" style="padding:5px 6px;font-size:12.5px;" aria-label="Fraktionshaltung">
-            ${positions.map((p) => `<option value="${p}" ${p === curPos ? "selected" : ""}>${p}</option>`).join("")}
-          </select>
-          <input type="text" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" style="padding:5px 7px;font-size:12.5px;" aria-label="Redner oder Rednerin" />
-          <button type="button" class="btn-remove" data-ag-remove title="TOP entfernen" aria-label="TOP entfernen">&times;</button>
+        const curRes = results.includes(ag.result || "") ? (ag.result || "") : "";
+        return `<div class="cal-agenda-row" style="border:1px solid var(--border);border-radius:6px;padding:7px 8px;margin-bottom:8px;background:var(--surface);">
+          <div class="cal-agenda-grid-main" style="display:grid;grid-template-columns:76px 1fr 110px 140px 120px auto 26px;gap:6px;align-items:center;">
+            <input type="text" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="padding:5px 7px;font-size:12.5px;" aria-label="TOP-Nummer" />
+            <input type="text" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" style="padding:5px 7px;font-size:12.5px;" aria-label="Tagesordnungspunkt" />
+            <input type="text" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="DS-Nr." style="padding:5px 7px;font-size:12px;" aria-label="Drucksachen-Nummer" />
+            <select data-ag-field="position" class="select-compact" style="padding:5px 6px;font-size:12.5px;" aria-label="Fraktionshaltung">
+              ${positions.map((p) => `<option value="${p}" ${p === curPos ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+            <input type="text" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" style="padding:5px 7px;font-size:12.5px;" aria-label="Redner oder Rednerin" />
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#991b1b;white-space:nowrap;cursor:pointer;" title="Nichtöffentlicher Teil (NÖ)">
+              <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
+            </label>
+            <button type="button" class="btn-remove" data-ag-remove title="TOP entfernen" aria-label="TOP entfernen">&times;</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 135px auto;gap:6px;align-items:center;margin-top:5px;">
+            <input type="text" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte / Argumente für den Ratssaal (optional) …" style="padding:4px 7px;font-size:12px;" aria-label="Kernpunkte" />
+            <select data-ag-field="result" class="select-compact" style="padding:4px 6px;font-size:12px;" aria-label="Abstimmungsergebnis">
+              ${results.map((rv) => `<option value="${rv}" ${rv === curRes ? "selected" : ""}>${rv || "Ergebnis (offen)"}</option>`).join("")}
+            </select>
+            <button type="button" class="btn-link" data-ag-check-vorlage style="font-size:12px;white-space:nowrap;">Vorlage prüfen →</button>
+          </div>
         </div>`;
       };
 
@@ -3055,7 +3090,16 @@ async function init() {
           const agendaSummaryBadge = agendaItems.length
             ? ` · ${agendaItems.length} TOP${agendaItems.length === 1 ? "" : "s"}`
             : "";
-          const initialRowsHtml = (agendaItems.length ? agendaItems : [{ top: "TOP 1", title: "", position: "Offen", speaker: "" }])
+          const votumQuickStrip = agendaItems.length
+            ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 4px;">${agendaItems
+                .slice(0, 6)
+                .map(
+                  (ag) =>
+                    `<span class="votum-pill ${votumClass(ag.position)}" title="${escapeHtml(ag.title)}">${escapeHtml(ag.top || "TOP")}: ${escapeHtml(ag.position)}${ag.is_non_public ? " (NÖ)" : ""}</span>`
+                )
+                .join("")}${agendaItems.length > 6 ? `<span class="helper-text" style="margin:2px 0 0;">+${agendaItems.length - 6} weitere</span>` : ""}</div>`
+            : "";
+          const initialRowsHtml = (agendaItems.length ? agendaItems : [{ top: "TOP 1", title: "", position: "Offen", speaker: "", ref: "", is_non_public: false, notes: "", result: "" }])
             .map((ag) => buildAgendaRowHtml(ag))
             .join("");
 
@@ -3071,6 +3115,7 @@ async function init() {
               ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
             </div>
             ${attendanceSummary}
+            ${votumQuickStrip}
             <div class="cal-attached-list">${attachedHtml}</div>
             <details class="prof-group" style="margin-top:10px;margin-bottom:4px;">
               <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
@@ -3079,7 +3124,20 @@ async function init() {
                   <label style="font-size:12px;">Teilnahme &amp; Vertretung bei Ausfall</label>
                   <input type="text" data-cal-attendance="${s.id}" value="${escapeHtml(s.attendance_notes || "")}" placeholder="z. B. Ausfall: Max M. → Vertretung durch Lisa S. (Unterlagen übergeben)" />
                 </div>
-                <div style="font-size:12px;font-weight:600;margin-bottom:5px;color:var(--ink-secondary);">Tagesordnungspunkte, Haltung der Fraktion &amp; Redner/in</div>
+                <details style="margin-bottom:10px;padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;">
+                  <summary style="cursor:pointer;font-size:12.5px;font-weight:600;">Tagesordnung schnell einlesen (Einladung als Text oder PDF)</summary>
+                  <div style="margin-top:8px;">
+                    <textarea data-cal-import-text="${s.id}" rows="4" placeholder="Tagesordnung aus E-Mail oder Ratsportal hier einfügen (z. B. TOP 1 Haushalt 2026 DS 012/2026 …)" style="width:100%;font-size:12.5px;margin-bottom:6px;"></textarea>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                      <button type="button" class="btn-secondary btn-small" data-cal-import-text-btn="${s.id}">Text als TOPs übernehmen</button>
+                      <label class="btn-secondary btn-small" style="cursor:pointer;margin:0;">
+                        Einladungs-PDF einlesen
+                        <input type="file" accept="application/pdf,.pdf" data-cal-import-pdf="${s.id}" hidden />
+                      </label>
+                    </div>
+                  </div>
+                </details>
+                <div style="font-size:12px;font-weight:600;margin-bottom:5px;color:var(--ink-secondary);">Tagesordnungspunkte, Fraktionsvotum, Redner/in &amp; Kernpunkte</div>
                 <div data-cal-agenda-box="${s.id}">${initialRowsHtml}</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
                   <button type="button" class="btn-secondary btn-small" data-cal-add-top="${s.id}">+ TOP hinzufügen</button>
@@ -3088,6 +3146,7 @@ async function init() {
               </div>
             </details>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+              <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
               <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
               <a href="${escapeHtml(s.google_calendar_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-small" style="text-decoration:none;">
                 In Google Kalender ↗
@@ -3108,9 +3167,9 @@ async function init() {
             const agLines = (s.agenda_items || []).length
               ? s.agenda_items.map(
                   (ag) =>
-                    `- **${ag.top || "TOP"}: ${ag.title}** — Fraktionslinie: **${ag.position}**${
+                    `- **${ag.top || "TOP"}${ag.is_non_public ? " [NÖ]" : ""}: ${ag.title}**${ag.ref ? ` (${ag.ref})` : ""} — Votum: **${ag.position}**${
                       ag.speaker ? ` · Redner/in: ${ag.speaker}` : ""
-                    }`
+                    }${ag.result ? ` · Ergebnis: ${ag.result}` : ""}${ag.notes ? `\n  - Kernpunkte: ${ag.notes}` : ""}`
                 )
               : ["- Noch keine einzelnen Tagesordnungspunkte hinterlegt."];
             const motLines = (s.attached_motions || []).length
@@ -3125,7 +3184,7 @@ async function init() {
               `**Antragsfrist laut Geschäftsordnung:** ${s.deadline_date || "–"}  `,
               `**Teilnahme & Vertretung bei Ausfall:** ${s.attendance_notes || "Reguläre Besetzung"}`,
               "",
-              "## 1. Tagesordnung, Fraktionslinie & Redner/innen",
+              "## 1. Tagesordnung, Fraktionsvotum & Redner/innen",
               ...agLines,
               "",
               "## 2. Eigene Anträge & Anfragen der Fraktion in dieser Sitzung",
@@ -3146,15 +3205,93 @@ async function init() {
         });
       });
 
-      const bindRemoveBtns = (root) => {
+      const bindAgendaRowActions = (root) => {
         root.querySelectorAll("[data-ag-remove]").forEach((rm) => {
           rm.onclick = () => {
             const row = rm.closest(".cal-agenda-row");
             if (row) row.remove();
           };
         });
+        root.querySelectorAll("[data-ag-check-vorlage]").forEach((chkBtn) => {
+          chkBtn.onclick = () => {
+            const row = chkBtn.closest(".cal-agenda-row");
+            const tVal = (row?.querySelector('[data-ag-field="title"]')?.value || "").trim();
+            const rVal = (row?.querySelector('[data-ag-field="ref"]')?.value || "").trim();
+            if (el("vorlageTitleInput")) el("vorlageTitleInput").value = tVal;
+            if (el("vorlageRefInput")) el("vorlageRefInput").value = rVal;
+            switchMode("vorlage");
+            if (el("vorlageTextInput")) el("vorlageTextInput").focus();
+          };
+        });
       };
-      bindRemoveBtns(el("calSessionList"));
+      bindAgendaRowActions(el("calSessionList"));
+
+      el("calSessionList").querySelectorAll("[data-cal-import-text-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = btn.getAttribute("data-cal-import-text-btn");
+          const ta = el("calSessionList").querySelector(`[data-cal-import-text="${sid}"]`);
+          const txt = (ta?.value || "").trim();
+          if (!txt) {
+            calStatus("Bitte füge zuerst die Tagesordnung als Text ein.", true);
+            return;
+          }
+          withBusyButton(btn, "Lese ein …", async () => {
+            const r = await fetch(`/api/calendar/sessions/${sid}/import-agenda`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ agenda_text: txt, replace: false }),
+            });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok) {
+              calStatus(d.message || "Tagesordnung übernommen ✓");
+              await refreshCalendarView();
+            } else {
+              calStatus(d.detail || "Tagesordnung konnte nicht erkannt werden.", true);
+            }
+          });
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-cal-import-pdf]").forEach((inp) => {
+        inp.addEventListener("change", async () => {
+          const file = inp.files?.[0];
+          if (!file) return;
+          if (!checkPdfFileLimit(file, 35, calStatus)) {
+            inp.value = "";
+            return;
+          }
+          const sid = inp.getAttribute("data-cal-import-pdf");
+          calStatus(`Lese Einladungs-PDF „${file.name}“ ein …`);
+          try {
+            const b64 = await fileToBase64(file);
+            const r = await fetch(`/api/calendar/sessions/${sid}/import-agenda`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ filename: file.name, content_base64: b64, replace: false }),
+            });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok) {
+              calStatus(d.message || "Tagesordnung aus PDF übernommen ✓");
+              await refreshCalendarView();
+            } else {
+              calStatus(d.detail || "Keine Tagesordnungspunkte im PDF erkannt.", true);
+            }
+          } catch (_) {
+            calStatus("PDF konnte nicht gelesen werden.", true);
+          } finally {
+            inp.value = "";
+          }
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-cal-ratssaal]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = Number(btn.getAttribute("data-cal-ratssaal"));
+          const s = sessions.find((x) => Number(x.id) === sid);
+          if (!s) return;
+          openRatssaalModal(s);
+        });
+      });
 
       el("calSessionList").querySelectorAll("[data-cal-add-top]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -3162,8 +3299,8 @@ async function init() {
           const box = el("calSessionList").querySelector(`[data-cal-agenda-box="${sid}"]`);
           if (!box) return;
           const nextNum = box.querySelectorAll(".cal-agenda-row").length + 1;
-          box.insertAdjacentHTML("beforeend", buildAgendaRowHtml({ top: `TOP ${nextNum}`, title: "", position: "Offen", speaker: "" }));
-          bindRemoveBtns(box);
+          box.insertAdjacentHTML("beforeend", buildAgendaRowHtml({ top: `TOP ${nextNum}`, title: "", position: "Offen", speaker: "", ref: "", is_non_public: false, notes: "", result: "" }));
+          bindAgendaRowActions(box);
         });
       });
 
@@ -3177,9 +3314,13 @@ async function init() {
             box.querySelectorAll(".cal-agenda-row").forEach((row) => {
               const top = (row.querySelector('[data-ag-field="top"]')?.value || "").trim();
               const title = (row.querySelector('[data-ag-field="title"]')?.value || "").trim();
+              const ref = (row.querySelector('[data-ag-field="ref"]')?.value || "").trim();
               const position = row.querySelector('[data-ag-field="position"]')?.value || "Offen";
               const speaker = (row.querySelector('[data-ag-field="speaker"]')?.value || "").trim();
-              if (title) agendaItems.push({ top: top || "TOP", title, position, speaker });
+              const is_non_public = !!row.querySelector('[data-ag-field="is_non_public"]')?.checked;
+              const notes = (row.querySelector('[data-ag-field="notes"]')?.value || "").trim();
+              const result = row.querySelector('[data-ag-field="result"]')?.value || "";
+              if (title) agendaItems.push({ top: top || "TOP", title, ref, position, speaker, is_non_public, notes, result });
             });
           }
           withBusyButton(btn, "Speichere …", async () => {
@@ -3192,7 +3333,7 @@ async function init() {
               }),
             });
             if (r.ok) {
-              calStatus("Tagesordnung, Fraktionslinie & Vertretung für die Sitzung gespeichert ✓");
+              calStatus("Tagesordnung, Fraktionsvotum & Vertretung für die Sitzung gespeichert ✓");
               await refreshCalendarView();
               if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
             } else {
@@ -5039,6 +5180,272 @@ async function init() {
   }
   bindEnter("cntName", "btnSaveContact");
   refreshContacts();
+
+  // --- IM RATSSAAL – ABSTIMMUNGS-SPICKZETTEL MODAL ---
+  let activeRatssaalSession = null;
+  function closeRatssaalModal() {
+    if (el("ratssaalOverlay")) el("ratssaalOverlay").classList.add("hidden");
+    activeRatssaalSession = null;
+  }
+  function openRatssaalModal(s) {
+    if (!el("ratssaalOverlay") || !s) return;
+    activeRatssaalSession = s;
+    if (el("ratssaalTitle")) el("ratssaalTitle").textContent = s.title || "Sitzung";
+    if (el("ratssaalMeta")) {
+      el("ratssaalMeta").textContent = `${s.session_date || ""} · ${s.start_time || "18:00"} Uhr${s.location ? " · " + s.location : ""}${s.attendance_notes ? " · Vertretung: " + s.attendance_notes : ""}`;
+    }
+    const items = s.agenda_items || [];
+    const vClass = (pos) => {
+      if (pos === "Zustimmung") return "votum-pill--zustimmung";
+      if (pos === "Ablehnung") return "votum-pill--ablehnung";
+      if (pos === "Änderungsantrag") return "votum-pill--aenderung";
+      if (pos === "Enthaltung") return "votum-pill--enthaltung";
+      return "votum-pill--offen";
+    };
+    const results = ["", "Beschlossen", "Vertagt", "Abgelehnt", "Zur Kenntnis"];
+    if (el("ratssaalBody")) {
+      if (!items.length) {
+        el("ratssaalBody").innerHTML = `<div class="helper-text">Noch keine Tagesordnungspunkte hinterlegt. Öffne „Tagesordnung (TOPs)“ an der Sitzung und lies die Einladung per Text/PDF ein.</div>`;
+      } else {
+        el("ratssaalBody").innerHTML = items
+          .map((ag, idx) => {
+            const curRes = results.includes(ag.result || "") ? (ag.result || "") : "";
+            return `<div class="ratssaal-card ${ag.is_non_public ? "ratssaal-card--no" : ""}" data-rs-idx="${idx}">
+              <div class="ratssaal-head">
+                <div>
+                  <strong>${escapeHtml(ag.top || "TOP")}</strong>
+                  ${ag.is_non_public ? `<span class="no-badge" style="margin-left:5px;">NÖ</span>` : ""}
+                  ${ag.ref ? `<span class="badge-subtle" style="margin-left:5px;">${escapeHtml(ag.ref)}</span>` : ""}
+                  <div style="font-size:14.5px;font-weight:600;margin-top:3px;">${escapeHtml(ag.title || "")}</div>
+                </div>
+                <span class="votum-pill ${vClass(ag.position)}">${escapeHtml(ag.position || "Offen")}</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:6px;">
+                ${ag.speaker ? `<strong>Redner/in:</strong> ${escapeHtml(ag.speaker)}` : `<span style="color:var(--ink-muted);">Kein/e Redner/in festgelegt</span>`}
+                ${ag.notes ? `<div style="margin-top:4px;padding:6px 8px;background:var(--surface-subtle);border-radius:4px;">${escapeHtml(ag.notes)}</div>` : ""}
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                <button type="button" class="btn-link" data-rs-check-vorlage="${idx}" style="font-size:12px;">Vorlage prüfen →</button>
+                <select data-rs-result="${idx}" class="select-compact" style="padding:4px 8px;font-size:12px;max-width:170px;" aria-label="Abstimmungsergebnis">
+                  ${results.map((rv) => `<option value="${rv}" ${rv === curRes ? "selected" : ""}>${rv || "Ergebnis festhalten …"}</option>`).join("")}
+                </select>
+              </div>
+            </div>`;
+          })
+          .join("");
+        el("ratssaalBody").querySelectorAll("[data-rs-check-vorlage]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-rs-check-vorlage"));
+            const ag = items[idx];
+            if (!ag) return;
+            closeRatssaalModal();
+            if (el("vorlageTitleInput")) el("vorlageTitleInput").value = ag.title || "";
+            if (el("vorlageRefInput")) el("vorlageRefInput").value = ag.ref || "";
+            switchMode("vorlage");
+          });
+        });
+      }
+    }
+    el("ratssaalOverlay").classList.remove("hidden");
+  }
+  if (el("btnCloseRatssaal")) el("btnCloseRatssaal").addEventListener("click", closeRatssaalModal);
+  if (el("btnCloseRatssaalFoot")) el("btnCloseRatssaalFoot").addEventListener("click", closeRatssaalModal);
+  if (el("btnPrintRatssaal")) el("btnPrintRatssaal").addEventListener("click", () => window.print());
+  if (el("btnRatssaalSaveResults")) {
+    el("btnRatssaalSaveResults").addEventListener("click", () => {
+      if (!activeRatssaalSession) return;
+      const items = (activeRatssaalSession.agenda_items || []).map((ag, idx) => {
+        const sel = el("ratssaalBody")?.querySelector(`[data-rs-result="${idx}"]`);
+        return { ...ag, result: sel ? sel.value : (ag.result || "") };
+      });
+      withBusyButton(el("btnRatssaalSaveResults"), "Speichere …", async () => {
+        const r = await fetch(`/api/calendar/sessions/${activeRatssaalSession.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ agenda_items: items }),
+        });
+        if (r.ok) {
+          closeRatssaalModal();
+          await refreshCalendarView();
+        }
+      });
+    });
+  }
+
+  // --- OPARL SITZUNGEN ABRUFEN & AUTO-ERKENNUNG IM PROFIL ---
+  if (el("btnImportOparlSessions")) {
+    el("btnImportOparlSessions").addEventListener("click", () => {
+      withBusyButton(el("btnImportOparlSessions"), "Rufe Sitzungen ab …", async () => {
+        const r = await fetch("/api/calendar/import-oparl", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: (el("cityInput")?.value || "").trim(),
+            custom_oparl_url: (el("profOparlUrl")?.value || el("oparlCustomUrl")?.value || "").trim(),
+          }),
+        });
+        const d = await r.json().catch(() => ({}));
+        const msgBox = el("calStatusMsg");
+        if (msgBox) {
+          msgBox.textContent = d.message || (r.ok ? "Sitzungen abgerufen." : "Abruf fehlgeschlagen.");
+          msgBox.classList.remove("hidden", "error");
+          if (!d.connected) msgBox.classList.add("error");
+        }
+        if (d.imported_count > 0) await refreshCalendarView();
+      });
+    });
+  }
+
+  if (el("btnAutoDetectOparl")) {
+    el("btnAutoDetectOparl").addEventListener("click", () => {
+      const city = (el("profCity")?.value || el("cityInput")?.value || "").trim();
+      const st = (el("profState")?.value || "NW").trim();
+      if (!city) return;
+      withBusyButton(el("btnAutoDetectOparl"), "Suche …", async () => {
+        const r = await fetch(`/api/oparl/resolve?city=${encodeURIComponent(city)}&state_code=${encodeURIComponent(st)}`);
+        const d = await r.json().catch(() => ({}));
+        if (d.found && d.system_url) {
+          if (el("profOparlUrl")) el("profOparlUrl").value = d.system_url;
+          if (el("oparlCustomUrl")) el("oparlCustomUrl").value = d.system_url;
+          if (el("profOparlHint")) el("profOparlHint").textContent = `Gefunden: ${d.label || d.system_url} (bitte Profil speichern).`;
+        } else if (el("profOparlHint")) {
+          el("profOparlHint").textContent = `Für „${city}“ ist kein öffentlicher OParl-Endpunkt im Verzeichnis bekannt — eigene Adresse oder PDF-/Link-Import jederzeit nutzbar.`;
+        }
+      });
+    });
+  }
+
+  // --- ZENTRALES FRAKTIONS-GEDÄCHTNIS (1 FRAGEZEILE ÜBER ALLES) ---
+  if (el("btnAskMemory")) {
+    el("btnAskMemory").addEventListener("click", () => {
+      const q = (el("memoryQueryInput")?.value || "").trim();
+      const box = el("memoryResultBox");
+      if (!q || !box) return;
+      withBusyButton(el("btnAskMemory"), "Suche …", async () => {
+        const r = await fetch("/api/memory/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: q,
+            city: (el("cityInput")?.value || "").trim(),
+            llm_config: typeof getLlmConfig === "function" ? getLlmConfig() : null,
+          }),
+        });
+        const d = await r.json().catch(() => ({}));
+        box.classList.remove("hidden");
+        if (!r.ok) {
+          box.innerHTML = `<div class="status-msg error">${escapeHtml(d.detail || "Abfrage fehlgeschlagen.")}</div>`;
+          return;
+        }
+        if (!d.total_hits) {
+          box.innerHTML = `<div class="helper-text">Keine Treffer in Unterlagen, Haushalt, eigenen Anträgen, Sitzungen oder Kontakten zu „${escapeHtml(q)}“ gefunden.</div>`;
+          return;
+        }
+        const aiBlock = d.ai_answer
+          ? `<div style="padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;margin-bottom:8px;font-size:13.5px;line-height:1.5;">${escapeHtml(d.ai_answer)}</div>`
+          : "";
+        const bullets = (d.summary_bullets || [])
+          .map((b) => `<li style="margin-bottom:4px;">${escapeHtml(b)}</li>`)
+          .join("");
+        const chips = [];
+        if ((d.motion_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="tracker" style="font-size:12px;">${d.motion_hits.length} eigene Anträge →</button>`);
+        if ((d.budget_hits || []).length || (d.doc_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="bibliothek" style="font-size:12px;">${(d.budget_hits || []).length + (d.doc_hits || []).length} Unterlagen &amp; Haushalt →</button>`);
+        if ((d.session_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="kalender" style="font-size:12px;">${d.session_hits.length} Sitzungen/TOPs →</button>`);
+        if ((d.contact_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="kontakte" style="font-size:12px;">${d.contact_hits.length} Kontakte →</button>`);
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="font-size:13px;">${d.total_hits} Fundstelle${d.total_hits === 1 ? "" : "n"} im Fraktions-Gedächtnis</strong>
+            <span class="badge-engine">${escapeHtml(d.engine_used || "Lokal")}</span>
+          </div>
+          ${aiBlock}
+          ${bullets ? `<ul style="margin:0 0 8px;padding-left:18px;font-size:13px;">${bullets}</ul>` : ""}
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">${chips.join("")}</div>
+        `;
+        box.querySelectorAll("[data-mem-jump]").forEach((jb) => {
+          jb.addEventListener("click", () => switchMode(jb.getAttribute("data-mem-jump")));
+        });
+      });
+    });
+  }
+  bindEnter("memoryQueryInput", "btnAskMemory");
+
+  // --- FRAKTIONS-AUFGABEN (TO-DOS OHNE FORMELLEN ANTRAG) ---
+  async function refreshHomeTasks() {
+    const listEl = el("homeTasksList");
+    const badgeEl = el("homeTasksBadge");
+    if (!listEl) return;
+    try {
+      const r = await fetch("/api/tasks");
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = d.items || [];
+      const openCount = items.filter((t) => !t.done).length;
+      if (badgeEl) badgeEl.textContent = `${openCount} offen`;
+      if (!items.length) {
+        listEl.innerHTML = `<div class="helper-text" style="margin:0;">Noch keine offenen Fraktions-Aufgaben — trage oben schnell kleine To-Dos aus der Fraktionssitzung ein.</div>`;
+        return;
+      }
+      listEl.innerHTML = items
+        .slice(0, 12)
+        .map(
+          (t) => `<div class="task-item-row ${t.done ? "is-done" : ""}">
+            <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;margin:0;">
+              <input type="checkbox" data-task-toggle="${t.id}" ${t.done ? "checked" : ""} />
+              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span style="color:var(--ink-muted);font-size:12px;">bis ${escapeHtml(t.due_date)}</span>` : ""}</span>
+            </label>
+            <button type="button" class="btn-remove" data-task-del="${t.id}" title="Aufgabe löschen" aria-label="Aufgabe löschen">&times;</button>
+          </div>`
+        )
+        .join("");
+      listEl.querySelectorAll("[data-task-toggle]").forEach((cb) => {
+        cb.addEventListener("change", async () => {
+          const tid = cb.getAttribute("data-task-toggle");
+          await fetch(`/api/tasks/${tid}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ done: cb.checked }),
+          });
+          refreshHomeTasks();
+        });
+      });
+      listEl.querySelectorAll("[data-task-del]").forEach((db) => {
+        db.addEventListener("click", async () => {
+          const tid = db.getAttribute("data-task-del");
+          await fetch(`/api/tasks/${tid}`, { method: "DELETE" });
+          refreshHomeTasks();
+        });
+      });
+    } catch (_) {}
+  }
+
+  if (el("btnAddHomeTask")) {
+    el("btnAddHomeTask").addEventListener("click", () => {
+      const title = (el("homeTaskTitle")?.value || "").trim();
+      if (!title) {
+        if (el("homeTaskTitle")) el("homeTaskTitle").focus();
+        return;
+      }
+      withBusyButton(el("btnAddHomeTask"), "Speichere …", async () => {
+        const r = await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            assignee: (el("homeTaskAssignee")?.value || "").trim(),
+            due_date: (el("homeTaskDue")?.value || "").trim(),
+          }),
+        });
+        if (r.ok) {
+          if (el("homeTaskTitle")) el("homeTaskTitle").value = "";
+          if (el("homeTaskAssignee")) el("homeTaskAssignee").value = "";
+          if (el("homeTaskDue")) el("homeTaskDue").value = "";
+          await refreshHomeTasks();
+        }
+      });
+    });
+  }
+  bindEnter("homeTaskTitle", "btnAddHomeTask");
+  refreshHomeTasks();
 }
 
 document.addEventListener("DOMContentLoaded", init);

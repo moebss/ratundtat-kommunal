@@ -196,3 +196,20 @@ alter table public.motion_comments enable row level security;
 
 create policy "motion_comments_faction_all" on public.motion_comments
   for all using (public.is_faction_member(faction_id)) with check (public.is_faction_member(faction_id));
+
+-- 11. Fraktions-Aufgaben (To-Dos aus Fraktionssitzungen ohne formellen Antrag)
+create table if not exists public.faction_tasks (
+  id bigint generated always as identity primary key,
+  faction_id uuid not null references public.factions(id) on delete cascade,
+  title text not null,
+  assignee text not null default '',
+  due_date text not null default '',
+  session_id bigint references public.calendar_sessions(id) on delete set null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.faction_tasks enable row level security;
+
+create policy "faction_tasks_faction_all" on public.faction_tasks
+  for all using (public.is_faction_member(faction_id)) with check (public.is_faction_member(faction_id));

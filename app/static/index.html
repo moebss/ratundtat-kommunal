@@ -177,6 +177,18 @@
         </button>
       </div>
 
+      <div id="homeMemoryBox" class="jurisdiction-card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;font-size:14.5px;">Fraktions-Gedächtnis fragen</h3>
+          <span class="helper-text" style="margin:0;">Durchsucht Haushalt, Unterlagen, eigene Anträge, Sitzungen &amp; Kontakte</span>
+        </div>
+        <div class="inline-form">
+          <input id="memoryQueryInput" type="search" aria-label="Frage an das Fraktions-Gedächtnis" placeholder="z. B. Was haben wir zu Radwegen im Haushalt oder in eigenen Anträgen?" />
+          <button type="button" id="btnAskMemory" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;white-space:nowrap;">Fragen</button>
+        </div>
+        <div id="memoryResultBox" class="hidden" style="margin-top:10px;"></div>
+      </div>
+
       <div id="homeHintsSection" class="section-block" style="margin-bottom:14px;">
         <h3 style="font-size:14px;margin:0 0 8px;">Hinweise &amp; Handlungsbedarf</h3>
         <div id="homeHintsList"></div>
@@ -191,6 +203,20 @@
           </div>
         </div>
         <div id="weeklyOverviewBody" class="helper-text" style="margin:0;">Lade Übersicht …</div>
+      </div>
+
+      <div id="homeTasksCard" class="jurisdiction-card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;font-size:14.5px;">Fraktions-Aufgaben (To-Dos)</h3>
+          <span id="homeTasksBadge" class="count-pill">0 offen</span>
+        </div>
+        <div class="task-quick-add" style="display:grid;grid-template-columns:1fr 135px 128px auto;gap:6px;margin-bottom:10px;">
+          <input id="homeTaskTitle" type="text" placeholder="z. B. Vertretung beim Ratsbüro melden, Elternbeirat anrufen …" aria-label="Neue Aufgabe" style="padding:7px 9px;font-size:13px;" />
+          <input id="homeTaskAssignee" type="text" list="factionPeopleSuggestions" placeholder="Wer? (optional)" aria-label="Zuständige Person" style="padding:7px 9px;font-size:13px;" />
+          <input id="homeTaskDue" type="date" aria-label="Fällig bis" style="padding:6px 8px;font-size:12.5px;" />
+          <button type="button" id="btnAddHomeTask" class="btn-secondary btn-small" style="white-space:nowrap;">+ Aufgabe</button>
+        </div>
+        <div id="homeTasksList" class="sources-audit-list"></div>
       </div>
 
       <details id="quickSetupDetails" class="prof-group" open style="margin-bottom:0;">
@@ -765,10 +791,15 @@
       <div id="calMotionPool" class="sources-audit-list"></div>
 
       <details class="prof-group" style="margin-top:14px;">
-        <summary>Google Kalender, Outlook &amp; Stadt-Kalender (.ics)</summary>
+        <summary>Sitzungen automatisch laden (Ratsinfo / OParl &amp; .ics)</summary>
         <p class="helper-text" style="margin:8px 0;">
-          Importiere Termine aus Google Kalender (geheime/öffentliche iCal-Adresse) oder eurem Ratsinformationssystem — oder lade alle Sitzungen inkl. Antragsfristen für Google Kalender / Handy herunter.
+          Übernimmt anstehende Sitzungen inkl. Tagesordnung direkt aus eurem Ratsinformationssystem (OParl) oder aus Google Kalender / Outlook (.ics).
         </p>
+        <div style="margin-bottom:10px;">
+          <button type="button" id="btnImportOparlSessions" class="btn-secondary btn-small">
+            Sitzungen &amp; TOPs aus Ratsinfo (OParl) abrufen
+          </button>
+        </div>
         <label class="dropzone dropzone-compact" for="calIcsFile" style="margin-bottom:8px;">
           <input id="calIcsFile" type="file" accept=".ics,text/calendar" hidden />
           <strong>Kalenderdatei (.ics) importieren</strong>
@@ -965,6 +996,14 @@
       <div class="field">
         <label for="profPartei">Partei / Wählergemeinschaft (optional)</label>
         <select id="profPartei"></select>
+      </div>
+      <div class="field">
+        <div class="label-row">
+          <label for="profOparlUrl">Ratsinformationssystem (OParl-Adresse, wird automatisch erkannt)</label>
+          <button type="button" id="btnAutoDetectOparl" class="btn-link">Für Kommune suchen</button>
+        </div>
+        <input id="profOparlUrl" type="url" placeholder="Wird beim Einrichten automatisch eingetragen (falls öffentlich verfügbar)" />
+        <div id="profOparlHint" class="helper-text" style="margin:4px 0 0;">Ermöglicht den direkten Abruf von Drucksachen, Sitzungen und Tagesordnungen aus eurem Ratsportal.</div>
       </div>
       <label class="dropzone dropzone-compact" for="manifestoPdfInput" style="margin-bottom:12px;">
         <input id="manifestoPdfInput" type="file" accept="application/pdf,.pdf" hidden />
@@ -1644,6 +1683,26 @@
   </div><!-- /workspace -->
   </main>
   </div> <!-- /#appShell -->
+
+  <!-- IM RATSSAAL – ABSTIMMUNGS-SPICKZETTEL MODAL -->
+  <div id="ratssaalOverlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ratssaalTitle">
+    <div class="tutorial-modal" style="max-width:780px;max-height:88vh;display:flex;flex-direction:column;">
+      <div class="tutorial-modal-head">
+        <span class="cite-pill">Im Ratssaal · Abstimmungs-Spickzettel</span>
+        <button type="button" id="btnCloseRatssaal" class="btn-link" aria-label="Spickzettel schließen">Schließen ×</button>
+      </div>
+      <h2 id="ratssaalTitle" style="margin:6px 0 2px;font-size:19px;">Sitzung</h2>
+      <div id="ratssaalMeta" class="helper-text" style="margin:0 0 10px;"></div>
+      <div id="ratssaalBody" style="overflow-y:auto;flex:1;padding-right:4px;"></div>
+      <div class="tutorial-modal-foot" style="margin-top:12px;">
+        <button type="button" id="btnRatssaalSaveResults" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;">Abstimmungsergebnisse speichern</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="btnPrintRatssaal" class="btn-secondary btn-small">Drucken</button>
+          <button type="button" id="btnCloseRatssaalFoot" class="btn-secondary btn-small">Schließen</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- RECHTLICHES MODAL (Impressum / Datenschutz / AVV-Hinweis) -->
   <div id="legalOverlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">

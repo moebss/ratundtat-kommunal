@@ -148,6 +148,20 @@ def _conn() -> sqlite3.Connection:
     )
     conn.execute(
         """
+        CREATE TABLE IF NOT EXISTS faction_tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            faction_id TEXT NOT NULL DEFAULT 'local-demo',
+            created_at TEXT NOT NULL,
+            title TEXT NOT NULL,
+            assignee TEXT NOT NULL DEFAULT '',
+            due_date TEXT NOT NULL DEFAULT '',
+            session_id INTEGER,
+            done INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )
+    conn.execute(
+        """
         CREATE TABLE IF NOT EXISTS faction_profiles_tenant (
             faction_id TEXT PRIMARY KEY,
             city TEXT NOT NULL DEFAULT 'Kerpen',
@@ -309,6 +323,18 @@ def save_profile(data: Dict[str, Any]) -> Dict[str, Any]:
     merged["motion_deadline_days"] = max(1, min(int(merged.get("motion_deadline_days") or 14), 60))
     merged["updated_at"] = now
     extended = sanitize_extended(data.get("extended"))
+
+    # Auto-resolve public OParl endpoint if none is explicitly stored yet
+    if not (extended.get("oparl_url") or "").strip():
+        try:
+            from .municipal_knowledge import resolve_oparl_endpoint
+            om = resolve_oparl_endpoint(str(merged["city"]), str(merged["state_code"]))
+            if om.get("found"):
+                extended["oparl_url"] = str(om.get("system_url") or "")
+                if not (extended.get("ris_portal_url") or "").strip():
+                    extended["ris_portal_url"] = str(om.get("portal_url") or "")
+        except Exception:
+            pass
 
     with _conn() as conn:
         conn.execute(
@@ -621,7 +647,7 @@ def _build_google_calendar_url(
     return f"https://calendar.google.com/calendar/render?{params}"
 
 
-def _normalize_agenda_items(raw: Any) -> List[Dict[str, str]]:
+def _normalize_agenda_items(raw: Any) -> List[Dict[str, Any]]:
     if isinstance(raw, str):
         try:
             raw = json.loads(raw)
@@ -629,9 +655,10 @@ def _normalize_agenda_items(raw: Any) -> List[Dict[str, str]]:
             raw = []
     if not isinstance(raw, list):
         return []
-    out: List[Dict[str, str]] = []
+    out: List[Dict[str, Any]] = []
     valid_pos = {"Offen", "Zustimmung", "Änderungsantrag", "Ablehnung", "Enthaltung"}
-    for item in raw[:60]:
+    valid_res = {"", "Beschlossen", "Vertagt", "Abgelehnt", "Zur Kenntnis"}
+    for item in raw[:80]:
         if not isinstance(item, dict):
             continue
         top = str(item.get("top") or "").strip()[:30]
@@ -640,9 +667,82 @@ def _normalize_agenda_items(raw: Any) -> List[Dict[str, str]]:
         if pos not in valid_pos:
             pos = "Offen"
         speaker = str(item.get("speaker") or "").strip()[:100]
+        ref = str(item.get("ref") or "").strip()[:60]
+        is_non_public = bool(item.get("is_non_public", False))
+        notes = str(item.get("notes") or "").strip()[:400]
+        result = str(item.get("result") or "").strip()[:40]
+        if result not in valid_res:
+            result = ""
         if top or title:
-            out.append({"top": top, "title": title, "position": pos, "speaker": speaker})
+            out.append({
+                "top": top,
+                "title": title,
+                "position": pos,
+                "speaker": speaker,
+                "ref": ref,
+                "is_non_public": is_non_public,
+                "notes": notes,
+                "result": result,
+            })
     return out
+
+
+_AGENDA_REF_RE = re.compile(
+    r"\b(?:DS|VO|BV|AN|AF|WP|DRS|VL)\.?\s*[-/]?\s*\d{1,5}(?:[-/]\d{2,4})?\b|\b20\d{2}/\d{2,5}(?:-\d+)?\b",
+    re.IGNORECASE,
+)
+_AGENDA_TOP_LINE_RE = re.compile(
+    r"^\s*(?:TOP\s*)?(\d{1,2}(?:\.\d{1,2})?)\s*(?:[.):\-–—]|\s{2,}|\s+(?=[A-ZÄÖÜ]))\s*(.+?)\s*$",
+    re.IGNORECASE,
+)
+
+
+def parse_agenda_text(raw_text: str) -> List[Dict[str, Any]]:
+    """Parse pasted municipal council agenda text or extracted invitation PDF text into structured TOP items."""
+    text = (raw_text or "").strip()
+    if not text:
+        return []
+    items: List[Dict[str, Any]] = []
+    is_no = False
+    for raw_line in text.splitlines():
+        line = re.sub(r"\s+", " ", raw_line).strip()
+        if not line or len(line) < 3:
+            continue
+        low = line.lower()
+        if any(k in low for k in ("nichtöffentlicher teil", "nicht öffentlicher teil", "nichtöffentliche sitzung", "nicht öffentliche sitzung", "ii. nichtöffentlich", "b) nichtöffentlich", "nö-teil")):
+            is_no = True
+            continue
+        if any(k in low for k in ("öffentlicher teil", "öffentliche sitzung", "i. öffentlich", "a) öffentlich")) and "nicht" not in low:
+            is_no = False
+            continue
+        m = _AGENDA_TOP_LINE_RE.match(line)
+        if m:
+            num = m.group(1).strip()
+            rest = m.group(2).strip()
+            # Ignore pure dates like "12.05.2026"
+            if re.match(r"^\d{2}\.\d{2}\.\d{2,4}", line):
+                continue
+            ref_m = _AGENDA_REF_RE.search(rest)
+            ref = ref_m.group(0).strip() if ref_m else ""
+            item_no = is_no or ("(nö)" in low) or ("nichtöffentlich" in low)
+            items.append({
+                "top": f"TOP {num}",
+                "title": rest[:240],
+                "position": "Offen",
+                "speaker": "",
+                "ref": ref,
+                "is_non_public": item_no,
+                "notes": "",
+                "result": "",
+            })
+        elif items and not re.match(r"^(?:seite\s+\d+|gez\.|mit freundlichen|einladung|tagesordnung)", low):
+            # Continuation of previous TOP line (e.g. ref number or wrapped title on next line)
+            ref_m = _AGENDA_REF_RE.search(line)
+            if ref_m and not items[-1]["ref"]:
+                items[-1]["ref"] = ref_m.group(0).strip()
+            elif len(items[-1]["title"]) < 140 and len(line) < 120:
+                items[-1]["title"] = f"{items[-1]['title']} {line}".strip()[:240]
+    return _normalize_agenda_items(items)
 
 
 def create_calendar_session(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -1214,6 +1314,82 @@ def delete_contact(contact_id: int) -> bool:
         return cur.rowcount > 0
 
 
+# --- Fraktions-Aufgaben (To-Dos aus Fraktionssitzungen ohne formellen Antrag) ---
+
+def list_tasks(include_done: bool = True, session_id: Optional[int] = None) -> List[Dict[str, Any]]:
+    fid = get_current_faction_id()
+    where = ["faction_id = ?"]
+    params: List[Any] = [fid]
+    if not include_done:
+        where.append("done = 0")
+    if session_id is not None:
+        where.append("session_id = ?")
+        params.append(int(session_id))
+    with _conn() as conn:
+        rows = conn.execute(
+            f"SELECT * FROM faction_tasks WHERE {' AND '.join(where)} ORDER BY done ASC, CASE WHEN due_date = '' THEN '9999-12-31' ELSE due_date END ASC, id DESC",
+            params,
+        ).fetchall()
+    return [
+        {**dict(r), "done": bool(r["done"])}
+        for r in rows
+    ]
+
+
+def create_task(data: Dict[str, Any]) -> Dict[str, Any]:
+    title = str(data.get("title") or "").strip()
+    if not title:
+        raise ValueError("Bitte beschreibe kurz die Aufgabe.")
+    fid = get_current_faction_id()
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    due = str(data.get("due_date") or "").strip()[:20]
+    assignee = str(data.get("assignee") or "").strip()[:120]
+    sid = data.get("session_id")
+    sid_int = int(sid) if sid not in (None, "", 0) else None
+    with _conn() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO faction_tasks (faction_id, created_at, title, assignee, due_date, session_id, done)
+            VALUES (?, ?, ?, ?, ?, ?, 0)
+            """,
+            (fid, now, title[:240], assignee, due, sid_int),
+        )
+        conn.commit()
+        tid = int(cur.lastrowid)
+        row = conn.execute("SELECT * FROM faction_tasks WHERE id = ? AND faction_id = ?", (tid, fid)).fetchone()
+    return {**dict(row), "done": bool(row["done"])} if row else {}
+
+
+def update_task(task_id: int, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    fid = get_current_faction_id()
+    with _conn() as conn:
+        existing = conn.execute("SELECT * FROM faction_tasks WHERE id = ? AND faction_id = ?", (task_id, fid)).fetchone()
+        if not existing:
+            return None
+        ed = dict(existing)
+        title = str(updates.get("title") if updates.get("title") is not None else ed["title"]).strip()[:240]
+        if not title:
+            raise ValueError("Bitte gib einen Text für die Aufgabe an.")
+        assignee = str(updates.get("assignee") if updates.get("assignee") is not None else ed["assignee"]).strip()[:120]
+        due_date = str(updates.get("due_date") if updates.get("due_date") is not None else ed["due_date"]).strip()[:20]
+        done_val = int(bool(updates["done"])) if updates.get("done") is not None else int(ed["done"])
+        conn.execute(
+            "UPDATE faction_tasks SET title = ?, assignee = ?, due_date = ?, done = ? WHERE id = ? AND faction_id = ?",
+            (title, assignee, due_date, done_val, task_id, fid),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM faction_tasks WHERE id = ? AND faction_id = ?", (task_id, fid)).fetchone()
+    return {**dict(row), "done": bool(row["done"])} if row else None
+
+
+def delete_task(task_id: int) -> bool:
+    fid = get_current_faction_id()
+    with _conn() as conn:
+        cur = conn.execute("DELETE FROM faction_tasks WHERE id = ? AND faction_id = ?", (task_id, fid))
+        conn.commit()
+        return cur.rowcount > 0
+
+
 def get_weekly_overview() -> Dict[str, Any]:
     """Home overview ('Übersicht') for a Fraktionsgeschäftsführer:
     upcoming sessions, active & expired deadlines, open drafts, submitted motions, overdue followups,
@@ -1222,6 +1398,7 @@ def get_weekly_overview() -> Dict[str, Any]:
     sessions = list_calendar_sessions()
     motions = list_tracked_motions()
     contacts = list_contacts()
+    open_tasks = list_tasks(include_done=False)
 
     upcoming_sessions = [
         s for s in sessions
@@ -1337,6 +1514,7 @@ def get_weekly_overview() -> Dict[str, Any]:
         "due_motions": due_motions,
         "open_drafts": open_drafts,
         "submitted_motions": submitted_motions,
+        "open_tasks": open_tasks[:10],
         "hints": hints,
         "checklist": checklist_summary,
         "latest_briefing": latest_briefing,
@@ -1348,5 +1526,6 @@ def get_weekly_overview() -> Dict[str, Any]:
             "open_drafts": len(open_drafts),
             "submitted_motions": len(submitted_motions),
             "contacts": len(contacts),
+            "open_tasks": len(open_tasks),
         },
     }

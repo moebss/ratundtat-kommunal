@@ -14,7 +14,7 @@ import requests
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
-from .municipal_knowledge import OPARL_PRESETS
+from .municipal_knowledge import OPARL_PRESETS, resolve_oparl_endpoint
 
 MAX_DOWNLOAD_BYTES = 60 * 1024 * 1024  # 60 MB limit for remote URLs (e.g. full budget PDFs)
 MAX_PDF_BYTES = 120 * 1024 * 1024      # 120 MB limit for uploaded municipal budgets
@@ -286,22 +286,35 @@ def fetch_url_source(url: str) -> Dict[str, Any]:
 
 # --- OParl RIS Multi-Page Fetch & Search (SSRF-safe) ---
 
+def _resolve_target_oparl_url(city: str, custom_oparl_url: str = "") -> Tuple[str, Dict[str, Any]]:
+    target_url = (custom_oparl_url or "").strip()
+    matched_preset: Dict[str, Any] = {}
+    if not target_url:
+        try:
+            from .storage import get_profile
+            prof = get_profile()
+            prof_ext = prof.get("extended") or {}
+            stored_url = str(prof_ext.get("oparl_url") or "").strip()
+            prof_city = str(prof.get("city") or "").strip().lower()
+            if stored_url and (not city or not prof_city or prof_city == city.strip().lower()):
+                target_url = stored_url
+        except Exception:
+            pass
+    if not target_url:
+        match = resolve_oparl_endpoint(city)
+        if match.get("found"):
+            matched_preset = match
+            target_url = str(match.get("papers_url") or match.get("system_url") or "").strip()
+    return target_url, matched_preset
+
+
 def fetch_oparl_pages(
     city: str,
     custom_oparl_url: str = "",
     max_pages: int = 3,
 ) -> Dict[str, Any]:
     """Fetch multiple pages from a public OParl papers endpoint with SSRF protection."""
-    target_url = (custom_oparl_url or "").strip()
-    matched_preset = None
-
-    if not target_url:
-        city_low = (city or "").strip().lower()
-        for preset in OPARL_PRESETS:
-            if preset["city"].lower() in city_low or city_low in preset["city"].lower():
-                matched_preset = preset
-                target_url = preset["papers_url"]
-                break
+    target_url, matched_preset = _resolve_target_oparl_url(city, custom_oparl_url)
 
     if not target_url:
         return {
@@ -311,8 +324,8 @@ def fetch_oparl_pages(
             "items": [],
             "publisher": "",
             "message": (
-                f"Für '{city}' ist kein voreingestellter öffentlicher OParl-Endpunkt hinterlegt. "
-                "Du kannst eine eigene OParl-URL eintragen oder RIS-Vorlagen direkt als PDF/Link in das lokale Archiv aufnehmen."
+                f"Für '{city}' ist kein öffentlicher OParl-Endpunkt hinterlegt. "
+                "Du kannst eine eigene OParl-Adresse im Fraktionsprofil eintragen oder Vorlagen direkt als PDF/Link hochladen."
             ),
         }
 
@@ -459,6 +472,115 @@ def search_oparl_papers(
         ),
         "papers": results,
     }
+
+
+def fetch_oparl_meetings(
+    city: str,
+    custom_oparl_url: str = "",
+    max_meetings: int = 12,
+) -> Dict[str, Any]:
+    """Discover and fetch upcoming council/committee meetings & agenda items via OParl (/system -> body -> meeting)."""
+    import json as _json
+    target_url, matched_preset = _resolve_target_oparl_url(city, custom_oparl_url)
+    if not target_url:
+        return {
+            "connected": False,
+            "endpoint": "",
+            "meetings": [],
+            "message": f"Für '{city}' ist kein OParl-Endpunkt hinterlegt. Trage ihn im Fraktionsprofil ein oder importiere die Tagesordnung direkt als Text/PDF.",
+        }
+
+    headers = {"User-Agent": "RatUndTat-Kommunal/1.6", "Accept": "application/json"}
+    try:
+        raw_first, _, _ = safe_http_get(target_url, headers=headers, timeout=10)
+        first_payload = _json.loads(raw_first.decode("utf-8", errors="replace"))
+        meeting_url = ""
+        if isinstance(first_payload, dict) and str(first_payload.get("type", "")).endswith("/System"):
+            body_url = first_payload.get("body")
+            if isinstance(body_url, str) and body_url:
+                b_raw, _, _ = safe_http_get(body_url, headers=headers, timeout=10)
+                b_payload = _json.loads(b_raw.decode("utf-8", errors="replace"))
+                bodies = b_payload.get("data") if isinstance(b_payload, dict) else b_payload
+                if isinstance(bodies, list) and bodies and isinstance(bodies[0], dict):
+                    meeting_url = str(bodies[0].get("meeting") or "")
+        elif isinstance(first_payload, dict) and str(first_payload.get("type", "")).endswith("/Body"):
+            meeting_url = str(first_payload.get("meeting") or "")
+        elif isinstance(first_payload, dict) and isinstance(first_payload.get("data"), list):
+            meeting_url = target_url
+
+        if not meeting_url:
+            return {
+                "connected": False,
+                "endpoint": target_url,
+                "meetings": [],
+                "message": "Der OParl-Endpunkt stellt keine Sitzungsliste (/meeting) bereit.",
+            }
+
+        m_raw, _, _ = safe_http_get(meeting_url, headers=headers, timeout=10)
+        m_payload = _json.loads(m_raw.decode("utf-8", errors="replace"))
+        raw_items = m_payload.get("data") if isinstance(m_payload, dict) else m_payload
+        if not isinstance(raw_items, list):
+            raw_items = []
+
+        today_iso = dt.date.today().isoformat()
+        parsed_meetings: List[Dict[str, Any]] = []
+        for m in raw_items:
+            if not isinstance(m, dict):
+                continue
+            start_iso = str(m.get("start") or "")
+            if len(start_iso) < 10:
+                continue
+            s_date = start_iso[:10]
+            if s_date < today_iso:
+                continue
+            s_time = start_iso[11:16] if len(start_iso) >= 16 and start_iso[10] in ("T", " ") else "18:00"
+            title = str(m.get("name") or "Sitzung").strip()[:160]
+            loc_obj = m.get("location")
+            location = str(loc_obj.get("description") or loc_obj.get("room") or "") if isinstance(loc_obj, dict) else ""
+            agenda_items: List[Dict[str, Any]] = []
+            for ag in (m.get("agendaItem") or [])[:50]:
+                if not isinstance(ag, dict):
+                    continue
+                ag_title = str(ag.get("name") or "").strip()[:240]
+                ag_num = str(ag.get("number") or "").strip()[:30]
+                is_pub = ag.get("public")
+                is_no = (is_pub is False)
+                if ag_title or ag_num:
+                    agenda_items.append({
+                        "top": f"TOP {ag_num}".strip() if ag_num and not ag_num.lower().startswith("top") else (ag_num or "TOP"),
+                        "title": ag_title,
+                        "position": "Offen",
+                        "speaker": "",
+                        "ref": "",
+                        "is_non_public": is_no,
+                        "notes": "",
+                        "result": "",
+                    })
+            parsed_meetings.append({
+                "ics_uid": str(m.get("id") or "")[:120],
+                "title": title,
+                "committee": title,
+                "session_date": s_date,
+                "start_time": s_time,
+                "location": location[:160],
+                "agenda_items": agenda_items,
+            })
+
+        parsed_meetings.sort(key=lambda x: (x["session_date"], x["start_time"]))
+        chosen = parsed_meetings[:max_meetings]
+        return {
+            "connected": True,
+            "endpoint": target_url,
+            "meetings": chosen,
+            "message": f"{len(chosen)} anstehende Sitzung(en) aus dem Ratsinformationssystem (OParl) geladen.",
+        }
+    except Exception as exc:
+        return {
+            "connected": False,
+            "endpoint": target_url,
+            "meetings": [],
+            "message": f"OParl-Sitzungen konnten nicht geladen werden: {exc}",
+        }
 
 
 # --- Citation & Snippet Matching ---

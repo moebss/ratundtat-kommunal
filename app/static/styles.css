@@ -2002,6 +2002,76 @@ textarea:focus {
   }
 }
 
+/* --- Sitzungs-Steuerung: Ampel-Votum, NÖ-Badge, Ratssaal-Spickzettel & Aufgaben --- */
+.votum-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.votum-pill--zustimmung { background: #e8f5ec; color: #166534; border: 1px solid #b7e1c4; }
+.votum-pill--ablehnung { background: #fdecec; color: #991b1b; border: 1px solid #f5c2c2; }
+.votum-pill--aenderung { background: #fef5e7; color: #9a5b13; border: 1px solid #f3d5a5; }
+.votum-pill--enthaltung { background: #f1f3f5; color: #475467; border: 1px solid #d0d5dd; }
+.votum-pill--offen { background: #f8f9fa; color: #52606d; border: 1px dashed #cbd2d9; }
+
+.no-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fdecec;
+  color: #991b1b;
+  border: 1px solid #f5c2c2;
+  letter-spacing: 0.02em;
+}
+
+.ratssaal-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--surface);
+}
+.ratssaal-card--no {
+  border-left: 3px solid #991b1b;
+  background: #fffafa;
+}
+.ratssaal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.task-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+}
+.task-item-row.is-done {
+  opacity: 0.62;
+  text-decoration: line-through;
+}
+
+@media (max-width: 720px) {
+  .task-quick-add {
+    grid-template-columns: 1fr !important;
+  }
+  .cal-agenda-grid-main {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}
+
 @media print {
   .topbar,
   .mode-bar,
