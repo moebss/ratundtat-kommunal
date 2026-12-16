@@ -2428,6 +2428,17 @@ button.btn-secondary.btn-small {
   :root {
     --touch-min: 44px;
   }
+  .tutorial-overlay {
+    padding: 12px;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+  .tutorial-modal {
+    max-width: calc(100vw - 24px) !important;
+    width: 100%;
+    padding: 16px;
+    overflow-x: hidden;
+  }
   .topbar-inner.navbar-main {
     padding: 8px 14px;
     gap: 8px;
