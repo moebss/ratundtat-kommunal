@@ -111,7 +111,7 @@ function fillExtendedForm(ext) {
     const countyTxt = ext.county_name ? ` · Zuständiger Landkreis: ${ext.county_name}` : "";
     opHint.textContent = ext.oparl_url
       ? `Ratsportal verbunden ✓${countyTxt} — Vorlagen, Sitzungen und Tagesordnungen lassen sich direkt laden.`
-      : `Wird beim Einrichten automatisch gesucht${countyTxt} (falls eure Stadt ein offenes Ratsportal anbietet).`;
+      : `Wird beim Einrichten automatisch gesucht${countyTxt} (falls Ihre Stadt ein offenes Ratsportal anbietet).`;
   }
   set("profLeitbild", ext.leitbild);
   set("profProgramm", ext.programm_kernforderungen);
@@ -364,8 +364,8 @@ function renderAttachedSources() {
 
   const typeLabel = {
     pdf: "PDF-Dokument",
-    url: "Web-Quelle",
-    oparl: "OParl-RIS",
+    url: "Internetseite",
+    oparl: "Ratsportal",
     manual: "Textauszug",
   };
 
@@ -434,7 +434,7 @@ function renderResult(result) {
       ${archiveInfo}
     </div>
     <p style="margin:0 0 6px;">${escapeHtml(comp.explanation || "")}</p>
-    <div style="font-size:12px;color:#334e68;">
+    <div class="inline-muted-meta">
       <strong>Antragsrecht:</strong> ${escapeHtml(comp.legal_basis_motion || "")} ·
       <strong>Fragerecht:</strong> ${escapeHtml(comp.legal_basis_inquiry || "")}
     </div>
@@ -458,8 +458,8 @@ function renderResult(result) {
         <p>${renderRichTextWithBadges(idea.summary)}</p>
         <div class="idea-open"><strong>Vor Ort zu klären:</strong> ${escapeHtml(idea.open_facts)}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;">
-          <button type="button" class="btn-secondary btn-small" data-save-idea-tracker="${idx}">Unter Laufende Anträge merken</button>
-          <button type="button" class="btn-link" data-save-idea-lib="${idx}" style="font-size:12.5px;">In Bibliothek ablegen</button>
+          <button type="button" class="btn-secondary btn-small" data-save-idea-tracker="${idx}">In „Unsere Anträge“ merken</button>
+          <button type="button" class="btn-link" data-save-idea-lib="${idx}">In Unterlagen ablegen</button>
         </div>
       </article>`
     )
@@ -483,7 +483,7 @@ function renderResult(result) {
         }),
       });
       if (r.ok) {
-        btn.textContent = "Unter Laufende Anträge ✓";
+        btn.textContent = "In „Unsere Anträge“ ✓";
         btn.disabled = true;
       }
     });
@@ -505,7 +505,7 @@ function renderResult(result) {
         }),
       });
       if (r.ok) {
-        btn.textContent = "In Bibliothek ✓";
+        btn.textContent = "In Unterlagen ✓";
         btn.disabled = true;
         refreshArchiveStats();
       }
@@ -550,7 +550,7 @@ function renderResult(result) {
           </div>
           <span class="badge-subtle">${escapeHtml(typeBadge[s.source_type] || s.source_type)}</span>
         </div>
-        <div style="font-size:12.5px;color:#52606d;">
+        <div class="inline-muted-meta">
           Herausgeber/Quelle: ${escapeHtml(s.publisher)} · Stand/Abruf: ${escapeHtml(s.date)}
           ${
             s.url
@@ -559,7 +559,7 @@ function renderResult(result) {
           }
         </div>
         <div class="audit-quote">
-          <strong>Extrahierte Belegstelle:</strong> „${escapeHtml(s.primary_quote || "")}“
+          <strong>Gefundene Textstelle:</strong> „${escapeHtml(s.primary_quote || "")}“
         </div>
       </div>`
     )
@@ -742,9 +742,9 @@ async function init() {
   if (glossaryBox && (cfg.glossary || []).length) {
     glossaryBox.innerHTML = cfg.glossary
       .map(
-        (g) => `<div class="audit-source-card" style="padding:9px 12px;">
-          <strong style="color:var(--primary);">${escapeHtml(g.term)}</strong>
-          <div style="font-size:13px;color:var(--ink);margin-top:2px;">${escapeHtml(g.explanation)}</div>
+        (g) => `<div class="audit-source-card">
+          <strong style="color:var(--accent);">${escapeHtml(g.term)}</strong>
+          <div class="helper-text" style="color:var(--ink);margin:2px 0 0;">${escapeHtml(g.explanation)}</div>
         </div>`
       )
       .join("");
@@ -755,12 +755,12 @@ async function init() {
     if (!box) return;
     box.innerHTML = (items || [])
       .map(
-        (it) => `<div class="audit-source-card" style="padding:9px 12px;">
+        (it) => `<div class="audit-source-card">
           <div class="audit-source-head">
             <strong>${escapeHtml(it.title)}</strong>
             <span class="${it.source_type === "media_source" ? "open-pill" : "cite-pill"}">${escapeHtml(it.paper_type)}</span>
           </div>
-          <div style="font-size:12.5px;color:#52606d;">
+          <div class="inline-muted-meta">
             ${escapeHtml(it.excerpt)}
             ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Öffnen ↗</a>` : ""}
           </div>
@@ -812,14 +812,14 @@ async function init() {
   // Local FTS5 Archive actions
   el("btnSeedArchive").addEventListener("click", async () => {
     const city = el("cityInput").value.trim() || "Kerpen";
-    showSourceStatus(`Lade Beispiel-Ratsarchiv für ${city} …`);
+    showSourceStatus(`Lade Beispieldaten für ${city} …`);
     const r = await fetch("/api/archive/seed-sample", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ city }),
     });
     const d = await r.json();
-    showSourceStatus(d.message || "Beispiel-Archiv geladen.", !r.ok);
+    showSourceStatus(d.message || "Beispieldaten geladen.", !r.ok);
     await refreshArchiveStats();
   });
 
@@ -849,7 +849,7 @@ async function init() {
     const d = await r.json();
     const items = d.items || [];
     if (!items.length) {
-      box.innerHTML = `<div class="helper-text">Keine Treffer im lokalen Archiv für ${escapeHtml(city)}. Lade z. B. ein PDF oder klicke „Beispiel-Archiv laden“.</div>`;
+      box.innerHTML = `<div class="helper-text">Keine Treffer in den Unterlagen für ${escapeHtml(city)}. Laden Sie z. B. ein PDF hoch oder klicken Sie auf „Beispieldaten laden“.</div>`;
       return;
     }
     box.innerHTML = items
@@ -879,7 +879,7 @@ async function init() {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const city = el("cityInput").value.trim() || "Kommune";
-    showSourceStatus(`Indiziere PDF „${file.name}“ seitenweise ins Archiv für ${city} …`);
+    showSourceStatus(`Lese PDF „${file.name}“ seitenweise in die Unterlagen für ${city} ein …`);
     const reader = new FileReader();
     reader.onload = async () => {
       try {
@@ -893,7 +893,7 @@ async function init() {
           }),
         });
         const d = await r.json();
-        if (!r.ok) throw new Error(d.detail || "Archiv-Indizierung fehlgeschlagen.");
+        if (!r.ok) throw new Error(d.detail || "Speichern in den Unterlagen fehlgeschlagen.");
         showSourceStatus(d.message);
         await refreshArchiveStats();
       } catch (err) {
@@ -918,7 +918,7 @@ async function init() {
   // PDF Upload -> Base64 extraction (+ optional auto-save to Library)
   const handlePdfFile = async (file) => {
     if (!file) return;
-    showSourceStatus(`Extrahiere PDF „${file.name}“ seitengenau …`);
+    showSourceStatus(`Lese PDF „${file.name}“ seitengenau ein …`);
     const reader = new FileReader();
     reader.onload = async () => {
       try {
@@ -944,7 +944,7 @@ async function init() {
             body: JSON.stringify({ city, filename: file.name, content_base64: b64 }),
           });
           if (rArch.ok) {
-            extraMsg = " & in der Bibliothek gespeichert";
+            extraMsg = " & in den Unterlagen gespeichert";
             await refreshArchiveStats();
           }
         }
@@ -976,7 +976,7 @@ async function init() {
   el("btnAddUrl").addEventListener("click", async () => {
     const url = el("urlSourceInput").value.trim();
     if (!url) return;
-    showSourceStatus("Lade und extrahiere Web-Quelle …");
+    showSourceStatus("Lade Internetseite und lese Text aus …");
     try {
       const r = await fetch("/api/sources/url", {
         method: "POST",
@@ -984,11 +984,11 @@ async function init() {
         body: JSON.stringify({ url }),
       });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || "URL konnte nicht geladen werden.");
+      if (!r.ok) throw new Error(data.detail || "Internetadresse konnte nicht geladen werden.");
       state.attachedSources.push(data);
       el("urlSourceInput").value = "";
       renderAttachedSources();
-      showSourceStatus(`Web-Quelle „${data.title}“ erfolgreich eingebunden.`);
+      showSourceStatus(`Internet-Quelle „${data.title}“ erfolgreich eingebunden.`);
     } catch (err) {
       showSourceStatus(err.message, true);
     }
@@ -1000,7 +1000,7 @@ async function init() {
     const query = el("oparlQueryInput").value.trim() || el("topicInput").value.trim();
     const customUrl = el("oparlCustomUrl").value.trim();
     const box = el("oparlResults");
-    box.innerHTML = `<div class="helper-text">Frage OParl-Schnittstelle ab …</div>`;
+    box.innerHTML = `<div class="helper-text">Frage öffentliches Ratsportal ab …</div>`;
     try {
       const r = await fetch("/api/sources/oparl", {
         method: "POST",
@@ -1008,7 +1008,7 @@ async function init() {
         body: JSON.stringify({ city, query, custom_oparl_url: customUrl }),
       });
       const data = await r.json();
-      showSourceStatus(data.message || "OParl-Abfrage abgeschlossen.", !data.connected);
+      showSourceStatus(data.message || "Abfrage des Ratsportals abgeschlossen.", !data.connected);
       const papers = data.papers || [];
       box.innerHTML = papers
         .map(
@@ -1044,7 +1044,7 @@ async function init() {
     const publisher = el("manualPublisher").value.trim() || "Interne Fraktionsunterlage";
     const excerpt = el("manualExcerpt").value.trim();
     if (!title || !excerpt) {
-      showSourceStatus("Bitte Titel und Textauszug für die manuelle Quelle angeben.", true);
+      showSourceStatus("Bitte Titel und Textauszug für die eigene Quelle angeben.", true);
       return;
     }
     state.attachedSources.push({
@@ -1260,11 +1260,11 @@ async function init() {
     setAccountPillLabel(`${u.display_name} · ${f.name || "Fraktion"}`);
     const isAdmin = u.member_role === "vorsitz" || u.member_role === "geschaeftsstelle";
     el("factionWorkspaceBanner").innerHTML = `
-      <h3>Fraktions-Umgebung: ${escapeHtml(f.name || "Fraktion")}</h3>
+      <h3>Fraktionsbereich: ${escapeHtml(f.name || "Fraktion")}</h3>
       <div class="jurisdiction-meta">
         <span class="j-tag">Kommune: ${escapeHtml(f.city || "")} (${escapeHtml(f.state_code || "")})</span>
         <span class="j-tag">Einladungscode: <strong>${escapeHtml(f.invite_code || "")}</strong></span>
-        <span class="j-tag">Deine Rolle: ${escapeHtml(humanRole(u.member_role))}</span>
+        <span class="j-tag">Ihre Rolle: ${escapeHtml(humanRole(u.member_role))}</span>
       </div>
       ${isAdmin ? `<div style="margin-top:8px;"><button type="button" id="btnRotateInvite" class="btn-secondary btn-small">Neuen Einladungscode erzeugen (alten sperren)</button></div>` : ""}`;
     if (isAdmin && el("btnRotateInvite")) {
@@ -1292,16 +1292,16 @@ async function init() {
         const adminControls =
           isAdmin && !isSelf
             ? `<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
-                <select class="select-compact" data-member-role="${escapeHtml(m.id)}" aria-label="Rolle für ${escapeHtml(m.display_name)}" style="max-width:195px;padding:3px 6px;font-size:12.5px;">
+                <select class="select-compact compact-control" data-member-role="${escapeHtml(m.id)}" aria-label="Rolle für ${escapeHtml(m.display_name)}" style="max-width:195px;">
                   ${roleOpts.map((r) => `<option value="${r}" ${r === m.member_role ? "selected" : ""}>${escapeHtml(humanRole(r))}</option>`).join("")}
                 </select>
-                <button type="button" class="btn-link" data-remove-member="${escapeHtml(m.id)}" style="color:#9b1c1c;font-size:12.5px;">Entfernen &amp; sperren</button>
+                <button type="button" class="btn-link" data-remove-member="${escapeHtml(m.id)}" style="color:var(--danger-ink);">Entfernen &amp; sperren</button>
               </div>`
             : "";
-        return `<div class="audit-source-card" style="padding:8px 10px;">
+        return `<div class="audit-source-card">
           <strong>${escapeHtml(m.display_name)}</strong> (${escapeHtml(m.role_title)}) ·
-          <span class="badge-subtle">${escapeHtml(humanRole(m.member_role))}</span>${isSelf ? ' <span class="cite-pill">Du</span>' : ""}
-          <div style="font-size:12px;color:#52606d;">${escapeHtml(m.email)}</div>
+          <span class="badge-subtle">${escapeHtml(humanRole(m.member_role))}</span>${isSelf ? ' <span class="cite-pill">Sie</span>' : ""}
+          <div class="inline-muted-meta">${escapeHtml(m.email)}</div>
           ${adminControls}
         </div>`;
       })
@@ -1410,7 +1410,7 @@ async function init() {
       const cur = el("uProfCurPwd") ? el("uProfCurPwd").value : "";
       const nw = el("uProfNewPwd") ? el("uProfNewPwd").value : "";
       if (!cur || nw.length < 6) {
-        return authMsg("Bitte gib dein aktuelles Passwort und ein neues Passwort mit mindestens 6 Zeichen an.", true);
+        return authMsg("Bitte geben Sie Ihr aktuelles Passwort und ein neues Passwort mit mindestens 6 Zeichen an.", true);
       }
       withBusyButton(el("btnChangePassword"), "Ändere …", async () => {
         const r = await fetch("/api/auth/change-password", {
@@ -1455,7 +1455,7 @@ async function init() {
         box.textContent = "Einstellungen gespeichert und direkt angewendet.";
         box.classList.remove("error", "hidden");
       } catch (_) {
-        box.textContent = "Verbindung zum Server fehlgeschlagen.";
+        box.textContent = "Keine Verbindung zum Dienst.";
         box.classList.add("error");
         box.classList.remove("hidden");
       }
@@ -1513,7 +1513,7 @@ async function init() {
     muniActiveIdx = -1;
 
     if (!muniMatches.length) {
-      muniList.innerHTML = `<div class="combo-item" style="cursor:default;color:#52606d;">Kein Eintrag in der Vorauswahl – du kannst „${escapeHtml(filterText.trim())}“ einfach direkt übernehmen.</div>`;
+      muniList.innerHTML = `<div class="combo-item inline-muted-meta" style="cursor:default;">Kein Eintrag in der Vorauswahl – Sie können „${escapeHtml(filterText.trim())}“ einfach direkt übernehmen.</div>`;
     } else {
       muniList.innerHTML = muniMatches
         .map(
@@ -1586,7 +1586,7 @@ async function init() {
       };
 
       if (!navigator.geolocation) {
-        fallbackGraceful("Standorterkennung ist in diesem Browser nicht verfügbar – wähle deine Kommune einfach direkt in der Liste oben aus.");
+        fallbackGraceful("Standorterkennung ist in diesem Browser nicht verfügbar – wählen Sie Ihre Kommune direkt oben in der Liste aus.");
         return;
       }
 
@@ -1603,13 +1603,13 @@ async function init() {
             const { latitude, longitude } = pos.coords;
             const r = await fetch(`/api/geo/locate?lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`);
             if (!r.ok) {
-              fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wähle deine Kommune einfach direkt in der Liste aus.");
+              fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wählen Sie Ihre Kommune direkt in der Liste aus.");
               return;
             }
             const data = await r.json();
             const m = data.match;
             if (!m) {
-              fallbackGraceful("Kein passender Ort gefunden – wähle deine Kommune einfach direkt in der Liste aus.");
+              fallbackGraceful("Kein passender Ort gefunden – wählen Sie Ihre Kommune direkt in der Liste aus.");
               return;
             }
             // Pre-select visibly and allow 1-click accept OR 1-click change
@@ -1618,7 +1618,7 @@ async function init() {
                 <strong>Standort-Vorschlag:</strong> ${escapeHtml(m.name)} (${escapeHtml(m.kind)} · ${escapeHtml(m.state_name)})
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn-primary" id="btnAcceptGeo" style="width:auto;margin:0;padding:4px 10px;font-size:12.5px;">Übernehmen</button>
+                <button type="button" class="btn-primary btn-small compact-control" id="btnAcceptGeo" style="width:auto;margin:0;">Übernehmen</button>
                 <button type="button" class="btn-secondary btn-small" id="btnChangeGeo">Ändern</button>
               </div>`;
             sugBox.classList.remove("hidden");
@@ -1636,13 +1636,13 @@ async function init() {
               }
             });
           } catch (_) {
-            fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wähle deine Kommune einfach direkt in der Liste aus.");
+            fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wählen Sie Ihre Kommune direkt in der Liste aus.");
           }
         },
         () => {
           btn.disabled = false;
           btn.textContent = oldTxt;
-          fallbackGraceful("Standort wurde nicht freigegeben – wähle deine Kommune oder deinen Kreis einfach direkt in der Liste aus.");
+          fallbackGraceful("Standort wurde nicht freigegeben – wählen Sie Ihre Kommune oder Ihren Kreis direkt in der Liste aus.");
         },
         { timeout: 8000, maximumAge: 300000 }
       );
@@ -1656,7 +1656,7 @@ async function init() {
       const msg = el("quickSetupMsg");
       const old = btn.textContent;
       btn.disabled = true;
-      btn.textContent = "Richte Bibliothek ein …";
+      btn.textContent = "Richte Unterlagen ein …";
       try {
         const chosenCity = el("cityInput").value.trim() || "Kerpen";
         const chosenState = el("stateSelect").value || "NW";
@@ -1721,7 +1721,7 @@ async function init() {
   const hookGuides = {
     slack: {
       ph: "Empfangs-Adresse aus Slack hier einfügen …",
-      html: "<strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ euren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse einfügen und auf „Test senden“ klicken.",
+      html: "<strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ Ihren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse einfügen und auf „Test senden“ klicken.",
     },
     discord: {
       ph: "Empfangs-Adresse aus Discord hier einfügen …",
@@ -1733,7 +1733,7 @@ async function init() {
     },
     n8n: {
       ph: "Weiterleitungs-Adresse (z. B. für automatische E-Mails) …",
-      html: "<strong>E-Mail-Weiterleitung:</strong> 1. In eurem Automatisierungsdienst eine Empfangs-Adresse anlegen und mit E-Mail-Versand an die Fraktion verbinden. 2. Adresse hier eintragen.",
+      html: "<strong>E-Mail-Weiterleitung:</strong> 1. In Ihrem Automatisierungsdienst eine Empfangs-Adresse anlegen und mit E-Mail-Versand an die Fraktion verbinden. 2. Adresse hier eintragen.",
     },
   };
 
@@ -1749,7 +1749,7 @@ async function init() {
 
   if (el("btnTestWebhook")) {
     el("btnTestWebhook").addEventListener("click", async () => {
-      radarStatus("Sende Test-Nachricht an euren Fraktions-Chat …");
+      radarStatus("Sende Test-Nachricht an Ihren Fraktions-Chat …");
       const r = await fetch("/api/radar/webhook-test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1759,7 +1759,7 @@ async function init() {
       radarStatus(
         r.ok
           ? "Test-Nachricht erfolgreich gesendet ✓"
-          : (d.detail || "Die Test-Nachricht konnte nicht zugestellt werden. Bitte prüfe die Empfangs-Adresse und versuche es erneut."),
+          : (d.detail || "Die Test-Nachricht konnte nicht zugestellt werden. Bitte prüfen Sie die Empfangs-Adresse und versuchen Sie es erneut."),
         !r.ok
       );
     });
@@ -1799,7 +1799,7 @@ async function init() {
       if (mode === "register" && el("gateRegInvite")) el("gateRegInvite").value = "";
       if (mode === "join" && el("gateRegFaction")) el("gateRegFaction").value = "";
       if (el("btnGateRegister")) {
-        el("btnGateRegister").textContent = mode === "join" ? "Mit Einladungscode beitreten" : "Fraktions-Umgebung anlegen";
+        el("btnGateRegister").textContent = mode === "join" ? "Mit Einladungscode beitreten" : "Fraktionsbereich anlegen";
       }
     };
     el("tabGateLogin").addEventListener("click", () => setGateTab("login"));
@@ -1842,7 +1842,7 @@ async function init() {
 
   if (el("btnGateLogin")) {
     el("btnGateLogin").addEventListener("click", () => {
-      withBusyButton(el("btnGateLogin"), "Melde an …", async () => {
+      withBusyButton(el("btnGateLogin"), "Anmeldung läuft …", async () => {
         try {
           const r = await fetch("/api/auth/login", {
             method: "POST",
@@ -1853,13 +1853,13 @@ async function init() {
             }),
           });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok) return gateMsg(d.detail || "Anmeldung nicht möglich. Bitte prüfe E-Mail und Passwort.", true);
+          if (!r.ok) return gateMsg(d.detail || "Anmeldung nicht möglich. Bitte prüfen Sie E-Mail-Adresse und Passwort.", true);
           localStorage.setItem("ratspilot_token", d.token);
           el("gateLoginPassword").value = "";
           renderAuthContext(d);
           showAppShell(true);
         } catch (_) {
-          gateMsg("Verbindung zum Server fehlgeschlagen. Bitte prüfe, ob RatUndTat läuft, und versuche es erneut.", true);
+          gateMsg("Keine Verbindung zum Dienst. Bitte prüfen Sie, ob RatUndTat gestartet ist, und versuchen Sie es erneut.", true);
         }
       });
     });
@@ -1867,7 +1867,7 @@ async function init() {
 
   if (el("btnGateRegister")) {
     el("btnGateRegister").addEventListener("click", () => {
-      withBusyButton(el("btnGateRegister"), "Lege Konto an …", async () => {
+      withBusyButton(el("btnGateRegister"), "Konto wird angelegt …", async () => {
         try {
           const r = await fetch("/api/auth/register", {
             method: "POST",
@@ -1881,13 +1881,13 @@ async function init() {
             }),
           });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok) return gateMsg(d.detail || "Registrierung nicht möglich. Bitte prüfe deine Angaben.", true);
+          if (!r.ok) return gateMsg(d.detail || "Anmeldung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben.", true);
           localStorage.setItem("ratspilot_token", d.token);
           el("gateRegPassword").value = "";
           renderAuthContext(d);
           showAppShell(true);
         } catch (_) {
-          gateMsg("Verbindung zum Server fehlgeschlagen. Bitte prüfe, ob RatUndTat läuft, und versuche es erneut.", true);
+          gateMsg("Keine Verbindung zum Dienst. Bitte prüfen Sie, ob RatUndTat gestartet ist, und versuchen Sie es erneut.", true);
         }
       });
     });
@@ -1962,7 +1962,7 @@ async function init() {
 
     const newCount = (b.meta && typeof b.meta.new_hits_count === "number") ? b.meta.new_hits_count : 0;
     const newsItems = b.news_impulses || [];
-    const newsNote = (b.meta && b.meta.news_note) ? `<div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">${escapeHtml(b.meta.news_note)}</div>` : "";
+    const newsNote = (b.meta && b.meta.news_note) ? `<div class="inline-muted-meta" style="margin-top:4px;">${escapeHtml(b.meta.news_note)}</div>` : "";
     cards.push(
       `<div class="jurisdiction-card" style="margin-bottom:14px;">
         <strong>Tages-Übersicht vom ${escapeHtml(b.meta?.briefing_date || "")} (${escapeHtml(b.meta?.city || "")})</strong> ·
@@ -1973,11 +1973,11 @@ async function init() {
     );
 
     if (newsItems.length) {
-      cards.push(`<h3 style="margin:6px 0 8px;font-size:14.5px;color:var(--ink);">Aus Lokalpresse &amp; Regionalnachrichten</h3>`);
+      cards.push(`<h3 class="ui-subhead" style="margin:6px 0 8px;">Aus Lokalpresse &amp; Regionalnachrichten</h3>`);
       newsItems.forEach((ni, nidx) => {
         const sm = ni.suggested_measure;
         const libHtml = (ni.library_hits || []).length
-          ? `<div style="font-size:12.5px;margin-top:6px;color:var(--ink-secondary);"><strong>Passend in eurer Bibliothek:</strong> ${ni.library_hits
+          ? `<div class="helper-text" style="margin:6px 0 0;color:var(--ink-secondary);"><strong>Passend in Ihren Unterlagen:</strong> ${ni.library_hits
               .map((h) => `${h.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}<span class="badge-subtle">${escapeHtml(h.title)}</span>`)
               .join(" ")}</div>`
           : "";
@@ -1990,11 +1990,11 @@ async function init() {
               </div>
               <button type="button" class="btn-secondary btn-small" data-news-open="${nidx}">Als Antrag übernehmen →</button>
             </div>
-            <div style="font-weight:600;font-size:14.5px;margin:4px 0;color:var(--ink);">
+            <div class="ui-subhead" style="margin:4px 0;">
               ${ni.url ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--border-strong);">${escapeHtml(ni.headline)} ↗</a>` : escapeHtml(ni.headline)}
             </div>
-            ${ni.summary ? `<div style="font-size:13px;color:var(--ink-secondary);margin-bottom:6px;">${escapeHtml(ni.summary)}</div>` : ""}
-            <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:4px;">${escapeHtml(ni.committee || "")} · ${escapeHtml(ni.competency_status || "")}</div>
+            ${ni.summary ? `<div class="helper-text" style="margin:0 0 6px;color:var(--ink-secondary);">${escapeHtml(ni.summary)}</div>` : ""}
+            <div class="inline-muted-meta" style="margin-bottom:4px;">${escapeHtml(ni.committee || "")} · ${escapeHtml(ni.competency_status || "")}</div>
             ${sm ? `<div class="audit-quote"><strong>Mögliche Initiative:</strong> ${escapeHtml(sm.title)} — ${escapeHtml(sm.summary)}</div>` : ""}
             ${libHtml}
           </div>`
@@ -2005,7 +2005,7 @@ async function init() {
     if ((b.due_motions || []).length) {
       cards.push(
         `<div class="open-checks-box">
-          <h4>Fällige Wiedervorlagen im Laufende Anträge (${b.due_motions.length})</h4>
+          <h4>Fällige Wiedervorlagen in „Unsere Anträge“ (${b.due_motions.length})</h4>
           <ul>${b.due_motions
             .map((m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}, Wiedervorlage: ${escapeHtml(m.followup_date)})</li>`)
             .join("")}</ul>
@@ -2014,18 +2014,18 @@ async function init() {
     }
 
     if ((b.impulses || []).length) {
-      cards.push(`<h3 style="margin:14px 0 8px;font-size:14.5px;color:var(--ink);">Eure laufenden Schwerpunktthemen</h3>`);
+      cards.push(`<h3 class="ui-subhead" style="margin:14px 0 8px;">Ihre laufenden Schwerpunktthemen</h3>`);
     }
 
     (b.impulses || []).forEach((imp, idx) => {
       const sm = imp.suggested_measure;
       const budHtml = (imp.budget_hits || []).length
-        ? `<div style="font-size:12.5px;margin-top:6px;"><strong>Haushaltsstellen:</strong><ul>${imp.budget_hits
+        ? `<div class="helper-text" style="margin:6px 0 0;color:var(--ink);"><strong>Haushaltsstellen:</strong><ul>${imp.budget_hits
             .map((bh) => `<li>${bh.is_new ? '<span class="open-pill">NEU</span> ' : ''}<span class="cite-pill">${escapeHtml(bh.level_label)}</span> <strong>${escapeHtml(bh.title)}</strong>: ${escapeHtml(bh.excerpt)}</li>`)
             .join("")}</ul></div>`
         : "";
       const papHtml = (imp.paper_hits || []).length
-        ? `<div style="font-size:12.5px;margin-top:4px;"><strong>Drucksachen:</strong> ${imp.paper_hits
+        ? `<div class="helper-text" style="margin:4px 0 0;color:var(--ink);"><strong>Drucksachen:</strong> ${imp.paper_hits
             .map((ph) => `${ph.is_new ? '<span class="open-pill">NEU</span> ' : ''}<span class="badge-subtle">${escapeHtml(ph.level_label)}: ${escapeHtml(ph.title)}</span>`)
             .join(" ")}</div>`
         : "";
@@ -2034,9 +2034,9 @@ async function init() {
         `<div class="audit-source-card">
           <div class="audit-source-head">
             <div><span class="idea-instrument">${escapeHtml(sm ? sm.instrument : "Impuls")}</span> <strong>${escapeHtml(imp.topic)}</strong></div>
-            <button type="button" class="btn-secondary btn-small" data-radar-open="${idx}">Als Antrag in „Ideen &amp; Anträge“ öffnen →</button>
+            <button type="button" class="btn-secondary btn-small" data-radar-open="${idx}">Als Antrag in „Schreiben &amp; Prüfen“ öffnen →</button>
           </div>
-          <div style="font-size:12.5px;color:#52606d;margin-bottom:6px;">${escapeHtml(imp.committee)} · ${escapeHtml(imp.competency_status)}</div>
+          <div class="inline-muted-meta" style="margin-bottom:6px;">${escapeHtml(imp.committee)} · ${escapeHtml(imp.competency_status)}</div>
           ${sm ? `<div class="audit-quote"><strong>${escapeHtml(sm.title)}:</strong> ${escapeHtml(sm.summary)}</div>` : ""}
           ${budHtml}
           ${papHtml}
@@ -2106,8 +2106,8 @@ async function init() {
               <span class="idea-instrument">${escapeHtml(l.label)}</span>
               <span class="cite-pill">${l.budget_pages} Haushalt-S. · ${l.total_entries} Dok.</span>
             </div>
-            <p style="font-size:13px;margin:2px 0 4px;">${escapeHtml(l.plain_summary || "")}</p>
-            <div style="font-size:12px;">
+            <p style="margin:2px 0 4px;">${escapeHtml(l.plain_summary || "")}</p>
+            <div class="helper-text" style="margin:0;color:var(--ink-secondary);">
               <strong style="color:var(--cite-ink);">✓ Hier richtig:</strong>
               <ul style="margin:2px 0 6px;padding-left:16px;">
                 ${(l.yes_examples || l.responsibilities || []).slice(0, 3).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
@@ -2121,7 +2121,7 @@ async function init() {
                   : ""
               }
             </div>
-            <div style="font-size:11.5px;color:#52606d;">Quelle/Portal: ${escapeHtml(l.portal_hint)}</div>
+            <div class="inline-muted-meta">Quelle/Portal: ${escapeHtml(l.portal_hint)}</div>
           </article>`
         )
         .join("");
@@ -2130,7 +2130,7 @@ async function init() {
       const hd = await rHist.json();
       const items = hd.items || [];
       el("radarHistorySelect").innerHTML =
-        `<option value="">Frühere Briefings (${items.length})</option>` +
+        `<option value="">Frühere Übersichten (${items.length})</option>` +
         items.map((it) => `<option value="${it.id}">#${it.id} · ${escapeHtml(it.briefing_date)} (${escapeHtml(it.city)})</option>`).join("");
       if (items.length && !currentRadarBriefing) {
         const rb = await fetch(`/api/radar/briefings/${items[0].id}`);
@@ -2160,16 +2160,16 @@ async function init() {
       el("radarWebhookUrl").value = "";
       el("radarWebhookStatus").textContent = saved.has_webhook_url ? "(gespeichert ✓)" : "(nicht hinterlegt)";
     }
-    const errText = r.ok ? "Tages-Radar-Zeitplan, Feeds & Webhook gespeichert." : ((await r.json().catch(() => ({}))).detail || "Speichern fehlgeschlagen.");
+    const errText = r.ok ? "Zeitplan & Nachrichten-Einstellungen gespeichert." : ((await r.json().catch(() => ({}))).detail || "Speichern fehlgeschlagen.");
     radarStatus(errText, !r.ok);
   });
 
   el("btnSendRadarWebhook").addEventListener("click", async () => {
     if (!currentRadarBriefing || !currentRadarBriefing.id) {
-      radarStatus("Bitte zuerst ein Tages-Briefing erzeugen.", true);
+      radarStatus("Bitte zuerst eine Tages-Übersicht erstellen.", true);
       return;
     }
-    radarStatus("Sende Tages-Briefing an Webhook …");
+    radarStatus("Sende Tages-Übersicht an Fraktions-Chat …");
     const r = await fetch(`/api/radar/briefings/${currentRadarBriefing.id}/webhook`, { method: "POST" });
     const d = await r.json().catch(() => ({}));
     radarStatus(d.message || d.detail || (r.ok ? "Gesendet ✓" : "Fehler"), !r.ok);
@@ -2190,8 +2190,8 @@ async function init() {
       const customRssUrl = el("radarCustomRssUrl") ? el("radarCustomRssUrl").value.trim() : "";
       radarStatus(
         includeNews
-          ? "Lade tagesaktuelle Lokal- & Regionalmeldungen und gleicht Bibliothek ab …"
-          : "Erstelle Tages-Übersicht aus Bibliothek & Schwerpunkten …"
+          ? "Lade tagesaktuelle Lokal- & Regionalmeldungen und gleiche mit den Unterlagen ab …"
+          : "Erstelle Tages-Übersicht aus Unterlagen & Schwerpunkten …"
       );
       const rawTopics = el("radarTopics").value.trim();
       const topics = rawTopics ? rawTopics.split(",").map((s) => s.trim()).filter(Boolean) : [];
@@ -2217,7 +2217,7 @@ async function init() {
         radarStatus(`Tages-Übersicht erstellt: ${nCount} aktuelle Zeitungsmeldung(en) & ${(d.impulses || []).length} Schwerpunktthemen.`);
         await refreshRadarView();
       } catch (_) {
-        radarStatus("Verbindung zum Server fehlgeschlagen. Bitte versuche es erneut.", true);
+        radarStatus("Keine Verbindung zum Dienst. Bitte versuchen Sie es erneut.", true);
       }
     });
   });
@@ -2353,7 +2353,7 @@ async function init() {
                     <div><strong>${escapeHtml(h.title)}</strong> <span class="cite-pill">S. ${h.page}</span></div>
                     <button type="button" class="btn-secondary btn-small" data-lib-budget-use="${idx}">Als Deckungsquelle in Antrag übernehmen</button>
                   </div>
-                  <div style="font-size:12.5px;margin:4px 0;">
+                  <div class="inline-muted-meta" style="margin:4px 0;color:var(--ink-secondary);">
                     <strong>Produktkonten:</strong> ${(h.accounts || []).join(", ") || "keine erkannt"} ·
                     <strong>Beträge:</strong> ${(h.amounts || []).join(" · ") || "keine erkannt"}
                   </div>
@@ -2361,7 +2361,7 @@ async function init() {
                 </div>`
               )
               .join("")
-          : `<div class="helper-text">Keine Haushaltsstellen zu „${escapeHtml(q)}“ gefunden. Lade links einen Haushaltsplan als PDF hoch oder wähle ein anderes Stichwort.</div>`;
+          : `<div class="helper-text">Keine Haushaltsstellen zu „${escapeHtml(q)}“ gefunden. Laden Sie links einen Haushaltsplan als PDF hoch oder wählen Sie ein anderes Stichwort.</div>`;
         box.querySelectorAll("[data-lib-budget-use]").forEach((ubtn) => {
           ubtn.addEventListener("click", () => {
             const hit = hits[Number(ubtn.getAttribute("data-lib-budget-use"))];
@@ -2415,7 +2415,7 @@ async function init() {
         : cachedLibItems.filter((it) => classifyLibItemCategory(it) === activeLibCategory);
     el("libCountBadge").textContent = `${items.length} Dokument${items.length === 1 ? "" : "e"}`;
     if (!items.length) {
-      el("libList").innerHTML = `<div class="helper-text">Noch keine Unterlagen in dieser Kategorie. Lade links ein PDF hoch oder füge einen Link hinzu.</div>`;
+      el("libList").innerHTML = `<div class="helper-text">Noch keine Unterlagen in dieser Kategorie. Laden Sie links ein PDF hoch oder fügen Sie einen Link hinzu.</div>`;
       return;
     }
     el("libList").innerHTML = items
@@ -2430,14 +2430,14 @@ async function init() {
               <span class="badge-subtle">${escapeHtml(libTypeLabel[it.source_type] || it.source_type)}</span>
             </div>
           </div>
-          <div style="font-size:12.5px;color:#52606d;margin-bottom:8px;">
-            ${escapeHtml(it.city)} · ${it.pages} Seite(n) · ${Math.round((it.chars || 0) / 1000)}k Zeichen · Stand ${escapeHtml(it.doc_date || "")} · hinzugefügt ${escapeHtml((it.indexed_at || "").slice(0, 10))}
+          <div class="inline-muted-meta" style="margin-bottom:8px;">
+            ${escapeHtml(it.city)} · ${it.pages} Seite(n) · ca. ${Math.round((it.chars || 0) / 1000)} Tsd. Zeichen · Stand ${escapeHtml(it.doc_date || "")} · hinzugefügt ${escapeHtml((it.indexed_at || "").slice(0, 10))}
             ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-secondary btn-small" data-lib-view="${it.first_id}">Ansehen</button>
             <button type="button" class="btn-secondary btn-small" data-lib-use="${it.first_id}">Als Quelle nutzen</button>
-            <button type="button" class="btn-link" data-lib-del="${it.first_id}" style="color:#9b1c1c;">Löschen</button>
+            <button type="button" class="btn-link" data-lib-del="${it.first_id}" style="color:var(--danger-ink);">Löschen</button>
           </div>
         </div>`
       )
@@ -2451,13 +2451,13 @@ async function init() {
       const rel = doc.related || [];
       const relHtml = rel.length
         ? `<div class="jurisdiction-card" style="margin-bottom:14px;">
-            <h3>Verknüpfte Dokumente in eurer Wissensdatenbank (${rel.length})</h3>
-            <ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">
+            <h3>Verknüpfte Dokumente in Ihren Unterlagen (${rel.length})</h3>
+            <ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">
               ${rel
                 .map(
                   (x) => `<li style="margin-bottom:6px;"><span class="cite-pill">${escapeHtml(libTypeLabel[x.source_type] || x.source_type)}</span> ${x.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}${
                     x.first_id
-                      ? `<button type="button" class="btn-link" data-lib-jump="${x.first_id}" style="font-weight:600;padding:0;text-align:left;">${escapeHtml(x.title)}</button>`
+                      ? `<button type="button" class="btn-link" data-lib-jump="${x.first_id}" style="font-weight:600;text-align:left;">${escapeHtml(x.title)}</button>`
                       : `<strong>${escapeHtml(x.title)}</strong>`
                   }: ${escapeHtml(x.excerpt)}</li>`
                 )
@@ -2505,7 +2505,7 @@ async function init() {
 
     el("libList").querySelectorAll("[data-lib-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        if (!confirm("Dokument aus der Bibliothek löschen?")) return;
+        if (!confirm("Dokument aus den Unterlagen löschen?")) return;
         await fetch(`/api/library/${btn.getAttribute("data-lib-del")}`, { method: "DELETE" });
         el("libPreviewBox").classList.add("hidden");
         await refreshLibrary();
@@ -2619,13 +2619,13 @@ async function init() {
           }),
         });
         if (r.ok) {
-          btn.textContent = "In Bibliothek ✓";
+          btn.textContent = "In Unterlagen ✓";
           await refreshArchiveStats();
           if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
           setTimeout(() => (btn.textContent = old), 1800);
         }
       } catch (_) {
-        showGenerateStatus("Entwurf konnte nicht in der Bibliothek gespeichert werden.", true);
+        showGenerateStatus("Entwurf konnte nicht in den Unterlagen gespeichert werden.", true);
       }
     });
   }
@@ -2638,7 +2638,7 @@ async function init() {
         const r = await fetch("/api/storage/stats");
         if (r.ok) {
           const s = await r.json();
-          box.textContent = `Gesamtspeicher: ${s.total_mb} MB (Bibliothek: ${s.library_db_kb} KB · App-Daten: ${s.app_db_kb} KB · ${s.motions_count} Anträge · ${s.sessions_count} Sitzungen)`;
+          box.textContent = `Gesamtspeicher: ${s.total_mb} MB (Unterlagen: ${s.library_db_kb} KB · App-Daten: ${s.app_db_kb} KB · ${s.motions_count} Anträge · ${s.sessions_count} Sitzungen)`;
         }
       } catch (_) {}
     }
@@ -2658,7 +2658,7 @@ async function init() {
             : "Lokale Vorlagen (kein zentraler Server-KI-Key gesetzt)";
           const sbTxt = d.supabase_configured ? "Verbunden" : "Lokal (SQLite)";
           saasBox.innerHTML = `
-            <div style="font-size:13.5px;display:flex;flex-direction:column;gap:5px;">
+            <div class="helper-text" style="margin:0;color:var(--ink);display:flex;flex-direction:column;gap:5px;">
               <div><strong>Zentrale KI:</strong> ${llmTxt}</div>
               <div><strong>Monats-Kontingent (${escapeHtml(u.month || "")}):</strong> ${u.used_cloud_calls || 0} von ${u.monthly_limit || 100} Cloud-KI-Entwürfen genutzt (${u.used_total_calls || 0} gesamt inkl. lokal)</div>
               <div><strong>Mandanten-Speicher:</strong> ${sbTxt} · <strong>Pflicht-Login:</strong> ${d.require_auth ? "Aktiv (Produktion)" : "Aus (Demo/Lokal)"}</div>
@@ -2674,7 +2674,7 @@ async function init() {
       const btn = el("btnOptimizeStorage");
       const old = btn.textContent;
       btn.disabled = true;
-      btn.textContent = "Optimiere Datenbank …";
+      btn.textContent = "Speicher wird aufgeräumt …";
       try {
         const r = await fetch("/api/storage/optimize", { method: "POST" });
         const d = await r.json();
@@ -2764,12 +2764,12 @@ async function init() {
       }, 2200);
       if (genMsg) {
         genMsg.textContent = assignedSessionLabel
-          ? `Unter „Laufende Anträge“ gespeichert und Sitzung (${assignedSessionLabel}) zugeordnet ✓`
-          : "Unter „Laufende Anträge“ gespeichert ✓ (inkl. vollständigem Text).";
+          ? `In „Unsere Anträge“ gespeichert und Sitzung (${assignedSessionLabel}) zugeordnet ✓`
+          : "In „Unsere Anträge“ gespeichert ✓ (inkl. vollständigem Text).";
         genMsg.classList.remove("error", "hidden");
       }
     } else if (genMsg) {
-      genMsg.textContent = "Speichern fehlgeschlagen. Bitte versuche es noch einmal.";
+      genMsg.textContent = "Speichern fehlgeschlagen. Bitte versuchen Sie es noch einmal.";
       genMsg.classList.add("error");
       genMsg.classList.remove("hidden");
     }
@@ -2965,7 +2965,7 @@ async function init() {
       calStatus(sessionId ? "Antrag der Sitzung zugeordnet." : "Zuordnung entfernt.");
       await refreshCalendarView();
     } catch (_) {
-      calStatus("Verbindung zum Server fehlgeschlagen.", true);
+      calStatus("Keine Verbindung zum Dienst.", true);
     }
   }
 
@@ -2986,7 +2986,7 @@ async function init() {
       el("calUnassignedBadge").textContent = `${unassigned.length} offen`;
 
       if (!unassigned.length) {
-        el("calMotionPool").innerHTML = `<div class="helper-text">Alle offenen Anträge sind bereits zugeordnet — oder lege im Laufende Anträge bzw. bei einem neuen Antrag einen Vorgang an.</div>`;
+        el("calMotionPool").innerHTML = `<div class="helper-text">Alle offenen Anträge sind bereits zugeordnet — oder legen Sie unter „Unsere Anträge“ bzw. bei einem neuen Antrag einen Vorgang an.</div>`;
       } else {
         const sessOpts = sessions
           .map((s) => `<option value="${s.id}">${escapeHtml(s.session_date)} · ${escapeHtml(s.title)}</option>`)
@@ -2995,18 +2995,18 @@ async function init() {
           .map(
             (m) => `<div class="cal-motion-chip" draggable="true" data-drag-motion="${m.id}">
               <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
-                <strong style="font-size:13.5px;">${escapeHtml(m.title)}</strong>
+                <strong class="ui-subhead" style="margin:0;">${escapeHtml(m.title)}</strong>
                 <span class="badge-subtle">${escapeHtml(m.motion_type)}</span>
               </div>
               ${
                 sessions.length
                   ? `<div style="display:flex;gap:6px;align-items:center;">
-                      <select class="select-compact" data-quick-assign-motion="${m.id}" style="flex:1;padding:4px 8px;font-size:12.5px;">
+                      <select class="select-compact compact-control" data-quick-assign-motion="${m.id}" style="flex:1;">
                         <option value="">Sitzung wählen …</option>
                         ${sessOpts}
                       </select>
                     </div>`
-                  : `<div class="helper-text" style="margin:0;">Lege oben eine Sitzung an, um diesen Antrag zuzuordnen.</div>`
+                  : `<div class="helper-text" style="margin:0;">Legen Sie oben eine Sitzung an, um diesen Antrag zuzuordnen.</div>`
               }
             </div>`
           )
@@ -3025,7 +3025,7 @@ async function init() {
       }
 
       if (!sessions.length) {
-        el("calSessionList").innerHTML = `<div class="helper-text">Noch keine Sitzungen eingetragen. Lege deinen nächsten Rats- oder Ausschusstermin im Formular an oder importiere eine .ics-Datei aus Google Kalender / eurem Ratsportal.</div>`;
+        el("calSessionList").innerHTML = `<div class="helper-text">Noch keine Sitzungen eingetragen. Legen Sie Ihren nächsten Rats- oder Ausschusstermin im Formular an oder übernehmen Sie eine .ics-Datei aus Google Kalender oder Ihrem Ratsportal.</div>`;
         return;
       }
 
@@ -3048,13 +3048,13 @@ async function init() {
           nextBar.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div>
-                <div style="font-size:11.5px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.03em;">Nächste Sitzung</div>
-                <strong style="font-size:15px;">${escapeHtml(upcoming.title)}</strong>
+                <div class="inline-muted-meta" style="font-weight:600;text-transform:uppercase;letter-spacing:0.03em;">Nächste Sitzung</div>
+                <strong class="ui-subhead" style="margin:0;">${escapeHtml(upcoming.title)}</strong>
                 <span class="badge-subtle" style="margin-left:6px;">${escapeHtml(upcoming.session_date)} · ${escapeHtml(upcoming.start_time || "18:00")} Uhr</span>
                 ${topCnt ? `<span class="helper-text" style="margin-left:6px;">${topCnt} TOP${topCnt === 1 ? "" : "s"}</span>` : ""}
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-next-ratssaal="${upcoming.id}">Im Ratssaal (Spickzettel)</button>
+                <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-next-ratssaal="${upcoming.id}">Im Ratssaal (Spickzettel)</button>
                 <button type="button" class="btn-secondary btn-small" data-next-jump="${upcoming.id}">TOPs öffnen ↓</button>
               </div>
             </div>`;
@@ -3086,25 +3086,25 @@ async function init() {
         const positions = ["Offen", "Zustimmung", "Änderungsantrag", "Ablehnung", "Enthaltung"];
         const curPos = positions.includes(ag.position) ? ag.position : "Offen";
         const resBadge = ag.result
-          ? `<span class="badge-subtle" style="font-size:11px;">Ergebnis: ${escapeHtml(ag.result)}</span>`
+          ? `<span class="badge-subtle">Ergebnis: ${escapeHtml(ag.result)}</span>`
           : "";
         return `<div class="cal-agenda-row" data-ag-result="${escapeHtml(ag.result || "")}" style="border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:var(--surface);">
           <div class="cal-agenda-grid-main" style="display:grid;grid-template-columns:76px 1fr 145px 26px;gap:6px;align-items:center;">
-            <input type="text" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="padding:5px 7px;font-size:12.5px;font-weight:600;" aria-label="TOP-Nummer" />
-            <input type="text" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" style="padding:5px 7px;font-size:13px;" aria-label="Tagesordnungspunkt" />
-            <select data-ag-field="position" class="select-compact" style="padding:5px 6px;font-size:12.5px;" aria-label="Haltung der Fraktion">
+            <input type="text" class="compact-control" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="font-weight:600;" aria-label="TOP-Nummer" />
+            <input type="text" class="compact-control" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" aria-label="Tagesordnungspunkt" />
+            <select data-ag-field="position" class="select-compact compact-control" aria-label="Haltung der Fraktion">
               ${positions.map((p) => `<option value="${p}" ${p === curPos ? "selected" : ""}>${p}</option>`).join("")}
             </select>
             <button type="button" class="btn-remove" data-ag-remove title="TOP entfernen" aria-label="TOP entfernen">&times;</button>
           </div>
-          <div style="display:grid;grid-template-columns:135px 105px 1fr auto auto;gap:6px;align-items:center;margin-top:6px;">
-            <input type="text" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" style="padding:4px 7px;font-size:12px;" aria-label="Redner oder Rednerin" />
-            <input type="text" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" style="padding:4px 7px;font-size:12px;" aria-label="Drucksachen-Nummer" />
-            <input type="text" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" style="padding:4px 7px;font-size:12px;" aria-label="Kernpunkte" />
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#991b1b;white-space:nowrap;cursor:pointer;" title="Nichtöffentlicher Teil">
+          <div class="cal-agenda-subgrid">
+            <input type="text" class="compact-control" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" aria-label="Redner oder Rednerin" />
+            <input type="text" class="compact-control" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" aria-label="Drucksachen-Nummer" />
+            <input type="text" class="compact-control" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" aria-label="Kernpunkte" />
+            <label class="checkbox-row" style="margin:0;color:var(--danger-ink);white-space:nowrap;" title="Nichtöffentlicher Teil">
               <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
             </label>
-            <button type="button" class="btn-link" data-ag-check-vorlage style="font-size:12px;white-space:nowrap;">Vorlage prüfen →</button>
+            <button type="button" class="btn-link" data-ag-check-vorlage style="white-space:nowrap;">Vorlage prüfen →</button>
           </div>
           ${resBadge ? `<div style="margin-top:4px;">${resBadge}</div>` : ""}
         </div>`;
@@ -3119,14 +3119,14 @@ async function init() {
                 .map(
                   (m) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);">
                     <span><span class="badge-subtle">${escapeHtml(m.motion_type)}</span> <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)})</span>
-                    <button type="button" class="btn-link" data-unassign-motion="${m.id}" style="font-size:12px;">Entfernen</button>
+                    <button type="button" class="btn-link" data-unassign-motion="${m.id}">Entfernen</button>
                   </div>`
                 )
                 .join("")
-            : `<span style="color:var(--ink-muted);font-size:12.5px;">Antrag von links hierher ziehen oder über das Auswahlfeld zuordnen.</span>`;
+            : `<span class="inline-muted-meta">Antrag von links hierher ziehen oder über das Auswahlfeld zuordnen.</span>`;
 
           const attendanceSummary = s.attendance_notes
-            ? `<div style="font-size:12.5px;margin:4px 0 6px;padding:5px 8px;background:var(--bg-subtle);border-left:3px solid var(--accent);border-radius:4px;"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
+            ? `<div class="helper-text" style="margin:4px 0 6px;padding:6px 10px;background:var(--surface-subtle);border-left:3px solid var(--accent);border-radius:4px;color:var(--ink);"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
             : "";
           const agendaSummaryBadge = agendaItems.length
             ? ` · ${agendaItems.length} TOP${agendaItems.length === 1 ? "" : "s"}`
@@ -3152,7 +3152,7 @@ async function init() {
               </div>
               ${dlBadge(s)}
             </div>
-            <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:6px;">
+            <div class="inline-muted-meta" style="margin-bottom:6px;">
               ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
             </div>
             ${attendanceSummary}
@@ -3162,13 +3162,13 @@ async function init() {
               <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
               <div style="margin-top:8px;">
                 <div class="field" style="margin-bottom:10px;">
-                  <label style="font-size:12px;">Teilnahme &amp; Vertretung bei Ausfall</label>
+                  <label>Teilnahme &amp; Vertretung bei Ausfall</label>
                   <input type="text" data-cal-attendance="${s.id}" value="${escapeHtml(s.attendance_notes || "")}" placeholder="z. B. Ausfall: Max M. → Vertretung durch Lisa S. (Unterlagen übergeben)" />
                 </div>
                 <details style="margin-bottom:10px;padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;">
-                  <summary style="cursor:pointer;font-size:12.5px;font-weight:600;">Tagesordnung schnell einlesen (Einladung als Text oder PDF)</summary>
+                  <summary class="ui-subhead" style="cursor:pointer;margin:0;">Tagesordnung schnell einlesen (Einladung als Text oder PDF)</summary>
                   <div style="margin-top:8px;">
-                    <textarea data-cal-import-text="${s.id}" rows="4" placeholder="Tagesordnung aus E-Mail oder Ratsportal hier einfügen (z. B. TOP 1 Haushalt 2026 DS 012/2026 …)" style="width:100%;font-size:12.5px;margin-bottom:6px;"></textarea>
+                    <textarea data-cal-import-text="${s.id}" rows="4" placeholder="Tagesordnung aus E-Mail oder Ratsportal hier einfügen (z. B. TOP 1 Haushalt 2026 DS 012/2026 …)" style="width:100%;margin-bottom:6px;"></textarea>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                       <button type="button" class="btn-secondary btn-small" data-cal-import-text-btn="${s.id}">Text als TOPs übernehmen</button>
                       <label class="btn-secondary btn-small" style="cursor:pointer;margin:0;">
@@ -3178,23 +3178,23 @@ async function init() {
                     </div>
                   </div>
                 </details>
-                <div style="font-size:12px;font-weight:600;margin-bottom:5px;color:var(--ink-secondary);">Tagesordnungspunkte, Fraktionsvotum, Redner/in &amp; Kernpunkte</div>
+                <div class="ui-subhead" style="margin-bottom:6px;">Tagesordnungspunkte, Fraktionsvotum, Redner/in &amp; Kernpunkte</div>
                 <div data-cal-agenda-box="${s.id}">${initialRowsHtml}</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
                   <button type="button" class="btn-secondary btn-small" data-cal-add-top="${s.id}">+ TOP hinzufügen</button>
-                  <button type="button" class="btn-primary btn-small" style="width:auto;padding:6px 14px;" data-cal-save-prep="${s.id}">Sitzungsmappe speichern</button>
+                  <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-save-prep="${s.id}">Sitzungsmappe speichern</button>
                 </div>
               </div>
             </details>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
-              <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
+              <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
               <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
               <button type="button" class="btn-secondary btn-small btn-docx" data-cal-protokoll="${s.id}">Fraktionsprotokoll (.docx)</button>
               <a href="${escapeHtml(s.google_calendar_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-small" style="text-decoration:none;">
                 In Google Kalender ↗
               </a>
               <button type="button" class="btn-secondary btn-small" data-edit-session="${s.id}">Termin ändern</button>
-              <button type="button" class="btn-link" data-del-session="${s.id}" style="color:#9b1c1c;">Sitzung löschen</button>
+              <button type="button" class="btn-link" data-del-session="${s.id}" style="color:var(--danger-ink);">Sitzung löschen</button>
             </div>
           </div>`;
         })
@@ -3274,7 +3274,7 @@ async function init() {
           const ta = el("calSessionList").querySelector(`[data-cal-import-text="${sid}"]`);
           const txt = (ta?.value || "").trim();
           if (!txt) {
-            calStatus("Bitte füge zuerst die Tagesordnung als Text ein.", true);
+            calStatus("Bitte fügen Sie zuerst die Tagesordnung als Text ein.", true);
             return;
           }
           withBusyButton(btn, "Lese ein …", async () => {
@@ -3449,7 +3449,7 @@ async function init() {
           el("calTime").value = sess.start_time || "18:00";
           el("calLocation").value = sess.location || "";
           if (el("btnAddCalSession")) el("btnAddCalSession").textContent = "Änderungen speichern";
-          calStatus(`Bearbeite „${sess.title}“ — ändere die Felder und klicke auf „Änderungen speichern“.`);
+          calStatus(`Bearbeite „${sess.title}“ — ändern Sie die Felder und klicken Sie auf „Änderungen speichern“.`);
           el("calTitle").scrollIntoView({ behavior: "smooth", block: "center" });
           el("calTitle").focus();
         });
@@ -3494,7 +3494,7 @@ async function init() {
         const title = el("calTitle").value.trim();
         const sdate = el("calDate").value.trim();
         if (!title || !sdate) {
-          calStatus("Bitte gib mindestens Gremium/Ausschuss und ein Sitzungsdatum an.", true);
+          calStatus("Bitte geben Sie mindestens Gremium/Ausschuss und ein Sitzungsdatum an.", true);
           return;
         }
         try {
@@ -3529,7 +3529,7 @@ async function init() {
           await refreshCalendarView();
           if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
         } catch (_) {
-          calStatus("Verbindung zum Server fehlgeschlagen.", true);
+          calStatus("Keine Verbindung zum Dienst.", true);
         }
       }).then(() => {
         if (!editingCalSessionId && el("btnAddCalSession")) el("btnAddCalSession").textContent = "Sitzung speichern";
@@ -3543,7 +3543,7 @@ async function init() {
       e.target.value = "";
       if (!file) return;
       const text = await file.text();
-      calStatus(`Importiere Termine aus „${file.name}“ …`);
+      calStatus(`Übernehme Termine aus „${file.name}“ …`);
       try {
         const r = await fetch("/api/calendar/import-ics", {
           method: "POST",
@@ -3563,7 +3563,7 @@ async function init() {
     el("btnImportIcsUrl").addEventListener("click", async () => {
       const url = el("calIcsUrl").value.trim();
       if (!url) {
-        calStatus("Bitte füge zuerst eine .ics-Kalenderadresse ein.", true);
+        calStatus("Bitte fügen Sie zuerst eine Kalender-Adresse (.ics) ein.", true);
         return;
       }
       calStatus("Lade Kalendertermine …");
@@ -3655,11 +3655,11 @@ async function init() {
       offen: { text: "Offen", cls: "badge-subtle" },
     };
     if (!items.length) {
-      el("trackerList").innerHTML = `<div class="helper-text">Noch keine laufenden Anträge gespeichert. Klicke oben auf „+ Antrag manuell nachtragen“ oder übernimm einen Entwurf direkt aus „Anträge & Vorlagen“.</div>`;
+      el("trackerList").innerHTML = `<div class="helper-text">Noch keine laufenden Anträge gespeichert. Klicken Sie oben auf „+ Antrag manuell nachtragen“ oder übernehmen Sie einen Entwurf direkt aus „Schreiben & Prüfen“.</div>`;
       return;
     }
     if (!filtered.length) {
-      el("trackerList").innerHTML = `<div class="helper-text">Keine Anträge passend zu deiner Suche oder Filterauswahl gefunden.</div>`;
+      el("trackerList").innerHTML = `<div class="helper-text">Keine Anträge passend zu Ihrer Suche oder Filterauswahl gefunden.</div>`;
       return;
     }
     el("trackerList").innerHTML = filtered
@@ -3672,10 +3672,10 @@ async function init() {
         const commentsHtml = comments.length
           ? comments
               .map(
-                (cm) => `<div style="padding:6px 8px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:4px;margin-bottom:5px;font-size:12.5px;">
+                (cm) => `<div class="helper-text" style="padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;color:var(--ink);">
                   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">
-                    <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span style="color:var(--ink-muted);font-size:11.5px;">· ${escapeHtml(cm.created_at || "")}</span></span>
-                    <button type="button" class="btn-link" data-tr-del-comment="${it.id}:${cm.id}" style="font-size:11.5px;color:#9b1c1c;">Entfernen</button>
+                    <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span class="inline-muted-meta">· ${escapeHtml(cm.created_at || "")}</span></span>
+                    <button type="button" class="btn-link" data-tr-del-comment="${it.id}:${cm.id}" style="color:var(--danger-ink);">Entfernen</button>
                   </div>
                   <div style="white-space:pre-wrap;">${escapeHtml(cm.body || "")}</div>
                 </div>`
@@ -3684,7 +3684,7 @@ async function init() {
           : `<div class="helper-text" style="margin:0 0 6px;">Noch keine internen Kommentare — ideal für Änderungs-Hinweise vor der Fraktionssitzung.</div>`;
         const defaultAuthor = (el("uProfName") && el("uProfName").value.trim()) || "";
         const historyBlock = it.history_log
-          ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--ink-muted);"><strong>Status-Verlauf:</strong><div style="white-space:pre-line;margin-top:3px;">${escapeHtml(it.history_log)}</div></div>`
+          ? `<div class="inline-muted-meta" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);"><strong>Status-Verlauf:</strong><div style="white-space:pre-line;margin-top:3px;">${escapeHtml(it.history_log)}</div></div>`
           : "";
         return `<div class="audit-source-card">
           <div class="audit-source-head">
@@ -3694,11 +3694,11 @@ async function init() {
             </div>
             <span class="${dl.cls}">${dl.text}</span>
           </div>
-          <div style="font-size:12.5px;color:#52606d;margin-bottom:8px;">
+          <div class="inline-muted-meta" style="margin-bottom:8px;">
             ${escapeHtml(it.city)} · ${escapeHtml(it.committee || "Gremium")} · DS: ${escapeHtml(it.reference || "o. Nr.")} · Wiedervorlage: ${escapeHtml(it.followup_date || "–")}${ownerTag}${commentCountTag}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <select class="select-compact" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="max-width:170px;padding:4px 8px;">
+            <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="max-width:170px;">
               ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
             </select>
             ${
@@ -3707,31 +3707,31 @@ async function init() {
                 : ""
             }
             <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}">Sachstandsanfrage</button>
-            <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse / Social-Post</button>
-            <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:#9b1c1c;">Löschen</button>
+            <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse &amp; Kurzmeldung</button>
+            <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:var(--danger-ink);">Löschen</button>
           </div>
           <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
             <summary>Text bearbeiten, Kommentare (${comments.length}) &amp; Antwort der Verwaltung ${it.admin_reply ? "(Antwort ✓)" : ""}</summary>
             <div style="margin-top:8px;">
               <div style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);">
-                <strong style="font-size:12.5px;display:block;margin-bottom:6px;">Interne Fraktions-Kommentare</strong>
+                <strong class="ui-subhead" style="display:block;margin-bottom:6px;">Interne Fraktions-Kommentare</strong>
                 ${commentsHtml}
-                <div style="display:grid;grid-template-columns:140px 1fr auto;gap:6px;margin-top:6px;" class="draft-handoff-grid">
-                  <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" placeholder="Dein Name …" aria-label="Name für Kommentar" style="padding:6px 8px;font-size:12.5px;" />
-                  <input type="text" data-tr-cmt-body="${it.id}" placeholder="Hinweis oder Änderungswunsch für die Fraktion …" aria-label="Kommentartext" style="padding:6px 8px;font-size:12.5px;" />
+                <div class="draft-handoff-grid" style="margin-top:6px;">
+                  <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" class="compact-control" placeholder="Ihr Name …" aria-label="Name für Kommentar" />
+                  <input type="text" data-tr-cmt-body="${it.id}" class="compact-control" placeholder="Hinweis oder Änderungswunsch für die Fraktion …" aria-label="Kommentartext" />
                   <button type="button" class="btn-secondary btn-small" data-tr-add-comment="${it.id}">Kommentieren</button>
                 </div>
               </div>
               <div class="field" style="margin-bottom:8px;">
-                <label style="font-size:12px;">Antragstext (für Fraktionssitzung &amp; Word-Export direkt anpassbar)</label>
+                <label>Antragstext (für Fraktionssitzung &amp; Word-Export direkt anpassbar)</label>
                 <textarea rows="6" data-tr-draft-input="${it.id}" placeholder="Vollständiger Antragstext oder Beschlussinhalt …">${escapeHtml(it.draft_text || it.notes || "")}</textarea>
               </div>
               <div class="field" style="margin-bottom:6px;">
-                <label style="font-size:12px;">Zuständig / Verantwortlich</label>
+                <label>Zuständig / Verantwortlich</label>
                 <input type="text" list="factionPeopleSuggestions" data-tr-owner-input="${it.id}" value="${escapeHtml(it.owner || "")}" placeholder="Name der zuständigen Person …" />
               </div>
               <div class="field" style="margin-bottom:6px;">
-                <label style="font-size:12px;">Antwort der Verwaltung / Sachstand</label>
+                <label>Antwort der Verwaltung / Sachstand</label>
                 <textarea rows="2" data-tr-reply-input="${it.id}" placeholder="Zusammenfassung oder Zitat aus der Verwaltungsantwort …">${escapeHtml(it.admin_reply || "")}</textarea>
               </div>
               <button type="button" class="btn-secondary btn-small" data-tr-save-details="${it.id}">Änderungen speichern</button>
@@ -3833,7 +3833,7 @@ async function init() {
 
     el("trackerList").querySelectorAll("[data-tr-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        if (!confirm("Diesen Vorgang wirklich aus den laufenden Anträgen löschen?")) return;
+        if (!confirm("Diesen Vorgang wirklich aus „Unsere Anträge“ löschen?")) return;
         const id = btn.getAttribute("data-tr-del");
         await fetch(`/api/tracker/${id}`, { method: "DELETE" });
         refreshTrackerList();
@@ -3890,7 +3890,7 @@ async function init() {
           `\n#${city.replace(/[^A-Za-zÄÖÜäöüß0-9]/g, "")} #Kommunalpolitik #${committee.replace(/[^A-Za-zÄÖÜäöüß0-9]/g, "")}`,
         ].join("\n");
         state.currentFollowup = { markdown: md, meta: { city, faction_name: faction, council_type: committee, topic: `Presse – ${it.title}` } };
-        if (el("followupBoxTitle")) el("followupBoxTitle").textContent = `Presse & Social-Post (${it.status})`;
+        if (el("followupBoxTitle")) el("followupBoxTitle").textContent = `Presse & Kurzmeldung (${it.status})`;
         el("followupPreviewBox").classList.remove("hidden");
         el("followupViewer").innerHTML = markdownToHtml(md);
         el("followupPreviewBox").scrollIntoView({ behavior: "smooth" });
@@ -3928,7 +3928,7 @@ async function init() {
       };
       const title = el("trTitle").value.trim();
       if (!title) {
-        showTMsg("Bitte gib zuerst einen Titel für den Antrag oder Vorgang ein.", true);
+        showTMsg("Bitte geben Sie zuerst einen Titel für den Antrag oder Vorgang ein.", true);
         el("trTitle").focus();
         return;
       }
@@ -3959,11 +3959,11 @@ async function init() {
         el("trRef").value = "";
         el("trNotes").value = "";
         if (el("trOwner")) el("trOwner").value = "";
-        showTMsg("Vorgang im Laufende Anträge gespeichert.");
+        showTMsg("Vorgang in „Unsere Anträge“ gespeichert.");
         refreshTrackerList();
         if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
       } catch (_) {
-        showTMsg("Verbindung zum Server fehlgeschlagen. Bitte versuche es erneut.", true);
+        showTMsg("Keine Verbindung zum Dienst. Bitte versuchen Sie es erneut.", true);
       }
     });
   });
@@ -4012,7 +4012,7 @@ async function init() {
             : `<span class="checklist-status open">${escapeHtml(it.priority)}</span>`;
           const extraBtn =
             it.id === "haushalt"
-              ? `<button type="button" class="btn-link" data-jump-mode="haushalt">Im Haushalts-Navigator öffnen</button>`
+              ? `<button type="button" class="btn-link" data-jump-mode="haushalt">Im Bereich Haushalt öffnen</button>`
               : "";
           return `<div class="checklist-item ${it.done ? "is-done" : ""}">
             <div class="checklist-head">
@@ -4098,7 +4098,7 @@ async function init() {
           }),
         });
         const d = await r.json();
-        if (!r.ok) throw new Error(d.detail || "Upload fehlgeschlagen.");
+        if (!r.ok) throw new Error(d.detail || "Hochladen fehlgeschlagen.");
         showMsg(d.message || `„${file.name}“ gespeichert.`);
         await refreshArchiveStats();
         await refreshDocumentChecklist();
@@ -4113,7 +4113,7 @@ async function init() {
     const box = el("homeNewsList");
     if (!box) return;
     if (!b || (!(b.news_impulses || []).length && !(b.impulses || []).length)) {
-      box.innerHTML = `<div class="helper-text">Noch keine aktuellen Meldungen geladen. Klicke oben auf „Nachrichten aktualisieren“, um Lokalpresse &amp; Schwerpunktthemen für eure Kommune auszuwerten.</div>`;
+      box.innerHTML = `<div class="helper-text">Noch keine aktuellen Meldungen geladen. Klicken Sie oben auf „Nachrichten aktualisieren“, um Lokalpresse &amp; Schwerpunktthemen für Ihre Kommune auszuwerten.</div>`;
       return;
     }
     const cards = [];
@@ -4129,14 +4129,14 @@ async function init() {
             </div>
             <button type="button" class="btn-secondary btn-small" data-home-news-open="${idx}">Als Antrag aufgreifen →</button>
           </div>
-          <div style="font-weight:600;font-size:14px;margin:4px 0;">
+          <div class="ui-subhead" style="margin:4px 0;">
             ${
               ni.url
                 ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--border-strong);">${escapeHtml(ni.headline)} ↗</a>`
                 : escapeHtml(ni.headline)
             }
           </div>
-          ${ni.summary ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:4px;">${escapeHtml(ni.summary)}</div>` : ""}
+          ${ni.summary ? `<div class="helper-text" style="margin:0 0 4px;color:var(--ink-secondary);">${escapeHtml(ni.summary)}</div>` : ""}
           ${sm ? `<div class="audit-quote"><strong>Idee:</strong> ${escapeHtml(sm.title)}</div>` : ""}
         </div>`
       );
@@ -4224,7 +4224,7 @@ async function init() {
       const ps = d.profile_summary || {};
       const cnts = d.counts || {};
       if (el("homeFactionHeading") && ps.faction_name) {
-        el("homeFactionHeading").textContent = `${ps.faction_name} · Übersicht`;
+        el("homeFactionHeading").textContent = `${ps.faction_name} · Heute`;
       }
       if (el("homeCityBadge") && ps.city) {
         el("homeCityBadge").textContent = `${ps.city} · ${ps.council_type || "Rat"}`;
@@ -4243,7 +4243,7 @@ async function init() {
               <span>${escapeHtml(h.text)}</span>
               ${
                 h.target_mode
-                  ? `<button type="button" class="btn-secondary btn-small" data-hint-jump="${escapeHtml(h.target_mode)}" style="white-space:nowrap;">${escapeHtml(h.action_label || "Öffnen")}</button>`
+                  ? `<button type="button" class="btn-secondary btn-small" data-hint-jump="${escapeHtml(h.target_mode)}">${escapeHtml(h.action_label || "Öffnen")}</button>`
                   : ""
               }
             </div>`
@@ -4266,7 +4266,7 @@ async function init() {
       const parts = [];
       if ((d.urgent_deadlines || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--warn-ink);">Laufende Antragsfristen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.urgent_deadlines
+          `<div style="margin-bottom:8px;"><strong style="color:var(--warn-ink);">Laufende Antragsfristen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.urgent_deadlines
             .map((s) => {
               const remTxt = s.days_until_deadline === 0 ? "Heute!" : `noch ${s.days_until_deadline} Tag(e) · ${s.deadline_date}`;
               return `<li><strong>${escapeHtml(s.title)}</strong> (Sitzung ${escapeHtml(s.session_date)}) — Frist: <span class="open-pill">${escapeHtml(remTxt)}</span></li>`;
@@ -4276,7 +4276,7 @@ async function init() {
       }
       if ((d.expired_deadlines || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--danger-ink);">Reguläre Antragsfrist bereits abgelaufen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.expired_deadlines
+          `<div style="margin-bottom:8px;"><strong style="color:var(--danger-ink);">Reguläre Antragsfrist bereits abgelaufen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.expired_deadlines
             .map(
               (s) => `<li><strong>${escapeHtml(s.title)}</strong> (Sitzung ${escapeHtml(s.session_date)}) — Frist war am ${escapeHtml(s.deadline_date)} <span class="helper-text" style="display:inline;">(nur noch Dringlichkeit / Nachreichung laut Geschäftsordnung prüfen)</span></li>`
             )
@@ -4285,17 +4285,17 @@ async function init() {
       }
       if ((d.upcoming_sessions || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="font-size:13px;">Nächste Sitzungen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.upcoming_sessions
+          `<div style="margin-bottom:8px;"><strong>Nächste Sitzungen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.upcoming_sessions
             .map((s) => {
               const att = s.attendance_notes ? ` · <em>${escapeHtml(s.attendance_notes)}</em>` : "";
-              return `<li style="margin-bottom:4px;"><strong>${escapeHtml(s.session_date)} (${escapeHtml(s.start_time || "18:00")} Uhr):</strong> ${escapeHtml(s.title)} (${(s.attached_motions || []).length} Anträge)${att} <button type="button" class="btn-link" data-week-ratssaal="${s.id}" style="font-size:12px;margin-left:6px;">Im Ratssaal →</button></li>`;
+              return `<li style="margin-bottom:4px;"><strong>${escapeHtml(s.session_date)} (${escapeHtml(s.start_time || "18:00")} Uhr):</strong> ${escapeHtml(s.title)} (${(s.attached_motions || []).length} Anträge)${att} <button type="button" class="btn-link" data-week-ratssaal="${s.id}" style="margin-left:6px;">Im Ratssaal →</button></li>`;
             })
             .join("")}</ul></div>`
         );
       }
       if ((d.due_motions || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--danger-ink);">Fällige Wiedervorlagen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.due_motions
+          `<div style="margin-bottom:8px;"><strong style="color:var(--danger-ink);">Fällige Wiedervorlagen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.due_motions
             .map(
               (m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}${m.owner ? `, Zuständig: ${escapeHtml(m.owner)}` : ""}, Fällig: ${escapeHtml(m.followup_date)})</li>`
             )
@@ -4304,7 +4304,7 @@ async function init() {
       }
       if ((d.open_drafts || []).length) {
         parts.push(
-          `<div><strong style="font-size:13px;">Offene Entwürfe &amp; Abstimmungen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.open_drafts
+          `<div><strong>Offene Entwürfe &amp; Abstimmungen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.open_drafts
             .map(
               (m) => `<li><span class="badge-subtle">${escapeHtml(m.status)}</span> <strong>${escapeHtml(m.title)}</strong>${m.owner ? ` · Zuständig: ${escapeHtml(m.owner)}` : ""}</li>`
             )
@@ -4351,7 +4351,7 @@ async function init() {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const box = el("profStatusMsg");
-      if (el("manifestoPdfLabel")) el("manifestoPdfLabel").textContent = `Lade „${file.name}“ in die Wissensdatenbank …`;
+      if (el("manifestoPdfLabel")) el("manifestoPdfLabel").textContent = `Lade „${file.name}“ in die Unterlagen …`;
       const reader = new FileReader();
       reader.onload = async () => {
         try {
@@ -4431,7 +4431,7 @@ async function init() {
           if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
           const seeded = state.profile.base_sources_seeded || 0;
           box.textContent = seeded
-            ? `Fraktionsprofil gespeichert · ${seeded} Basisquellen & Regionalzeitungen in der Bibliothek hinterlegt.`
+            ? `Fraktionsprofil gespeichert · ${seeded} Basisquellen & Regionalzeitungen in den Unterlagen hinterlegt.`
             : "Fraktionsprofil gespeichert und für alle Briefköpfe (.docx) aktiviert.";
           box.classList.remove("error", "hidden");
         } else {
@@ -4440,7 +4440,7 @@ async function init() {
           box.classList.remove("hidden");
         }
       } catch (_) {
-        box.textContent = "Verbindung zum Server fehlgeschlagen.";
+        box.textContent = "Keine Verbindung zum Dienst.";
         box.classList.add("error");
         box.classList.remove("hidden");
       }
@@ -4452,7 +4452,7 @@ async function init() {
     const city = el("cityInput").value.trim();
     const url = el("risHtmlUrlInput").value.trim();
     if (!url) return;
-    showSourceStatus(`Lese RIS-Vorlagenliste (${url}) aus …`);
+    showSourceStatus(`Lese öffentliche Vorlagenliste (${url}) aus …`);
     try {
       const r = await fetch("/api/archive/sync-ris-html", {
         method: "POST",
@@ -4460,7 +4460,7 @@ async function init() {
         body: JSON.stringify({ city, url }),
       });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || "RIS-Sync fehlgeschlagen.");
+      if (!r.ok) throw new Error(d.detail || "Abruf aus dem Ratsportal fehlgeschlagen.");
       showSourceStatus(d.message);
       el("risHtmlUrlInput").value = "";
       await refreshArchiveStats();
@@ -4540,7 +4540,7 @@ async function init() {
       const isNoProtected = /NÖ-Schutz/i.test(engStr) || (m.non_public_markers && m.non_public_markers.length > 0);
       const isLocalOnly = !engStr || /Lokal/i.test(engStr);
       const originBanner = isNoProtected
-        ? `<div class="pii-notice" style="margin:8px 0 0;padding:7px 10px;border-color:var(--danger-border);background:var(--danger-bg);color:var(--danger-ink);"><strong>NÖ-Schutz aktiv:</strong> Nichtöffentliche Unterlage erkannt (§ 30 GO) — Weitergabe an externe Cloud-KI ist technisch gesperrt.</div>`
+        ? `<div class="pii-notice" style="margin:8px 0 0;border-color:var(--danger-border);background:var(--danger-bg);color:var(--danger-ink);"><strong>NÖ-Schutz aktiv:</strong> Nichtöffentliche Unterlage erkannt (§ 30 GO) — Weitergabe an externe Cloud-KI ist technisch gesperrt.</div>`
         : isLocalOnly
         ? `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> Nur lokal ausgewertet — keine Daten an externe Cloud-KI gesendet.</div>`
         : `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> ${escapeHtml(engStr)}</div>`;
@@ -4562,7 +4562,7 @@ async function init() {
                   <strong>${escapeHtml(rf.title)}</strong>
                   <span class="open-pill">Priorität: ${escapeHtml(rf.severity)}</span>
                 </div>
-                <div style="font-size:13px;">${escapeHtml(rf.detail)}</div>
+                <div class="helper-text" style="margin:0;color:var(--ink);">${escapeHtml(rf.detail)}</div>
               </div>`
             )
             .join("")
@@ -4591,7 +4591,7 @@ async function init() {
         ),
         ...(pf.schwerpunkte || []).map(
           (x) => `<div class="audit-source-card"><span class="cite-pill">Schwerpunkt</span> <strong>${escapeHtml(x.topic)}</strong> <span class="cite-pill">[S. ${x.page}]</span>
-            <div style="font-size:12.5px;margin:4px 0;">Position der Fraktion: ${escapeHtml(x.position || "keine hinterlegt")}</div>
+            <div class="helper-text" style="margin:4px 0;color:var(--ink-secondary);">Position der Fraktion: ${escapeHtml(x.position || "keine hinterlegt")}</div>
             <div class="audit-quote">${escapeHtml(x.quote)}</div></div>`
         ),
       ];
@@ -4607,7 +4607,7 @@ async function init() {
             </div>
             ${
               (b.accounts || []).length || (b.amounts || []).length
-                ? `<div style="font-size:12.5px;margin:3px 0;"><strong>Konten:</strong> ${escapeHtml((b.accounts || []).join(", ") || "–")} · <strong>Beträge:</strong> ${escapeHtml((b.amounts || []).join(" · ") || "–")}</div>`
+                ? `<div class="helper-text" style="margin:3px 0;color:var(--ink-secondary);"><strong>Konten:</strong> ${escapeHtml((b.accounts || []).join(", ") || "–")} · <strong>Beträge:</strong> ${escapeHtml((b.amounts || []).join(" · ") || "–")}</div>`
                 : ""
             }
             <div class="audit-quote">${escapeHtml(b.excerpt || "")}</div>
@@ -4635,7 +4635,7 @@ async function init() {
       if (el("vorlageCompareList")) {
         el("vorlageCompareList").innerHTML =
           cmpItems.join("") ||
-          `<div class="helper-text">Noch keine passenden Haushaltsstellen, früheren Beschlüsse oder eigenen Anträge in den Unterlagen gefunden. Hinterlege euren Haushaltsplan unter „Unterlagen“, um den Abgleich automatisch zu füllen.</div>`;
+          `<div class="helper-text">Noch keine passenden Haushaltsstellen, früheren Beschlüsse oder eigenen Anträge in den Unterlagen gefunden. Hinterlegen Sie Ihren Haushaltsplan unter „Unterlagen“, um den Abgleich automatisch zu füllen.</div>`;
       }
       if (typeof refreshDraftSessionSelect === "function") refreshDraftSessionSelect();
       if (el("btnVorlageJumpTracker")) el("btnVorlageJumpTracker").classList.add("hidden");
@@ -4694,7 +4694,7 @@ async function init() {
 
       const m = d.meta || {};
       const internalHintHtml = m.internal_hint
-        ? `<div class="helper-text" style="margin-top:8px;padding:8px 10px;background:var(--bg-subtle);border-left:3px solid var(--accent);border-radius:4px;"><strong>Interner Hinweis für die Fraktion (nicht im Brief enthalten):</strong> ${escapeHtml(m.internal_hint)}</div>`
+        ? `<div class="helper-text" style="margin:8px 0 0;padding:8px 10px;background:var(--surface-subtle);border-left:3px solid var(--accent);border-radius:4px;color:var(--ink);"><strong>Interner Hinweis für die Fraktion (nicht im Brief enthalten):</strong> ${escapeHtml(m.internal_hint)}</div>`
         : "";
       el("citizenHeaderCard").innerHTML = `
         <h3>Bürgeranfrage (${escapeHtml(m.city)}) · ${escapeHtml(m.domain_title)}</h3>
@@ -4713,7 +4713,7 @@ async function init() {
               </div>`
             )
             .join("")
-        : `<div class="helper-text">Noch keine passenden Drucksachen im lokalen FTS5-Archiv für ${escapeHtml(m.city)}.</div>`;
+        : `<div class="helper-text">Noch keine passenden Drucksachen in den Unterlagen für ${escapeHtml(m.city)} gefunden.</div>`;
     } catch (err) {
       statusBox.textContent = err.message;
       statusBox.classList.add("error");
@@ -4870,46 +4870,46 @@ async function init() {
   const TUTORIAL_STEPS = [
     {
       title: "1. Kommune & Partei in 1 Minute einrichten",
-      body: `<p>Wähle auf der Startseite einfach deine <strong>Stadt, Gemeinde oder deinen Kreis</strong> (oder nutze „Meinen Standort verwenden“) sowie optional eure Partei/Wählergemeinschaft.</p>
+      body: `<p>Wählen Sie auf der Startseite <strong>Heute</strong> einfach Ihre <strong>Stadt, Gemeinde oder Ihren Kreis</strong> (oder nutzen Sie „Meinen Standort verwenden“) sowie optional Ihre Partei oder Wählergemeinschaft.</p>
              <ul>
-               <li>RatUndTat erkennt automatisch die passende <strong>Gemeinde- oder Kreisordnung</strong> eures Bundeslandes.</li>
-               <li>Mit einem Klick auf <strong>„Fraktion einrichten“</strong> werden Förderportale, Statistikämter und Regionalzeitungen automatisch in eurer Bibliothek hinterlegt.</li>
+               <li>RatUndTat erkennt automatisch die passende <strong>Gemeinde- oder Kreisordnung</strong> Ihres Bundeslandes.</li>
+               <li>Mit einem Klick auf <strong>„Fraktion einrichten“</strong> werden Förderportale, Statistikämter und Regionalzeitungen automatisch in Ihren <strong>Unterlagen</strong> hinterlegt.</li>
              </ul>`,
       jumpLabel: "",
       jumpMode: "",
     },
     {
-      title: "2. Eure wichtigsten Dokumente hinterlegen",
-      body: `<p>Direkt unter der Einrichtung führt dich die <strong>Dokumenten-Checkliste</strong> durch die 6 wichtigsten Unterlagen einer Fraktion:</p>
+      title: "2. Ihre wichtigsten Dokumente hinterlegen",
+      body: `<p>Direkt unter der Einrichtung führt Sie die <strong>Dokumenten-Checkliste</strong> durch die 6 wichtigsten Unterlagen einer Fraktion:</p>
              <ul>
                <li><strong>Haushaltsplan &amp; Stellenplan</strong> (komplettes PDF mit allen Seiten!)</li>
                <li><strong>Wahlprogramm / Koalitionsvertrag</strong> &amp; <strong>Hauptsatzung / Geschäftsordnung</strong></li>
                <li><strong>Fachkonzepte</strong> (Schule, Klima, Verkehr), <strong>Sitzungsvorlagen</strong> &amp; frühere <strong>Beschlüsse</strong></li>
              </ul>
              <p style="margin-top:8px;">Alle Dokumente verknüpfen sich automatisch miteinander und werden bei jedem Antrag mitgedacht.</p>`,
-      jumpLabel: "Zur Bibliothek & Haushalt",
+      jumpLabel: "Zu Unterlagen & Haushalt",
       jumpMode: "bibliothek",
     },
     {
-      title: "3. Anträge schreiben, Vorlagen prüfen & Tages-Radar",
-      body: `<p>Für den Alltag vor der Sitzung hast du alles an einem Ort:</p>
+      title: "3. Schreiben & Prüfen sowie Themen-Radar",
+      body: `<p>Für die tägliche Arbeit vor der Sitzung haben Sie alles an einem Ort:</p>
              <ul>
-               <li><strong>Ideen &amp; Anträge:</strong> Thema eingeben → fertiger Prüfantrag, Anfrage, Beschlussantrag &amp; 2-Min-Rede als Word-Dokument (.docx) mit Briefkopf und festen Quellen <code>[Q1]</code>.</li>
+               <li><strong>Schreiben &amp; Prüfen:</strong> Thema eingeben → fertiger Prüfantrag, Anfrage, Beschlussantrag &amp; 2-Min-Rede als Word-Dokument (.docx) mit Briefkopf und festen Quellen <code>[Q1]</code>.</li>
                <li><strong>Verwaltungsvorlage prüfen:</strong> PDF hochladen → prüft Kosten, Fristen, Risiken und erstellt 5 Ausschuss-Rückfragen plus Änderungsantrag.</li>
-               <li><strong>Tages-Radar:</strong> Wertet tagesaktuelle Lokal- &amp; Regionalnachrichten aus und macht daraus konkrete Antragsideen.</li>
+               <li><strong>Themen-Radar &amp; Lokalpresse:</strong> Wertet tagesaktuelle Lokal- &amp; Regionalnachrichten aus und macht daraus konkrete Antragsideen.</li>
              </ul>`,
-      jumpLabel: "Zum Tages-Radar",
+      jumpLabel: "Zum Themen-Radar & Lokalpresse",
       jumpMode: "radar",
     },
     {
-      title: "4. Sitzungskalender & Laufende Anträge",
-      body: `<p>Unter <strong>Fraktion &amp; Konto</strong> organisierst du eure laufende Ratsarbeit:</p>
+      title: "4. Sitzungen, Unsere Anträge & Fraktion",
+      body: `<p>Über die Bereiche <strong>Sitzungen</strong>, <strong>Unsere Anträge</strong> und <strong>Fraktion &amp; Kontakte</strong> organisieren Sie Ihre laufende Ratsarbeit:</p>
              <ul>
-               <li><strong>Sitzungskalender:</strong> Rats- und Ausschusssitzungen im Monatskalender eintragen (oder per <code>.ics</code> aus Google Kalender / Stadtportal importieren).</li>
+               <li><strong>Sitzungen:</strong> Rats- und Ausschusssitzungen im Monatskalender eintragen (oder als Kalenderdatei <code>.ics</code> aus Google Kalender oder dem Ratsportal übernehmen).</li>
                <li><strong>Antragsfristen automatisch im Blick:</strong> Jede Sitzung zeigt direkt die Einreichungsfrist laut Geschäftsordnung.</li>
-               <li><strong>Drag &amp; Drop:</strong> Offene Anträge einfach direkt auf den passenden Sitzungstag ziehen und mit 1 Klick in Google Kalender übernehmen.</li>
+               <li><strong>Einfaches Zuordnen:</strong> Offene Anträge einfach mit der Maus auf den passenden Sitzungstag ziehen (oder per Auswahlfeld zuordnen) und unter <strong>Unsere Anträge</strong> gemeinsam weiterbearbeiten.</li>
              </ul>`,
-      jumpLabel: "Zum Sitzungskalender",
+      jumpLabel: "Zu Sitzungen",
       jumpMode: "kalender",
     },
   ];
@@ -5063,7 +5063,7 @@ async function init() {
     const topicVal = el("topicInput").value.trim();
     if (!topicVal) {
       if (genMsg) {
-        genMsg.textContent = "Bitte gib zuerst oben ein Thema oder Anliegen ein (z. B. „Schatten an Bushaltestellen“).";
+        genMsg.textContent = "Bitte geben Sie zuerst oben ein Thema oder Anliegen ein (z. B. „Schatten an Bushaltestellen“).";
         genMsg.classList.add("error");
         genMsg.classList.remove("hidden");
       }
@@ -5108,7 +5108,7 @@ async function init() {
         body: JSON.stringify(payload),
       });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || "Der Entwurf konnte gerade nicht erstellt werden. Bitte prüfe Ort und Thema und versuche es noch einmal.");
+      if (!r.ok) throw new Error(data.detail || "Der Entwurf konnte gerade nicht erstellt werden. Bitte prüfen Sie Ort und Thema und versuchen Sie es noch einmal.");
 
       state.editMode = false;
       renderResult(data);
@@ -5143,7 +5143,7 @@ async function init() {
         }
         const genMsg = el("generateStatusMsg");
         if (genMsg) {
-          genMsg.textContent = "Dein letzter Arbeitsstand wurde automatisch wiederhergestellt.";
+          genMsg.textContent = "Ihr letzter Arbeitsstand wurde automatisch wiederhergestellt.";
           genMsg.classList.remove("error", "hidden");
         }
       }
@@ -5224,11 +5224,11 @@ async function init() {
     }
 
     if (!cachedContacts.length) {
-      box.innerHTML = `<div class="helper-text">Noch keine Kontakte hinterlegt. Speichere links eure Ratsmitglieder, sachkundigen Bürger/innen sowie wichtige Stellen im Rathaus (z. B. Ratsbüro, Kämmerei, Tiefbauamt).</div>`;
+      box.innerHTML = `<div class="helper-text">Noch keine Kontakte hinterlegt. Hinterlegen Sie links Ihre Ratsmitglieder, sachkundigen Bürgerinnen und Bürger sowie wichtige Stellen im Rathaus (z. B. Ratsbüro, Kämmerei, Tiefbauamt).</div>`;
       return;
     }
     if (!filtered.length) {
-      box.innerHTML = `<div class="helper-text">Keine Kontakte passend zu deiner Suche gefunden.</div>`;
+      box.innerHTML = `<div class="helper-text">Keine Kontakte passend zu Ihrer Suche gefunden.</div>`;
       return;
     }
 
@@ -5251,12 +5251,12 @@ async function init() {
             </div>
             <span class="${catPillCls}">${escapeHtml(contactCatLabels[c.category] || "Kontakt")}</span>
           </div>
-          ${c.committee ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:4px;"><strong>Ausschuss / Bereich:</strong> ${escapeHtml(c.committee)}</div>` : ""}
-          ${reachParts.length ? `<div style="font-size:13px;margin-bottom:4px;display:flex;gap:12px;flex-wrap:wrap;">${reachParts.join(" · ")}</div>` : ""}
+          ${c.committee ? `<div class="helper-text" style="margin:0 0 4px;color:var(--ink-secondary);"><strong>Ausschuss / Bereich:</strong> ${escapeHtml(c.committee)}</div>` : ""}
+          ${reachParts.length ? `<div class="helper-text" style="margin:0 0 4px;display:flex;gap:12px;flex-wrap:wrap;">${reachParts.join(" · ")}</div>` : ""}
           ${c.notes ? `<div class="helper-text" style="margin:4px 0 6px;">${escapeHtml(c.notes)}</div>` : ""}
           <div style="display:flex;gap:10px;align-items:center;margin-top:4px;">
             <button type="button" class="btn-secondary btn-small" data-cnt-edit="${c.id}">Bearbeiten</button>
-            <button type="button" class="btn-link" data-cnt-del="${c.id}" style="color:#9b1c1c;">Löschen</button>
+            <button type="button" class="btn-link" data-cnt-del="${c.id}" style="color:var(--danger-ink);">Löschen</button>
           </div>
         </div>`;
       })
@@ -5331,7 +5331,7 @@ async function init() {
     el("btnSaveContact").addEventListener("click", () => {
       const name = el("cntName") ? el("cntName").value.trim() : "";
       if (!name) {
-        cntMsg("Bitte gib einen Namen oder eine Dienststelle an.", true);
+        cntMsg("Bitte geben Sie einen Namen oder eine Dienststelle an.", true);
         if (el("cntName")) el("cntName").focus();
         return;
       }
@@ -5392,7 +5392,7 @@ async function init() {
     const results = ["", "Beschlossen", "Vertagt", "Abgelehnt", "Zur Kenntnis"];
     if (el("ratssaalBody")) {
       if (!items.length) {
-        el("ratssaalBody").innerHTML = `<div class="helper-text">Noch keine Tagesordnungspunkte hinterlegt. Öffne „Tagesordnung (TOPs)“ an der Sitzung und lies die Einladung per Text/PDF ein.</div>`;
+        el("ratssaalBody").innerHTML = `<div class="helper-text">Noch keine Tagesordnungspunkte hinterlegt. Öffnen Sie „Tagesordnung (TOPs)“ an der Sitzung und lesen Sie die Einladung als Text oder PDF ein.</div>`;
       } else {
         el("ratssaalBody").innerHTML = items
           .map((ag, idx) => {
@@ -5403,17 +5403,17 @@ async function init() {
                   <strong>${escapeHtml(ag.top || "TOP")}</strong>
                   ${ag.is_non_public ? `<span class="no-badge" style="margin-left:5px;">NÖ</span>` : ""}
                   ${ag.ref ? `<span class="badge-subtle" style="margin-left:5px;">${escapeHtml(ag.ref)}</span>` : ""}
-                  <div style="font-size:14.5px;font-weight:600;margin-top:3px;">${escapeHtml(ag.title || "")}</div>
+                  <div class="ui-subhead" style="margin:3px 0 0;">${escapeHtml(ag.title || "")}</div>
                 </div>
                 <span class="votum-pill ${vClass(ag.position)}">${escapeHtml(ag.position || "Offen")}</span>
               </div>
-              <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:6px;">
+              <div class="helper-text" style="margin:6px 0 0;color:var(--ink-secondary);">
                 ${ag.speaker ? `<strong>Redner/in:</strong> ${escapeHtml(ag.speaker)}` : `<span style="color:var(--ink-muted);">Kein/e Redner/in festgelegt</span>`}
                 ${ag.notes ? `<div style="margin-top:4px;padding:6px 8px;background:var(--surface-subtle);border-radius:4px;">${escapeHtml(ag.notes)}</div>` : ""}
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
-                <button type="button" class="btn-link" data-rs-check-vorlage="${idx}" style="font-size:12px;">Vorlage prüfen →</button>
-                <select data-rs-result="${idx}" class="select-compact" style="padding:4px 8px;font-size:12px;max-width:170px;" aria-label="Abstimmungsergebnis">
+                <button type="button" class="btn-link" data-rs-check-vorlage="${idx}">Vorlage prüfen →</button>
+                <select data-rs-result="${idx}" class="select-compact compact-control" style="max-width:170px;" aria-label="Abstimmungsergebnis">
                   ${results.map((rv) => `<option value="${rv}" ${rv === curRes ? "selected" : ""}>${rv || "Ergebnis festhalten …"}</option>`).join("")}
                 </select>
               </div>
@@ -5530,7 +5530,7 @@ async function init() {
           if (el("oparlCustomUrl")) el("oparlCustomUrl").value = d.system_url;
           if (el("profOparlHint")) el("profOparlHint").textContent = `Gefunden: ${d.label || d.system_url} (bitte Profil speichern).`;
         } else if (el("profOparlHint")) {
-          el("profOparlHint").textContent = `Für „${city}“ ist kein öffentlicher OParl-Endpunkt im Verzeichnis bekannt — eigene Adresse oder PDF-/Link-Import jederzeit nutzbar.`;
+          el("profOparlHint").textContent = `Für „${city}“ ist keine öffentliche Ratsportal-Adresse im Verzeichnis bekannt — eigene Adresse oder PDF-/Link-Einlesen jederzeit nutzbar.`;
         }
       });
     });
@@ -5558,11 +5558,11 @@ async function init() {
         const cites = (msg.citations || []).length
           ? `<div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;">${msg.citations
               .slice(0, 4)
-              .map((c) => `<span class="cite-pill" style="font-size:11.5px;">${escapeHtml(c)}</span>`)
+              .map((c) => `<span class="cite-pill">${escapeHtml(c)}</span>`)
               .join("")}</div>`
           : "";
         const eng = msg.engine_used
-          ? `<div style="margin-top:5px;font-size:11.5px;color:var(--ink-muted);">${escapeHtml(msg.engine_used)}</div>`
+          ? `<div class="inline-muted-meta" style="margin-top:5px;">${escapeHtml(msg.engine_used)}</div>`
           : "";
         return `<div class="chat-bubble chat-bubble--bot">${escapeHtml(msg.content)}${cites}${eng}</div>`;
       })
@@ -5634,7 +5634,7 @@ async function init() {
       const d = await r.json();
       const items = d.items || [];
       if (!items.length) {
-        bar.innerHTML = `<span class="helper-text" style="margin:0;">Noch keine Quicklinks hinterlegt.</span>`;
+        bar.innerHTML = `<span class="helper-text" style="margin:0;">Noch keine eigenen Links hinterlegt.</span>`;
         return;
       }
       bar.innerHTML = items
@@ -5700,7 +5700,7 @@ async function init() {
       if (badgeEl) badgeEl.textContent = `${openCount} offen`;
       if (el("homeKpiTasks")) el("homeKpiTasks").textContent = String(openCount);
       if (!items.length) {
-        listEl.innerHTML = `<div class="helper-text" style="margin:0;">Noch keine offenen Fraktions-Aufgaben — trage oben schnell kleine To-Dos aus der Fraktionssitzung ein.</div>`;
+        listEl.innerHTML = `<div class="helper-text" style="margin:0;">Noch keine offenen Fraktions-Aufgaben — tragen Sie oben schnell Aufgaben aus der Fraktionssitzung ein.</div>`;
         return;
       }
       listEl.innerHTML = items
@@ -5709,7 +5709,7 @@ async function init() {
           (t) => `<div class="task-item-row ${t.done ? "is-done" : ""}">
             <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;margin:0;">
               <input type="checkbox" data-task-toggle="${t.id}" ${t.done ? "checked" : ""} />
-              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span style="color:var(--ink-muted);font-size:12px;">bis ${escapeHtml(t.due_date)}</span>` : ""}</span>
+              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span class="inline-muted-meta">bis ${escapeHtml(t.due_date)}</span>` : ""}</span>
             </label>
             <button type="button" class="btn-remove" data-task-del="${t.id}" title="Aufgabe löschen" aria-label="Aufgabe löschen">&times;</button>
           </div>`
