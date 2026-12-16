@@ -51,9 +51,10 @@
 
         <hr class="divider" style="margin:16px 0;" />
 
-        <div class="source-tabs" style="grid-template-columns:1fr 1fr;margin-bottom:14px;">
+        <div class="source-tabs" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:14px;">
           <button type="button" class="stab active" id="tabGateLogin">Anmelden</button>
           <button type="button" class="stab" id="tabGateRegister">Neue Fraktion</button>
+          <button type="button" class="stab" id="tabGateJoin">Beitreten</button>
         </div>
 
         <div id="paneGateLogin">
@@ -74,9 +75,13 @@
               <label for="gateRegName">Dein Name *</label>
               <input id="gateRegName" type="text" placeholder="z. B. Anna Muster" />
             </div>
-            <div class="field">
-              <label for="gateRegFaction">Name der Fraktion</label>
+            <div class="field" id="gateRegFactionField">
+              <label for="gateRegFaction">Name der Fraktion *</label>
               <input id="gateRegFaction" type="text" placeholder="z. B. Ratsfraktion Musterstadt" />
+            </div>
+            <div class="field hidden" id="gateRegInviteField">
+              <label for="gateRegInvite">Einladungscode der Fraktion *</label>
+              <input id="gateRegInvite" type="text" placeholder="z. B. FRK-A1B2C3" />
             </div>
           </div>
           <div class="form-grid-2">
@@ -88,10 +93,6 @@
               <label for="gateRegPassword">Passwort (min. 6 Zeichen) *</label>
               <input id="gateRegPassword" type="password" placeholder="••••••" />
             </div>
-          </div>
-          <div class="field">
-            <label for="gateRegInvite">Einladungscode (falls du einer bestehenden Fraktion beitrittst)</label>
-            <input id="gateRegInvite" type="text" placeholder="Optional, z. B. FRK-A1B2C3" />
           </div>
           <button type="button" id="btnGateRegister" class="btn-secondary" style="width:100%;">Fraktions-Umgebung anlegen</button>
         </div>
@@ -123,6 +124,9 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" id="btnFontScaleQuick" class="btn-secondary btn-small" title="Schriftgröße umschalten (Standard 16 px / Groß 18 px)" aria-pressed="false">
+          A+
+        </button>
         <button type="button" id="btnOpenTutorial" class="btn-link" title="Kurze Einführung öffnen">
           Hilfe
         </button>
@@ -471,7 +475,7 @@
       </details>
 
       <details class="prof-group" style="margin-bottom:10px;">
-        <summary>Weitere Einstellungen <span class="helper-text">(Profil, Schwerpunktsetzung, Text-Assistent)</span></summary>
+        <summary>Weitere Einstellungen <span class="helper-text">(Profil, Schwerpunktsetzung, Quellen)</span></summary>
         <div class="field" style="margin-bottom:8px;">
           <label for="framingSelect">Politische Schwerpunktsetzung (für Begründung &amp; Rede)</label>
           <select id="framingSelect">
@@ -492,39 +496,6 @@
           <input id="includeLegalCheckbox" type="checkbox" checked />
           <span><strong>Gemeinde-/Kreisordnung &amp; Förderprogramme</strong> automatisch beifügen (vor Einreichung prüfen)</span>
         </label>
-
-        <details class="llm-settings" style="margin-top:8px;">
-          <summary>Text-Assistent: <span id="llmSummaryLabel">Eingebaute Vorlagen (sofort startklar, alles bleibt lokal)</span></summary>
-          <div class="llm-settings-body">
-            <div class="form-grid-2">
-              <div class="field">
-                <label for="llmProvider">Art der Texterstellung</label>
-                <select id="llmProvider">
-                  <option value="local">Standard (Zentrale Server-KI oder lokale Vorlagen)</option>
-                  <option value="mistral">Mistral AI (EU / Frankreich – eigenes Konto)</option>
-                  <option value="gemini">Google Gemini (eigenes Konto)</option>
-                  <option value="openai">OpenAI / ChatGPT (eigenes Konto)</option>
-                  <option value="openrouter">OpenRouter (eigenes Konto)</option>
-                  <option value="ollama">Eigener lokaler KI-Dienst (Ollama)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="llmModel">Sprachmodell (optional)</label>
-                <input id="llmModel" type="text" placeholder="Leer lassen für Standard" />
-              </div>
-            </div>
-            <div class="form-grid-2" id="llmKeyRow">
-              <div class="field">
-                <label for="llmApiKey">Zugangsschlüssel (nur für externe Dienste, wird nicht gespeichert)</label>
-                <input id="llmApiKey" type="password" placeholder="Zugangsschlüssel einfügen …" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="llmBaseUrl">Eigene Server-Adresse (nur für eigenen KI-Dienst)</label>
-                <input id="llmBaseUrl" type="text" placeholder="Optional" />
-              </div>
-            </div>
-          </div>
-        </details>
       </details>
 
       <div id="generateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
@@ -1160,16 +1131,18 @@
       </div>
 
       <div class="section-block">
-        <h2>Übergabe-Paket &amp; Datensicherung</h2>
+        <h2>Übergabe-Paket für Vertretung &amp; Nachfolge</h2>
         <p class="helper-text">Für Vertretung oder Amtsübergabe: ein sofort lesbares Paket mit Word-Übergabebericht, Excel-Listen (CSV) aller Anträge &amp; Sitzungen sowie der Kalenderdatei (.ics).</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-          <a href="/api/backup/handover.zip" class="btn-primary" style="display:inline-block;width:auto;margin:0;padding:8px 14px;text-decoration:none;">
-            Lesbares Übergabe-Paket (.zip) herunterladen
-          </a>
-          <a href="/api/backup/zip" class="btn-secondary btn-small" style="display:inline-block;text-decoration:none;">
+        <a href="/api/backup/handover.zip" class="btn-primary" style="display:inline-flex;width:auto;margin:0;padding:8px 16px;text-decoration:none;">
+          Lesbares Übergabe-Paket (.zip) herunterladen
+        </a>
+        <details class="prof-group" style="margin-top:12px;margin-bottom:0;">
+          <summary>Für IT-Betreuung: Technisches Datenbank-Backup</summary>
+          <p class="helper-text" style="margin:8px 0;">Nur für Server-Umzug oder IT-Sicherung (enthält Rohdatenbanken, keine Passwörter oder Sitzungsschlüssel).</p>
+          <a href="/api/backup/zip" class="btn-secondary btn-small" style="display:inline-flex;text-decoration:none;">
             Technisches Datenbank-Backup (.zip)
           </a>
-        </div>
+        </details>
       </div>
       <details class="prof-group" style="margin-bottom:14px;">
         <summary>Schneller Fristenrechner für einzelne Termine</summary>
@@ -1536,67 +1509,14 @@
         <span id="authStatusPill" class="law-pill">Lokal (Gast)</span>
       </div>
 
-      <!-- Logged-out View: Clean CTA + Collapsible Direct Login/Register -->
+      <!-- Logged-out View: Single Clear Path to Login / Register / Join -->
       <div id="authGuestBox">
         <p class="helper-text">
-          Du nutzt RatUndTat gerade im kostenlosen <strong>Gast-Modus</strong>. Lege eine eigene Fraktions-Umgebung an, damit weitere Ratsmitglieder über einen Einladungscode beitreten können.
+          Du nutzt RatUndTat gerade im kostenlosen <strong>Gast-Modus</strong>. Lege eine eigene Fraktions-Umgebung an oder tritt mit einem Einladungscode deiner Fraktion bei.
         </p>
-        <button type="button" id="btnSettingsGoToGate" class="btn-primary" style="margin-bottom:12px;">
+        <button type="button" id="btnSettingsGoToGate" class="btn-primary" style="margin-bottom:4px;">
           Zur Anmeldung / Fraktion anlegen
         </button>
-        <details class="prof-group">
-          <summary>Oder direkt hier anmelden / registrieren</summary>
-          <div class="source-tabs" style="grid-template-columns:1fr 1fr;margin-top:10px;">
-            <button type="button" class="stab active" id="tabAuthLogin">Anmelden</button>
-            <button type="button" class="stab" id="tabAuthRegister">Neue Fraktion / Registrieren</button>
-          </div>
-
-        <div id="paneAuthLogin">
-          <div class="field">
-            <label for="loginEmail">E-Mail-Adresse</label>
-            <input id="loginEmail" type="text" placeholder="name@fraktion.de" />
-          </div>
-          <div class="field">
-            <label for="loginPassword">Passwort</label>
-            <input id="loginPassword" type="password" placeholder="••••••" />
-          </div>
-          <button type="button" id="btnDoLogin" class="btn-primary">Anmelden</button>
-        </div>
-
-        <div id="paneAuthRegister" class="hidden">
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="regName">Dein Name *</label>
-              <input id="regName" type="text" placeholder="z. B. Anna Muster" />
-            </div>
-            <div class="field">
-              <label for="regRole">Funktion im Gremium</label>
-              <input id="regRole" type="text" value="Ratsmitglied" placeholder="z. B. Fraktionsvorsitz / Sachkundige Bürgerin" />
-            </div>
-          </div>
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="regEmail">E-Mail-Adresse *</label>
-              <input id="regEmail" type="text" placeholder="anna@fraktion.de" />
-            </div>
-            <div class="field">
-              <label for="regPassword">Passwort (min. 6 Zeichen) *</label>
-              <input id="regPassword" type="password" placeholder="••••••" />
-            </div>
-          </div>
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="regFactionName">Neue Fraktion gründen (Name)</label>
-              <input id="regFactionName" type="text" placeholder="z. B. Fraktion Musterstadt" />
-            </div>
-            <div class="field">
-              <label for="regInviteCode">Oder Einladungscode eingeben</label>
-              <input id="regInviteCode" type="text" placeholder="z. B. FRK-A1B2C3" />
-            </div>
-          </div>
-          <button type="button" id="btnDoRegister" class="btn-primary">Konto &amp; Fraktions-Umgebung anlegen</button>
-        </div>
-        </details>
       </div>
 
       <!-- Logged-in View: Personal User Profile & Faction Workspace -->
@@ -1663,18 +1583,18 @@
           <div class="field">
             <label for="setFontScale">Schriftgröße / Lesbarkeit</label>
             <select id="setFontScale">
-              <option value="normal">Standard (15 px)</option>
-              <option value="large">Groß &amp; besser lesbar (17 px)</option>
+              <option value="normal">Standard (16 px)</option>
+              <option value="large">Groß &amp; besser lesbar (18 px)</option>
             </select>
           </div>
         </div>
         <label class="checkbox-row">
           <input id="setAutoArchive" type="checkbox" checked />
-          <span>Lokales 4-Ebenen-Archiv standardmäßig beim Generieren durchsuchen</span>
+          <span>Hinterlegte Unterlagen &amp; Haushalte standardmäßig bei Entwürfen durchsuchen</span>
         </label>
         <label class="checkbox-row">
           <input id="setAutoSavePdf" type="checkbox" checked />
-          <span>Hochgeladene PDFs aus „Ideen &amp; Anträge“ standardmäßig auch in der Bibliothek speichern</span>
+          <span>Hochgeladene PDFs aus „Entwerfen &amp; Prüfen“ standardmäßig auch in unseren Unterlagen speichern</span>
         </label>
       </div>
 
@@ -1711,8 +1631,39 @@
       <div id="settingsStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
 
       <details class="prof-group" style="margin-top:14px;margin-bottom:0;">
-        <summary>Technik, KI-Kontingent &amp; Speicherplatz</summary>
+        <summary>Technik, KI-Anbieter &amp; Speicherplatz (für Fraktions-Admins)</summary>
         <div style="margin-top:10px;">
+          <div id="adminLlmSettingsBox" style="margin-bottom:14px;">
+            <h3 style="font-size:14px;margin:0 0 6px;">Text-Assistent / KI-Anbieter: <span id="llmSummaryLabel" style="font-weight:400;color:var(--ink-muted);">Eingebaute Vorlagen (alles bleibt lokal)</span></h3>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="llmProvider">Art der Texterstellung</label>
+                <select id="llmProvider">
+                  <option value="local">Standard (Zentrale Server-KI oder lokale Vorlagen)</option>
+                  <option value="mistral">Mistral AI (EU / Frankreich – eigenes Konto)</option>
+                  <option value="gemini">Google Gemini (eigenes Konto)</option>
+                  <option value="openai">OpenAI / ChatGPT (eigenes Konto)</option>
+                  <option value="openrouter">OpenRouter (eigenes Konto)</option>
+                  <option value="ollama">Eigener lokaler KI-Dienst (Ollama)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="llmModel">Sprachmodell (optional)</label>
+                <input id="llmModel" type="text" placeholder="Leer lassen für Standard" />
+              </div>
+            </div>
+            <div class="form-grid-2" id="llmKeyRow">
+              <div class="field">
+                <label for="llmApiKey">Zugangsschlüssel (nur für externe Dienste, wird nicht gespeichert)</label>
+                <input id="llmApiKey" type="password" placeholder="Zugangsschlüssel einfügen …" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="llmBaseUrl">Eigene Server-Adresse (nur für eigenen KI-Dienst)</label>
+                <input id="llmBaseUrl" type="text" placeholder="Optional" />
+              </div>
+            </div>
+          </div>
+
           <h3 style="font-size:14px;margin:0 0 6px;">KI-Kontingent &amp; Betrieb-Status</h3>
           <div id="saasStatusBox" class="jurisdiction-card" style="margin-bottom:12px;">Lade Status …</div>
 

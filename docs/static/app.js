@@ -1303,6 +1303,10 @@ async function init() {
       })
       .join("");
 
+    if (el("adminLlmSettingsBox")) {
+      el("adminLlmSettingsBox").classList.toggle("hidden", !isAdmin);
+    }
+
     if (isAdmin) {
       el("factionMembersList").querySelectorAll("[data-member-role]").forEach((sel) => {
         sel.addEventListener("change", async () => {
@@ -1351,58 +1355,25 @@ async function init() {
   }
 
   el("btnAccountPill").addEventListener("click", () => activateMode("profil"));
-  el("tabAuthLogin").addEventListener("click", () => {
-    el("tabAuthLogin").classList.add("active");
-    el("tabAuthRegister").classList.remove("active");
-    el("paneAuthLogin").classList.remove("hidden");
-    el("paneAuthRegister").classList.add("hidden");
-  });
-  el("tabAuthRegister").addEventListener("click", () => {
-    el("tabAuthRegister").classList.add("active");
-    el("tabAuthLogin").classList.remove("active");
-    el("paneAuthRegister").classList.remove("hidden");
-    el("paneAuthLogin").classList.add("hidden");
-  });
 
-  el("btnDoLogin").addEventListener("click", async () => {
-    const r = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: el("loginEmail").value.trim(),
-        password: el("loginPassword").value,
-      }),
+  // Quick font-size toggle (A+ / A-) in topbar synced with localStorage & #setFontScale
+  function applyQuickFontScale(isLarge) {
+    document.body.classList.toggle("font-large", !!isLarge);
+    if (el("setFontScale")) el("setFontScale").value = isLarge ? "large" : "normal";
+    if (el("btnFontScaleQuick")) {
+      el("btnFontScaleQuick").textContent = isLarge ? "A−" : "A+";
+      el("btnFontScaleQuick").setAttribute("aria-pressed", isLarge ? "true" : "false");
+    }
+    try { localStorage.setItem("ratundtat_font_large", isLarge ? "1" : "0"); } catch (_) {}
+  }
+  try {
+    if (localStorage.getItem("ratundtat_font_large") === "1") applyQuickFontScale(true);
+  } catch (_) {}
+  if (el("btnFontScaleQuick")) {
+    el("btnFontScaleQuick").addEventListener("click", () => {
+      applyQuickFontScale(!document.body.classList.contains("font-large"));
     });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return authMsg(d.detail || "Anmeldung fehlgeschlagen.", true);
-    localStorage.setItem("ratspilot_token", d.token);
-    el("loginPassword").value = "";
-    renderAuthContext(d);
-    authMsg("Erfolgreich angemeldet.");
-  });
-
-  el("btnDoRegister").addEventListener("click", async () => {
-    const r = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        display_name: el("regName").value.trim(),
-        role_title: el("regRole").value.trim(),
-        email: el("regEmail").value.trim(),
-        password: el("regPassword").value,
-        faction_name: el("regFactionName").value.trim() || el("factionInput").value.trim(),
-        city: el("cityInput").value.trim() || "Kerpen",
-        state_code: el("stateSelect").value || "NW",
-        invite_code: el("regInviteCode").value.trim(),
-      }),
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return authMsg(d.detail || "Registrierung fehlgeschlagen.", true);
-    localStorage.setItem("ratspilot_token", d.token);
-    el("regPassword").value = "";
-    renderAuthContext(d);
-    authMsg("Konto & Fraktions-Umgebung erstellt.");
-  });
+  }
 
   el("btnSaveUserProfile").addEventListener("click", async () => {
     const r = await fetch("/api/auth/user-profile", {
@@ -1813,18 +1784,23 @@ async function init() {
   }
 
   if (el("tabGateLogin") && el("tabGateRegister")) {
-    el("tabGateLogin").addEventListener("click", () => {
-      el("tabGateLogin").classList.add("active");
-      el("tabGateRegister").classList.remove("active");
-      el("paneGateLogin").classList.remove("hidden");
-      el("paneGateRegister").classList.add("hidden");
-    });
-    el("tabGateRegister").addEventListener("click", () => {
-      el("tabGateRegister").classList.add("active");
-      el("tabGateLogin").classList.remove("active");
-      el("paneGateRegister").classList.remove("hidden");
-      el("paneGateLogin").classList.add("hidden");
-    });
+    const setGateTab = (mode) => {
+      el("tabGateLogin").classList.toggle("active", mode === "login");
+      el("tabGateRegister").classList.toggle("active", mode === "register");
+      if (el("tabGateJoin")) el("tabGateJoin").classList.toggle("active", mode === "join");
+      el("paneGateLogin").classList.toggle("hidden", mode !== "login");
+      el("paneGateRegister").classList.toggle("hidden", mode === "login");
+      if (el("gateRegFactionField")) el("gateRegFactionField").classList.toggle("hidden", mode === "join");
+      if (el("gateRegInviteField")) el("gateRegInviteField").classList.toggle("hidden", mode !== "join");
+      if (mode === "register" && el("gateRegInvite")) el("gateRegInvite").value = "";
+      if (mode === "join" && el("gateRegFaction")) el("gateRegFaction").value = "";
+      if (el("btnGateRegister")) {
+        el("btnGateRegister").textContent = mode === "join" ? "Mit Einladungscode beitreten" : "Fraktions-Umgebung anlegen";
+      }
+    };
+    el("tabGateLogin").addEventListener("click", () => setGateTab("login"));
+    el("tabGateRegister").addEventListener("click", () => setGateTab("register"));
+    if (el("tabGateJoin")) el("tabGateJoin").addEventListener("click", () => setGateTab("join"));
   }
 
   if (el("btnEnterGuestDemo")) {
@@ -5065,8 +5041,6 @@ async function init() {
   };
   bindEnter("gateLoginEmail", "btnGateLogin");
   bindEnter("gateLoginPassword", "btnGateLogin");
-  bindEnter("loginEmail", "btnDoLogin");
-  bindEnter("loginPassword", "btnDoLogin");
   bindEnter("topicInput", "btnGenerate");
   bindEnter("urlSourceInput", "btnAddUrl");
   bindEnter("libUrlInput", "btnLibAddUrl");

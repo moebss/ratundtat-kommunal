@@ -133,8 +133,8 @@ Diese Punkte sind keine reinen UI-Fragen und erfordern eine Produktentscheidung:
 | **UX-05** | **geprüft** | `main` (nach PO-Freigabe) | Ruhiger Prüf-Hinweis („Entwurf — bitte Zahlen, Haushaltskonten und Fristen vor der Einreichung im Ratsbüro prüfen.“) + explizite NÖ-/Lokal-vs.-KI-Anzeige in `Vorlage prüfen` & `Entwerfen & Prüfen`; veralteter Hinweistext bereinigt. |
 | **UX-06** | **geprüft** | `31955cf` | `body` `15 px` / `.helper-text` `13 px` / `.stab` & `.btn-link` `12,5 px` → zentral via `--fs-body: 16px`, `--fs-sm: 14px`. |
 | **UX-07** | **geprüft** | `17b19f4` | Doppeltes „Anträge“ in Nachbar-Tabs → `Entwerfen & Prüfen` und `Antragsliste` (bleibt 1-zeilig bei `1280 px`, `y = 16 px`). |
-| **UX-08** | **offen** | — | Teil von Paket B (PO-Entscheidung #2 freigegeben: Option A – KI-Einstellungen nur für Admins). |
-| **UX-09** | **offen** | — | Teil von Paket B. |
+| **UX-08** | **geprüft** | `main` (Paket B) | KI-Anbieter & Zugangsschlüssel aus `#mode-antrag` in den Admin-Bereich (`Mein Konto → Technik`) verschoben; `Technisches Datenbank-Backup (.zip)` in eingeklapptes `<details>` („Für IT-Betreuung“) verlagert. |
+| **UX-09** | **geprüft** | `main` (Paket B) | Doppeltes Inline-Login in `#mode-settings` entfernt; auf `#landingGate` „Neue Fraktion“ und „Beitreten (Einladungscode)“ als getrennte Tabs gelöst. |
 | **UX-10** | **geprüft** | `main` (nach PO-Freigabe) | IT-Begriff `deterministisch` in `app/agent_pipeline.py` ersetzt durch `Vorlagen-Modus (ohne externe KI, 100 % lokal)`. |
 | **UX-11** | **geprüft** | `a14611a` | `a.skip-link` fehlte (`0`), `Escape` schloss `#ratssaalOverlay` nicht → `a.skip-link` vorhanden (`1`), `Escape` schließt `#tutorialOverlay`, `#ratssaalOverlay` & `#legalOverlay`. |
 | **UX-12** | **geprüft** | `main` (nach PO-Freigabe) | Vergangene Sitzungen zeigen jetzt `Sitzung vergangen · Frist war: …`; `seed_showcase_demo` erneuert abgelaufene Gast-Demo automatisch (PO-Entscheidung #1 Option A). |
