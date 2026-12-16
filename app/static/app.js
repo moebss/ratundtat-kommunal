@@ -111,7 +111,7 @@ function fillExtendedForm(ext) {
     const countyTxt = ext.county_name ? ` · Zuständiger Landkreis: ${ext.county_name}` : "";
     opHint.textContent = ext.oparl_url
       ? `Ratsportal verbunden ✓${countyTxt} — Vorlagen, Sitzungen und Tagesordnungen lassen sich direkt laden.`
-      : `Wird beim Einrichten automatisch gesucht${countyTxt} (falls eure Stadt ein offenes Ratsportal anbietet).`;
+      : `Wird beim Einrichten automatisch gesucht${countyTxt} (falls Ihre Stadt ein offenes Ratsportal anbietet).`;
   }
   set("profLeitbild", ext.leitbild);
   set("profProgramm", ext.programm_kernforderungen);
@@ -364,8 +364,8 @@ function renderAttachedSources() {
 
   const typeLabel = {
     pdf: "PDF-Dokument",
-    url: "Web-Quelle",
-    oparl: "OParl-RIS",
+    url: "Internetseite",
+    oparl: "Ratsportal",
     manual: "Textauszug",
   };
 
@@ -458,8 +458,8 @@ function renderResult(result) {
         <p>${renderRichTextWithBadges(idea.summary)}</p>
         <div class="idea-open"><strong>Vor Ort zu klären:</strong> ${escapeHtml(idea.open_facts)}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;">
-          <button type="button" class="btn-secondary btn-small" data-save-idea-tracker="${idx}">Unter Laufende Anträge merken</button>
-          <button type="button" class="btn-link" data-save-idea-lib="${idx}" style="font-size:12.5px;">In Bibliothek ablegen</button>
+          <button type="button" class="btn-secondary btn-small" data-save-idea-tracker="${idx}">In „Unsere Anträge“ merken</button>
+          <button type="button" class="btn-link" data-save-idea-lib="${idx}" style="font-size:12.5px;">In Unterlagen ablegen</button>
         </div>
       </article>`
     )
@@ -483,7 +483,7 @@ function renderResult(result) {
         }),
       });
       if (r.ok) {
-        btn.textContent = "Unter Laufende Anträge ✓";
+        btn.textContent = "In „Unsere Anträge“ ✓";
         btn.disabled = true;
       }
     });
@@ -505,7 +505,7 @@ function renderResult(result) {
         }),
       });
       if (r.ok) {
-        btn.textContent = "In Bibliothek ✓";
+        btn.textContent = "In Unterlagen ✓";
         btn.disabled = true;
         refreshArchiveStats();
       }
@@ -559,7 +559,7 @@ function renderResult(result) {
           }
         </div>
         <div class="audit-quote">
-          <strong>Extrahierte Belegstelle:</strong> „${escapeHtml(s.primary_quote || "")}“
+          <strong>Gefundene Textstelle:</strong> „${escapeHtml(s.primary_quote || "")}“
         </div>
       </div>`
     )
@@ -812,14 +812,14 @@ async function init() {
   // Local FTS5 Archive actions
   el("btnSeedArchive").addEventListener("click", async () => {
     const city = el("cityInput").value.trim() || "Kerpen";
-    showSourceStatus(`Lade Beispiel-Ratsarchiv für ${city} …`);
+    showSourceStatus(`Lade Beispieldaten für ${city} …`);
     const r = await fetch("/api/archive/seed-sample", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ city }),
     });
     const d = await r.json();
-    showSourceStatus(d.message || "Beispiel-Archiv geladen.", !r.ok);
+    showSourceStatus(d.message || "Beispieldaten geladen.", !r.ok);
     await refreshArchiveStats();
   });
 
@@ -849,7 +849,7 @@ async function init() {
     const d = await r.json();
     const items = d.items || [];
     if (!items.length) {
-      box.innerHTML = `<div class="helper-text">Keine Treffer im lokalen Archiv für ${escapeHtml(city)}. Lade z. B. ein PDF oder klicke „Beispiel-Archiv laden“.</div>`;
+      box.innerHTML = `<div class="helper-text">Keine Treffer in den Unterlagen für ${escapeHtml(city)}. Laden Sie z. B. ein PDF hoch oder klicken Sie auf „Beispieldaten laden“.</div>`;
       return;
     }
     box.innerHTML = items
@@ -879,7 +879,7 @@ async function init() {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const city = el("cityInput").value.trim() || "Kommune";
-    showSourceStatus(`Indiziere PDF „${file.name}“ seitenweise ins Archiv für ${city} …`);
+    showSourceStatus(`Lese PDF „${file.name}“ seitenweise in die Unterlagen für ${city} ein …`);
     const reader = new FileReader();
     reader.onload = async () => {
       try {
@@ -893,7 +893,7 @@ async function init() {
           }),
         });
         const d = await r.json();
-        if (!r.ok) throw new Error(d.detail || "Archiv-Indizierung fehlgeschlagen.");
+        if (!r.ok) throw new Error(d.detail || "Speichern in den Unterlagen fehlgeschlagen.");
         showSourceStatus(d.message);
         await refreshArchiveStats();
       } catch (err) {
@@ -918,7 +918,7 @@ async function init() {
   // PDF Upload -> Base64 extraction (+ optional auto-save to Library)
   const handlePdfFile = async (file) => {
     if (!file) return;
-    showSourceStatus(`Extrahiere PDF „${file.name}“ seitengenau …`);
+    showSourceStatus(`Lese PDF „${file.name}“ seitengenau ein …`);
     const reader = new FileReader();
     reader.onload = async () => {
       try {
@@ -944,7 +944,7 @@ async function init() {
             body: JSON.stringify({ city, filename: file.name, content_base64: b64 }),
           });
           if (rArch.ok) {
-            extraMsg = " & in der Bibliothek gespeichert";
+            extraMsg = " & in den Unterlagen gespeichert";
             await refreshArchiveStats();
           }
         }
@@ -976,7 +976,7 @@ async function init() {
   el("btnAddUrl").addEventListener("click", async () => {
     const url = el("urlSourceInput").value.trim();
     if (!url) return;
-    showSourceStatus("Lade und extrahiere Web-Quelle …");
+    showSourceStatus("Lade Internetseite und lese Text aus …");
     try {
       const r = await fetch("/api/sources/url", {
         method: "POST",
@@ -984,11 +984,11 @@ async function init() {
         body: JSON.stringify({ url }),
       });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || "URL konnte nicht geladen werden.");
+      if (!r.ok) throw new Error(data.detail || "Internetadresse konnte nicht geladen werden.");
       state.attachedSources.push(data);
       el("urlSourceInput").value = "";
       renderAttachedSources();
-      showSourceStatus(`Web-Quelle „${data.title}“ erfolgreich eingebunden.`);
+      showSourceStatus(`Internet-Quelle „${data.title}“ erfolgreich eingebunden.`);
     } catch (err) {
       showSourceStatus(err.message, true);
     }
@@ -1000,7 +1000,7 @@ async function init() {
     const query = el("oparlQueryInput").value.trim() || el("topicInput").value.trim();
     const customUrl = el("oparlCustomUrl").value.trim();
     const box = el("oparlResults");
-    box.innerHTML = `<div class="helper-text">Frage OParl-Schnittstelle ab …</div>`;
+    box.innerHTML = `<div class="helper-text">Frage öffentliches Ratsportal ab …</div>`;
     try {
       const r = await fetch("/api/sources/oparl", {
         method: "POST",
@@ -1008,7 +1008,7 @@ async function init() {
         body: JSON.stringify({ city, query, custom_oparl_url: customUrl }),
       });
       const data = await r.json();
-      showSourceStatus(data.message || "OParl-Abfrage abgeschlossen.", !data.connected);
+      showSourceStatus(data.message || "Abfrage des Ratsportals abgeschlossen.", !data.connected);
       const papers = data.papers || [];
       box.innerHTML = papers
         .map(
@@ -1044,7 +1044,7 @@ async function init() {
     const publisher = el("manualPublisher").value.trim() || "Interne Fraktionsunterlage";
     const excerpt = el("manualExcerpt").value.trim();
     if (!title || !excerpt) {
-      showSourceStatus("Bitte Titel und Textauszug für die manuelle Quelle angeben.", true);
+      showSourceStatus("Bitte Titel und Textauszug für die eigene Quelle angeben.", true);
       return;
     }
     state.attachedSources.push({
@@ -1260,11 +1260,11 @@ async function init() {
     setAccountPillLabel(`${u.display_name} · ${f.name || "Fraktion"}`);
     const isAdmin = u.member_role === "vorsitz" || u.member_role === "geschaeftsstelle";
     el("factionWorkspaceBanner").innerHTML = `
-      <h3>Fraktions-Umgebung: ${escapeHtml(f.name || "Fraktion")}</h3>
+      <h3>Fraktionsbereich: ${escapeHtml(f.name || "Fraktion")}</h3>
       <div class="jurisdiction-meta">
         <span class="j-tag">Kommune: ${escapeHtml(f.city || "")} (${escapeHtml(f.state_code || "")})</span>
         <span class="j-tag">Einladungscode: <strong>${escapeHtml(f.invite_code || "")}</strong></span>
-        <span class="j-tag">Deine Rolle: ${escapeHtml(humanRole(u.member_role))}</span>
+        <span class="j-tag">Ihre Rolle: ${escapeHtml(humanRole(u.member_role))}</span>
       </div>
       ${isAdmin ? `<div style="margin-top:8px;"><button type="button" id="btnRotateInvite" class="btn-secondary btn-small">Neuen Einladungscode erzeugen (alten sperren)</button></div>` : ""}`;
     if (isAdmin && el("btnRotateInvite")) {
@@ -1300,7 +1300,7 @@ async function init() {
             : "";
         return `<div class="audit-source-card" style="padding:8px 10px;">
           <strong>${escapeHtml(m.display_name)}</strong> (${escapeHtml(m.role_title)}) ·
-          <span class="badge-subtle">${escapeHtml(humanRole(m.member_role))}</span>${isSelf ? ' <span class="cite-pill">Du</span>' : ""}
+          <span class="badge-subtle">${escapeHtml(humanRole(m.member_role))}</span>${isSelf ? ' <span class="cite-pill">Sie</span>' : ""}
           <div style="font-size:12px;color:#52606d;">${escapeHtml(m.email)}</div>
           ${adminControls}
         </div>`;
@@ -1410,7 +1410,7 @@ async function init() {
       const cur = el("uProfCurPwd") ? el("uProfCurPwd").value : "";
       const nw = el("uProfNewPwd") ? el("uProfNewPwd").value : "";
       if (!cur || nw.length < 6) {
-        return authMsg("Bitte gib dein aktuelles Passwort und ein neues Passwort mit mindestens 6 Zeichen an.", true);
+        return authMsg("Bitte geben Sie Ihr aktuelles Passwort und ein neues Passwort mit mindestens 6 Zeichen an.", true);
       }
       withBusyButton(el("btnChangePassword"), "Ändere …", async () => {
         const r = await fetch("/api/auth/change-password", {
@@ -1455,7 +1455,7 @@ async function init() {
         box.textContent = "Einstellungen gespeichert und direkt angewendet.";
         box.classList.remove("error", "hidden");
       } catch (_) {
-        box.textContent = "Verbindung zum Server fehlgeschlagen.";
+        box.textContent = "Keine Verbindung zum Dienst.";
         box.classList.add("error");
         box.classList.remove("hidden");
       }
@@ -1513,7 +1513,7 @@ async function init() {
     muniActiveIdx = -1;
 
     if (!muniMatches.length) {
-      muniList.innerHTML = `<div class="combo-item" style="cursor:default;color:#52606d;">Kein Eintrag in der Vorauswahl – du kannst „${escapeHtml(filterText.trim())}“ einfach direkt übernehmen.</div>`;
+      muniList.innerHTML = `<div class="combo-item" style="cursor:default;color:#52606d;">Kein Eintrag in der Vorauswahl – Sie können „${escapeHtml(filterText.trim())}“ einfach direkt übernehmen.</div>`;
     } else {
       muniList.innerHTML = muniMatches
         .map(
@@ -1586,7 +1586,7 @@ async function init() {
       };
 
       if (!navigator.geolocation) {
-        fallbackGraceful("Standorterkennung ist in diesem Browser nicht verfügbar – wähle deine Kommune einfach direkt in der Liste oben aus.");
+        fallbackGraceful("Standorterkennung ist in diesem Browser nicht verfügbar – wählen Sie Ihre Kommune direkt oben in der Liste aus.");
         return;
       }
 
@@ -1603,13 +1603,13 @@ async function init() {
             const { latitude, longitude } = pos.coords;
             const r = await fetch(`/api/geo/locate?lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`);
             if (!r.ok) {
-              fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wähle deine Kommune einfach direkt in der Liste aus.");
+              fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wählen Sie Ihre Kommune direkt in der Liste aus.");
               return;
             }
             const data = await r.json();
             const m = data.match;
             if (!m) {
-              fallbackGraceful("Kein passender Ort gefunden – wähle deine Kommune einfach direkt in der Liste aus.");
+              fallbackGraceful("Kein passender Ort gefunden – wählen Sie Ihre Kommune direkt in der Liste aus.");
               return;
             }
             // Pre-select visibly and allow 1-click accept OR 1-click change
@@ -1636,13 +1636,13 @@ async function init() {
               }
             });
           } catch (_) {
-            fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wähle deine Kommune einfach direkt in der Liste aus.");
+            fallbackGraceful("Standort konnte gerade nicht zugeordnet werden – wählen Sie Ihre Kommune direkt in der Liste aus.");
           }
         },
         () => {
           btn.disabled = false;
           btn.textContent = oldTxt;
-          fallbackGraceful("Standort wurde nicht freigegeben – wähle deine Kommune oder deinen Kreis einfach direkt in der Liste aus.");
+          fallbackGraceful("Standort wurde nicht freigegeben – wählen Sie Ihre Kommune oder Ihren Kreis direkt in der Liste aus.");
         },
         { timeout: 8000, maximumAge: 300000 }
       );
@@ -1656,7 +1656,7 @@ async function init() {
       const msg = el("quickSetupMsg");
       const old = btn.textContent;
       btn.disabled = true;
-      btn.textContent = "Richte Bibliothek ein …";
+      btn.textContent = "Richte Unterlagen ein …";
       try {
         const chosenCity = el("cityInput").value.trim() || "Kerpen";
         const chosenState = el("stateSelect").value || "NW";
@@ -1721,7 +1721,7 @@ async function init() {
   const hookGuides = {
     slack: {
       ph: "Empfangs-Adresse aus Slack hier einfügen …",
-      html: "<strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ euren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse einfügen und auf „Test senden“ klicken.",
+      html: "<strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ Ihren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse einfügen und auf „Test senden“ klicken.",
     },
     discord: {
       ph: "Empfangs-Adresse aus Discord hier einfügen …",
@@ -1733,7 +1733,7 @@ async function init() {
     },
     n8n: {
       ph: "Weiterleitungs-Adresse (z. B. für automatische E-Mails) …",
-      html: "<strong>E-Mail-Weiterleitung:</strong> 1. In eurem Automatisierungsdienst eine Empfangs-Adresse anlegen und mit E-Mail-Versand an die Fraktion verbinden. 2. Adresse hier eintragen.",
+      html: "<strong>E-Mail-Weiterleitung:</strong> 1. In Ihrem Automatisierungsdienst eine Empfangs-Adresse anlegen und mit E-Mail-Versand an die Fraktion verbinden. 2. Adresse hier eintragen.",
     },
   };
 
@@ -1749,7 +1749,7 @@ async function init() {
 
   if (el("btnTestWebhook")) {
     el("btnTestWebhook").addEventListener("click", async () => {
-      radarStatus("Sende Test-Nachricht an euren Fraktions-Chat …");
+      radarStatus("Sende Test-Nachricht an Ihren Fraktions-Chat …");
       const r = await fetch("/api/radar/webhook-test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1759,7 +1759,7 @@ async function init() {
       radarStatus(
         r.ok
           ? "Test-Nachricht erfolgreich gesendet ✓"
-          : (d.detail || "Die Test-Nachricht konnte nicht zugestellt werden. Bitte prüfe die Empfangs-Adresse und versuche es erneut."),
+          : (d.detail || "Die Test-Nachricht konnte nicht zugestellt werden. Bitte prüfen Sie die Empfangs-Adresse und versuchen Sie es erneut."),
         !r.ok
       );
     });
@@ -1799,7 +1799,7 @@ async function init() {
       if (mode === "register" && el("gateRegInvite")) el("gateRegInvite").value = "";
       if (mode === "join" && el("gateRegFaction")) el("gateRegFaction").value = "";
       if (el("btnGateRegister")) {
-        el("btnGateRegister").textContent = mode === "join" ? "Mit Einladungscode beitreten" : "Fraktions-Umgebung anlegen";
+        el("btnGateRegister").textContent = mode === "join" ? "Mit Einladungscode beitreten" : "Fraktionsbereich anlegen";
       }
     };
     el("tabGateLogin").addEventListener("click", () => setGateTab("login"));
@@ -1842,7 +1842,7 @@ async function init() {
 
   if (el("btnGateLogin")) {
     el("btnGateLogin").addEventListener("click", () => {
-      withBusyButton(el("btnGateLogin"), "Melde an …", async () => {
+      withBusyButton(el("btnGateLogin"), "Anmeldung läuft …", async () => {
         try {
           const r = await fetch("/api/auth/login", {
             method: "POST",
@@ -1853,13 +1853,13 @@ async function init() {
             }),
           });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok) return gateMsg(d.detail || "Anmeldung nicht möglich. Bitte prüfe E-Mail und Passwort.", true);
+          if (!r.ok) return gateMsg(d.detail || "Anmeldung nicht möglich. Bitte prüfen Sie E-Mail-Adresse und Passwort.", true);
           localStorage.setItem("ratspilot_token", d.token);
           el("gateLoginPassword").value = "";
           renderAuthContext(d);
           showAppShell(true);
         } catch (_) {
-          gateMsg("Verbindung zum Server fehlgeschlagen. Bitte prüfe, ob RatUndTat läuft, und versuche es erneut.", true);
+          gateMsg("Keine Verbindung zum Dienst. Bitte prüfen Sie, ob RatUndTat gestartet ist, und versuchen Sie es erneut.", true);
         }
       });
     });
@@ -1867,7 +1867,7 @@ async function init() {
 
   if (el("btnGateRegister")) {
     el("btnGateRegister").addEventListener("click", () => {
-      withBusyButton(el("btnGateRegister"), "Lege Konto an …", async () => {
+      withBusyButton(el("btnGateRegister"), "Konto wird angelegt …", async () => {
         try {
           const r = await fetch("/api/auth/register", {
             method: "POST",
@@ -1881,13 +1881,13 @@ async function init() {
             }),
           });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok) return gateMsg(d.detail || "Registrierung nicht möglich. Bitte prüfe deine Angaben.", true);
+          if (!r.ok) return gateMsg(d.detail || "Anmeldung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben.", true);
           localStorage.setItem("ratspilot_token", d.token);
           el("gateRegPassword").value = "";
           renderAuthContext(d);
           showAppShell(true);
         } catch (_) {
-          gateMsg("Verbindung zum Server fehlgeschlagen. Bitte prüfe, ob RatUndTat läuft, und versuche es erneut.", true);
+          gateMsg("Keine Verbindung zum Dienst. Bitte prüfen Sie, ob RatUndTat gestartet ist, und versuchen Sie es erneut.", true);
         }
       });
     });
@@ -1977,7 +1977,7 @@ async function init() {
       newsItems.forEach((ni, nidx) => {
         const sm = ni.suggested_measure;
         const libHtml = (ni.library_hits || []).length
-          ? `<div style="font-size:12.5px;margin-top:6px;color:var(--ink-secondary);"><strong>Passend in eurer Bibliothek:</strong> ${ni.library_hits
+          ? `<div style="font-size:12.5px;margin-top:6px;color:var(--ink-secondary);"><strong>Passend in Ihren Unterlagen:</strong> ${ni.library_hits
               .map((h) => `${h.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}<span class="badge-subtle">${escapeHtml(h.title)}</span>`)
               .join(" ")}</div>`
           : "";
@@ -2005,7 +2005,7 @@ async function init() {
     if ((b.due_motions || []).length) {
       cards.push(
         `<div class="open-checks-box">
-          <h4>Fällige Wiedervorlagen im Laufende Anträge (${b.due_motions.length})</h4>
+          <h4>Fällige Wiedervorlagen in „Unsere Anträge“ (${b.due_motions.length})</h4>
           <ul>${b.due_motions
             .map((m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}, Wiedervorlage: ${escapeHtml(m.followup_date)})</li>`)
             .join("")}</ul>
@@ -2014,7 +2014,7 @@ async function init() {
     }
 
     if ((b.impulses || []).length) {
-      cards.push(`<h3 style="margin:14px 0 8px;font-size:14.5px;color:var(--ink);">Eure laufenden Schwerpunktthemen</h3>`);
+      cards.push(`<h3 style="margin:14px 0 8px;font-size:14.5px;color:var(--ink);">Ihre laufenden Schwerpunktthemen</h3>`);
     }
 
     (b.impulses || []).forEach((imp, idx) => {
@@ -2034,7 +2034,7 @@ async function init() {
         `<div class="audit-source-card">
           <div class="audit-source-head">
             <div><span class="idea-instrument">${escapeHtml(sm ? sm.instrument : "Impuls")}</span> <strong>${escapeHtml(imp.topic)}</strong></div>
-            <button type="button" class="btn-secondary btn-small" data-radar-open="${idx}">Als Antrag in „Ideen &amp; Anträge“ öffnen →</button>
+            <button type="button" class="btn-secondary btn-small" data-radar-open="${idx}">Als Antrag in „Schreiben &amp; Prüfen“ öffnen →</button>
           </div>
           <div style="font-size:12.5px;color:#52606d;margin-bottom:6px;">${escapeHtml(imp.committee)} · ${escapeHtml(imp.competency_status)}</div>
           ${sm ? `<div class="audit-quote"><strong>${escapeHtml(sm.title)}:</strong> ${escapeHtml(sm.summary)}</div>` : ""}
@@ -2130,7 +2130,7 @@ async function init() {
       const hd = await rHist.json();
       const items = hd.items || [];
       el("radarHistorySelect").innerHTML =
-        `<option value="">Frühere Briefings (${items.length})</option>` +
+        `<option value="">Frühere Übersichten (${items.length})</option>` +
         items.map((it) => `<option value="${it.id}">#${it.id} · ${escapeHtml(it.briefing_date)} (${escapeHtml(it.city)})</option>`).join("");
       if (items.length && !currentRadarBriefing) {
         const rb = await fetch(`/api/radar/briefings/${items[0].id}`);
@@ -2160,16 +2160,16 @@ async function init() {
       el("radarWebhookUrl").value = "";
       el("radarWebhookStatus").textContent = saved.has_webhook_url ? "(gespeichert ✓)" : "(nicht hinterlegt)";
     }
-    const errText = r.ok ? "Tages-Radar-Zeitplan, Feeds & Webhook gespeichert." : ((await r.json().catch(() => ({}))).detail || "Speichern fehlgeschlagen.");
+    const errText = r.ok ? "Zeitplan & Nachrichten-Einstellungen gespeichert." : ((await r.json().catch(() => ({}))).detail || "Speichern fehlgeschlagen.");
     radarStatus(errText, !r.ok);
   });
 
   el("btnSendRadarWebhook").addEventListener("click", async () => {
     if (!currentRadarBriefing || !currentRadarBriefing.id) {
-      radarStatus("Bitte zuerst ein Tages-Briefing erzeugen.", true);
+      radarStatus("Bitte zuerst eine Tages-Übersicht erstellen.", true);
       return;
     }
-    radarStatus("Sende Tages-Briefing an Webhook …");
+    radarStatus("Sende Tages-Übersicht an Fraktions-Chat …");
     const r = await fetch(`/api/radar/briefings/${currentRadarBriefing.id}/webhook`, { method: "POST" });
     const d = await r.json().catch(() => ({}));
     radarStatus(d.message || d.detail || (r.ok ? "Gesendet ✓" : "Fehler"), !r.ok);
@@ -2190,8 +2190,8 @@ async function init() {
       const customRssUrl = el("radarCustomRssUrl") ? el("radarCustomRssUrl").value.trim() : "";
       radarStatus(
         includeNews
-          ? "Lade tagesaktuelle Lokal- & Regionalmeldungen und gleicht Bibliothek ab …"
-          : "Erstelle Tages-Übersicht aus Bibliothek & Schwerpunkten …"
+          ? "Lade tagesaktuelle Lokal- & Regionalmeldungen und gleiche mit den Unterlagen ab …"
+          : "Erstelle Tages-Übersicht aus Unterlagen & Schwerpunkten …"
       );
       const rawTopics = el("radarTopics").value.trim();
       const topics = rawTopics ? rawTopics.split(",").map((s) => s.trim()).filter(Boolean) : [];
@@ -2217,7 +2217,7 @@ async function init() {
         radarStatus(`Tages-Übersicht erstellt: ${nCount} aktuelle Zeitungsmeldung(en) & ${(d.impulses || []).length} Schwerpunktthemen.`);
         await refreshRadarView();
       } catch (_) {
-        radarStatus("Verbindung zum Server fehlgeschlagen. Bitte versuche es erneut.", true);
+        radarStatus("Keine Verbindung zum Dienst. Bitte versuchen Sie es erneut.", true);
       }
     });
   });
@@ -2361,7 +2361,7 @@ async function init() {
                 </div>`
               )
               .join("")
-          : `<div class="helper-text">Keine Haushaltsstellen zu „${escapeHtml(q)}“ gefunden. Lade links einen Haushaltsplan als PDF hoch oder wähle ein anderes Stichwort.</div>`;
+          : `<div class="helper-text">Keine Haushaltsstellen zu „${escapeHtml(q)}“ gefunden. Laden Sie links einen Haushaltsplan als PDF hoch oder wählen Sie ein anderes Stichwort.</div>`;
         box.querySelectorAll("[data-lib-budget-use]").forEach((ubtn) => {
           ubtn.addEventListener("click", () => {
             const hit = hits[Number(ubtn.getAttribute("data-lib-budget-use"))];
@@ -2415,7 +2415,7 @@ async function init() {
         : cachedLibItems.filter((it) => classifyLibItemCategory(it) === activeLibCategory);
     el("libCountBadge").textContent = `${items.length} Dokument${items.length === 1 ? "" : "e"}`;
     if (!items.length) {
-      el("libList").innerHTML = `<div class="helper-text">Noch keine Unterlagen in dieser Kategorie. Lade links ein PDF hoch oder füge einen Link hinzu.</div>`;
+      el("libList").innerHTML = `<div class="helper-text">Noch keine Unterlagen in dieser Kategorie. Laden Sie links ein PDF hoch oder fügen Sie einen Link hinzu.</div>`;
       return;
     }
     el("libList").innerHTML = items
@@ -2431,7 +2431,7 @@ async function init() {
             </div>
           </div>
           <div style="font-size:12.5px;color:#52606d;margin-bottom:8px;">
-            ${escapeHtml(it.city)} · ${it.pages} Seite(n) · ${Math.round((it.chars || 0) / 1000)}k Zeichen · Stand ${escapeHtml(it.doc_date || "")} · hinzugefügt ${escapeHtml((it.indexed_at || "").slice(0, 10))}
+            ${escapeHtml(it.city)} · ${it.pages} Seite(n) · ca. ${Math.round((it.chars || 0) / 1000)} Tsd. Zeichen · Stand ${escapeHtml(it.doc_date || "")} · hinzugefügt ${escapeHtml((it.indexed_at || "").slice(0, 10))}
             ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2451,7 +2451,7 @@ async function init() {
       const rel = doc.related || [];
       const relHtml = rel.length
         ? `<div class="jurisdiction-card" style="margin-bottom:14px;">
-            <h3>Verknüpfte Dokumente in eurer Wissensdatenbank (${rel.length})</h3>
+            <h3>Verknüpfte Dokumente in Ihren Unterlagen (${rel.length})</h3>
             <ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">
               ${rel
                 .map(
@@ -2505,7 +2505,7 @@ async function init() {
 
     el("libList").querySelectorAll("[data-lib-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        if (!confirm("Dokument aus der Bibliothek löschen?")) return;
+        if (!confirm("Dokument aus den Unterlagen löschen?")) return;
         await fetch(`/api/library/${btn.getAttribute("data-lib-del")}`, { method: "DELETE" });
         el("libPreviewBox").classList.add("hidden");
         await refreshLibrary();
@@ -2619,13 +2619,13 @@ async function init() {
           }),
         });
         if (r.ok) {
-          btn.textContent = "In Bibliothek ✓";
+          btn.textContent = "In Unterlagen ✓";
           await refreshArchiveStats();
           if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
           setTimeout(() => (btn.textContent = old), 1800);
         }
       } catch (_) {
-        showGenerateStatus("Entwurf konnte nicht in der Bibliothek gespeichert werden.", true);
+        showGenerateStatus("Entwurf konnte nicht in den Unterlagen gespeichert werden.", true);
       }
     });
   }
@@ -2638,7 +2638,7 @@ async function init() {
         const r = await fetch("/api/storage/stats");
         if (r.ok) {
           const s = await r.json();
-          box.textContent = `Gesamtspeicher: ${s.total_mb} MB (Bibliothek: ${s.library_db_kb} KB · App-Daten: ${s.app_db_kb} KB · ${s.motions_count} Anträge · ${s.sessions_count} Sitzungen)`;
+          box.textContent = `Gesamtspeicher: ${s.total_mb} MB (Unterlagen: ${s.library_db_kb} KB · App-Daten: ${s.app_db_kb} KB · ${s.motions_count} Anträge · ${s.sessions_count} Sitzungen)`;
         }
       } catch (_) {}
     }
@@ -2674,7 +2674,7 @@ async function init() {
       const btn = el("btnOptimizeStorage");
       const old = btn.textContent;
       btn.disabled = true;
-      btn.textContent = "Optimiere Datenbank …";
+      btn.textContent = "Speicher wird aufgeräumt …";
       try {
         const r = await fetch("/api/storage/optimize", { method: "POST" });
         const d = await r.json();
@@ -2764,12 +2764,12 @@ async function init() {
       }, 2200);
       if (genMsg) {
         genMsg.textContent = assignedSessionLabel
-          ? `Unter „Laufende Anträge“ gespeichert und Sitzung (${assignedSessionLabel}) zugeordnet ✓`
-          : "Unter „Laufende Anträge“ gespeichert ✓ (inkl. vollständigem Text).";
+          ? `In „Unsere Anträge“ gespeichert und Sitzung (${assignedSessionLabel}) zugeordnet ✓`
+          : "In „Unsere Anträge“ gespeichert ✓ (inkl. vollständigem Text).";
         genMsg.classList.remove("error", "hidden");
       }
     } else if (genMsg) {
-      genMsg.textContent = "Speichern fehlgeschlagen. Bitte versuche es noch einmal.";
+      genMsg.textContent = "Speichern fehlgeschlagen. Bitte versuchen Sie es noch einmal.";
       genMsg.classList.add("error");
       genMsg.classList.remove("hidden");
     }
@@ -2965,7 +2965,7 @@ async function init() {
       calStatus(sessionId ? "Antrag der Sitzung zugeordnet." : "Zuordnung entfernt.");
       await refreshCalendarView();
     } catch (_) {
-      calStatus("Verbindung zum Server fehlgeschlagen.", true);
+      calStatus("Keine Verbindung zum Dienst.", true);
     }
   }
 
@@ -2986,7 +2986,7 @@ async function init() {
       el("calUnassignedBadge").textContent = `${unassigned.length} offen`;
 
       if (!unassigned.length) {
-        el("calMotionPool").innerHTML = `<div class="helper-text">Alle offenen Anträge sind bereits zugeordnet — oder lege im Laufende Anträge bzw. bei einem neuen Antrag einen Vorgang an.</div>`;
+        el("calMotionPool").innerHTML = `<div class="helper-text">Alle offenen Anträge sind bereits zugeordnet — oder legen Sie unter „Unsere Anträge“ bzw. bei einem neuen Antrag einen Vorgang an.</div>`;
       } else {
         const sessOpts = sessions
           .map((s) => `<option value="${s.id}">${escapeHtml(s.session_date)} · ${escapeHtml(s.title)}</option>`)
@@ -3006,7 +3006,7 @@ async function init() {
                         ${sessOpts}
                       </select>
                     </div>`
-                  : `<div class="helper-text" style="margin:0;">Lege oben eine Sitzung an, um diesen Antrag zuzuordnen.</div>`
+                  : `<div class="helper-text" style="margin:0;">Legen Sie oben eine Sitzung an, um diesen Antrag zuzuordnen.</div>`
               }
             </div>`
           )
@@ -3025,7 +3025,7 @@ async function init() {
       }
 
       if (!sessions.length) {
-        el("calSessionList").innerHTML = `<div class="helper-text">Noch keine Sitzungen eingetragen. Lege deinen nächsten Rats- oder Ausschusstermin im Formular an oder importiere eine .ics-Datei aus Google Kalender / eurem Ratsportal.</div>`;
+        el("calSessionList").innerHTML = `<div class="helper-text">Noch keine Sitzungen eingetragen. Legen Sie Ihren nächsten Rats- oder Ausschusstermin im Formular an oder übernehmen Sie eine .ics-Datei aus Google Kalender oder Ihrem Ratsportal.</div>`;
         return;
       }
 
@@ -3274,7 +3274,7 @@ async function init() {
           const ta = el("calSessionList").querySelector(`[data-cal-import-text="${sid}"]`);
           const txt = (ta?.value || "").trim();
           if (!txt) {
-            calStatus("Bitte füge zuerst die Tagesordnung als Text ein.", true);
+            calStatus("Bitte fügen Sie zuerst die Tagesordnung als Text ein.", true);
             return;
           }
           withBusyButton(btn, "Lese ein …", async () => {
@@ -3449,7 +3449,7 @@ async function init() {
           el("calTime").value = sess.start_time || "18:00";
           el("calLocation").value = sess.location || "";
           if (el("btnAddCalSession")) el("btnAddCalSession").textContent = "Änderungen speichern";
-          calStatus(`Bearbeite „${sess.title}“ — ändere die Felder und klicke auf „Änderungen speichern“.`);
+          calStatus(`Bearbeite „${sess.title}“ — ändern Sie die Felder und klicken Sie auf „Änderungen speichern“.`);
           el("calTitle").scrollIntoView({ behavior: "smooth", block: "center" });
           el("calTitle").focus();
         });
@@ -3494,7 +3494,7 @@ async function init() {
         const title = el("calTitle").value.trim();
         const sdate = el("calDate").value.trim();
         if (!title || !sdate) {
-          calStatus("Bitte gib mindestens Gremium/Ausschuss und ein Sitzungsdatum an.", true);
+          calStatus("Bitte geben Sie mindestens Gremium/Ausschuss und ein Sitzungsdatum an.", true);
           return;
         }
         try {
@@ -3529,7 +3529,7 @@ async function init() {
           await refreshCalendarView();
           if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
         } catch (_) {
-          calStatus("Verbindung zum Server fehlgeschlagen.", true);
+          calStatus("Keine Verbindung zum Dienst.", true);
         }
       }).then(() => {
         if (!editingCalSessionId && el("btnAddCalSession")) el("btnAddCalSession").textContent = "Sitzung speichern";
@@ -3543,7 +3543,7 @@ async function init() {
       e.target.value = "";
       if (!file) return;
       const text = await file.text();
-      calStatus(`Importiere Termine aus „${file.name}“ …`);
+      calStatus(`Übernehme Termine aus „${file.name}“ …`);
       try {
         const r = await fetch("/api/calendar/import-ics", {
           method: "POST",
@@ -3563,7 +3563,7 @@ async function init() {
     el("btnImportIcsUrl").addEventListener("click", async () => {
       const url = el("calIcsUrl").value.trim();
       if (!url) {
-        calStatus("Bitte füge zuerst eine .ics-Kalenderadresse ein.", true);
+        calStatus("Bitte fügen Sie zuerst eine Kalender-Adresse (.ics) ein.", true);
         return;
       }
       calStatus("Lade Kalendertermine …");
@@ -3655,11 +3655,11 @@ async function init() {
       offen: { text: "Offen", cls: "badge-subtle" },
     };
     if (!items.length) {
-      el("trackerList").innerHTML = `<div class="helper-text">Noch keine laufenden Anträge gespeichert. Klicke oben auf „+ Antrag manuell nachtragen“ oder übernimm einen Entwurf direkt aus „Anträge & Vorlagen“.</div>`;
+      el("trackerList").innerHTML = `<div class="helper-text">Noch keine laufenden Anträge gespeichert. Klicken Sie oben auf „+ Antrag manuell nachtragen“ oder übernehmen Sie einen Entwurf direkt aus „Schreiben & Prüfen“.</div>`;
       return;
     }
     if (!filtered.length) {
-      el("trackerList").innerHTML = `<div class="helper-text">Keine Anträge passend zu deiner Suche oder Filterauswahl gefunden.</div>`;
+      el("trackerList").innerHTML = `<div class="helper-text">Keine Anträge passend zu Ihrer Suche oder Filterauswahl gefunden.</div>`;
       return;
     }
     el("trackerList").innerHTML = filtered
@@ -3707,7 +3707,7 @@ async function init() {
                 : ""
             }
             <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}">Sachstandsanfrage</button>
-            <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse / Social-Post</button>
+            <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse &amp; Kurzmeldung</button>
             <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:#9b1c1c;">Löschen</button>
           </div>
           <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
@@ -3717,7 +3717,7 @@ async function init() {
                 <strong style="font-size:12.5px;display:block;margin-bottom:6px;">Interne Fraktions-Kommentare</strong>
                 ${commentsHtml}
                 <div style="display:grid;grid-template-columns:140px 1fr auto;gap:6px;margin-top:6px;" class="draft-handoff-grid">
-                  <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" placeholder="Dein Name …" aria-label="Name für Kommentar" style="padding:6px 8px;font-size:12.5px;" />
+                  <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" placeholder="Ihr Name …" aria-label="Name für Kommentar" style="padding:6px 8px;font-size:12.5px;" />
                   <input type="text" data-tr-cmt-body="${it.id}" placeholder="Hinweis oder Änderungswunsch für die Fraktion …" aria-label="Kommentartext" style="padding:6px 8px;font-size:12.5px;" />
                   <button type="button" class="btn-secondary btn-small" data-tr-add-comment="${it.id}">Kommentieren</button>
                 </div>
@@ -3833,7 +3833,7 @@ async function init() {
 
     el("trackerList").querySelectorAll("[data-tr-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        if (!confirm("Diesen Vorgang wirklich aus den laufenden Anträgen löschen?")) return;
+        if (!confirm("Diesen Vorgang wirklich aus „Unsere Anträge“ löschen?")) return;
         const id = btn.getAttribute("data-tr-del");
         await fetch(`/api/tracker/${id}`, { method: "DELETE" });
         refreshTrackerList();
@@ -3890,7 +3890,7 @@ async function init() {
           `\n#${city.replace(/[^A-Za-zÄÖÜäöüß0-9]/g, "")} #Kommunalpolitik #${committee.replace(/[^A-Za-zÄÖÜäöüß0-9]/g, "")}`,
         ].join("\n");
         state.currentFollowup = { markdown: md, meta: { city, faction_name: faction, council_type: committee, topic: `Presse – ${it.title}` } };
-        if (el("followupBoxTitle")) el("followupBoxTitle").textContent = `Presse & Social-Post (${it.status})`;
+        if (el("followupBoxTitle")) el("followupBoxTitle").textContent = `Presse & Kurzmeldung (${it.status})`;
         el("followupPreviewBox").classList.remove("hidden");
         el("followupViewer").innerHTML = markdownToHtml(md);
         el("followupPreviewBox").scrollIntoView({ behavior: "smooth" });
@@ -3928,7 +3928,7 @@ async function init() {
       };
       const title = el("trTitle").value.trim();
       if (!title) {
-        showTMsg("Bitte gib zuerst einen Titel für den Antrag oder Vorgang ein.", true);
+        showTMsg("Bitte geben Sie zuerst einen Titel für den Antrag oder Vorgang ein.", true);
         el("trTitle").focus();
         return;
       }
@@ -3959,11 +3959,11 @@ async function init() {
         el("trRef").value = "";
         el("trNotes").value = "";
         if (el("trOwner")) el("trOwner").value = "";
-        showTMsg("Vorgang im Laufende Anträge gespeichert.");
+        showTMsg("Vorgang in „Unsere Anträge“ gespeichert.");
         refreshTrackerList();
         if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
       } catch (_) {
-        showTMsg("Verbindung zum Server fehlgeschlagen. Bitte versuche es erneut.", true);
+        showTMsg("Keine Verbindung zum Dienst. Bitte versuchen Sie es erneut.", true);
       }
     });
   });
@@ -4012,7 +4012,7 @@ async function init() {
             : `<span class="checklist-status open">${escapeHtml(it.priority)}</span>`;
           const extraBtn =
             it.id === "haushalt"
-              ? `<button type="button" class="btn-link" data-jump-mode="haushalt">Im Haushalts-Navigator öffnen</button>`
+              ? `<button type="button" class="btn-link" data-jump-mode="haushalt">Im Bereich Haushalt öffnen</button>`
               : "";
           return `<div class="checklist-item ${it.done ? "is-done" : ""}">
             <div class="checklist-head">
@@ -4098,7 +4098,7 @@ async function init() {
           }),
         });
         const d = await r.json();
-        if (!r.ok) throw new Error(d.detail || "Upload fehlgeschlagen.");
+        if (!r.ok) throw new Error(d.detail || "Hochladen fehlgeschlagen.");
         showMsg(d.message || `„${file.name}“ gespeichert.`);
         await refreshArchiveStats();
         await refreshDocumentChecklist();
@@ -4113,7 +4113,7 @@ async function init() {
     const box = el("homeNewsList");
     if (!box) return;
     if (!b || (!(b.news_impulses || []).length && !(b.impulses || []).length)) {
-      box.innerHTML = `<div class="helper-text">Noch keine aktuellen Meldungen geladen. Klicke oben auf „Nachrichten aktualisieren“, um Lokalpresse &amp; Schwerpunktthemen für eure Kommune auszuwerten.</div>`;
+      box.innerHTML = `<div class="helper-text">Noch keine aktuellen Meldungen geladen. Klicken Sie oben auf „Nachrichten aktualisieren“, um Lokalpresse &amp; Schwerpunktthemen für Ihre Kommune auszuwerten.</div>`;
       return;
     }
     const cards = [];
@@ -4224,7 +4224,7 @@ async function init() {
       const ps = d.profile_summary || {};
       const cnts = d.counts || {};
       if (el("homeFactionHeading") && ps.faction_name) {
-        el("homeFactionHeading").textContent = `${ps.faction_name} · Übersicht`;
+        el("homeFactionHeading").textContent = `${ps.faction_name} · Heute`;
       }
       if (el("homeCityBadge") && ps.city) {
         el("homeCityBadge").textContent = `${ps.city} · ${ps.council_type || "Rat"}`;
@@ -4351,7 +4351,7 @@ async function init() {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const box = el("profStatusMsg");
-      if (el("manifestoPdfLabel")) el("manifestoPdfLabel").textContent = `Lade „${file.name}“ in die Wissensdatenbank …`;
+      if (el("manifestoPdfLabel")) el("manifestoPdfLabel").textContent = `Lade „${file.name}“ in die Unterlagen …`;
       const reader = new FileReader();
       reader.onload = async () => {
         try {
@@ -4431,7 +4431,7 @@ async function init() {
           if (typeof refreshDocumentChecklist === "function") await refreshDocumentChecklist();
           const seeded = state.profile.base_sources_seeded || 0;
           box.textContent = seeded
-            ? `Fraktionsprofil gespeichert · ${seeded} Basisquellen & Regionalzeitungen in der Bibliothek hinterlegt.`
+            ? `Fraktionsprofil gespeichert · ${seeded} Basisquellen & Regionalzeitungen in den Unterlagen hinterlegt.`
             : "Fraktionsprofil gespeichert und für alle Briefköpfe (.docx) aktiviert.";
           box.classList.remove("error", "hidden");
         } else {
@@ -4440,7 +4440,7 @@ async function init() {
           box.classList.remove("hidden");
         }
       } catch (_) {
-        box.textContent = "Verbindung zum Server fehlgeschlagen.";
+        box.textContent = "Keine Verbindung zum Dienst.";
         box.classList.add("error");
         box.classList.remove("hidden");
       }
@@ -4452,7 +4452,7 @@ async function init() {
     const city = el("cityInput").value.trim();
     const url = el("risHtmlUrlInput").value.trim();
     if (!url) return;
-    showSourceStatus(`Lese RIS-Vorlagenliste (${url}) aus …`);
+    showSourceStatus(`Lese öffentliche Vorlagenliste (${url}) aus …`);
     try {
       const r = await fetch("/api/archive/sync-ris-html", {
         method: "POST",
@@ -4460,7 +4460,7 @@ async function init() {
         body: JSON.stringify({ city, url }),
       });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || "RIS-Sync fehlgeschlagen.");
+      if (!r.ok) throw new Error(d.detail || "Abruf aus dem Ratsportal fehlgeschlagen.");
       showSourceStatus(d.message);
       el("risHtmlUrlInput").value = "";
       await refreshArchiveStats();
@@ -4635,7 +4635,7 @@ async function init() {
       if (el("vorlageCompareList")) {
         el("vorlageCompareList").innerHTML =
           cmpItems.join("") ||
-          `<div class="helper-text">Noch keine passenden Haushaltsstellen, früheren Beschlüsse oder eigenen Anträge in den Unterlagen gefunden. Hinterlege euren Haushaltsplan unter „Unterlagen“, um den Abgleich automatisch zu füllen.</div>`;
+          `<div class="helper-text">Noch keine passenden Haushaltsstellen, früheren Beschlüsse oder eigenen Anträge in den Unterlagen gefunden. Hinterlegen Sie Ihren Haushaltsplan unter „Unterlagen“, um den Abgleich automatisch zu füllen.</div>`;
       }
       if (typeof refreshDraftSessionSelect === "function") refreshDraftSessionSelect();
       if (el("btnVorlageJumpTracker")) el("btnVorlageJumpTracker").classList.add("hidden");
@@ -4713,7 +4713,7 @@ async function init() {
               </div>`
             )
             .join("")
-        : `<div class="helper-text">Noch keine passenden Drucksachen im lokalen FTS5-Archiv für ${escapeHtml(m.city)}.</div>`;
+        : `<div class="helper-text">Noch keine passenden Drucksachen in den Unterlagen für ${escapeHtml(m.city)} gefunden.</div>`;
     } catch (err) {
       statusBox.textContent = err.message;
       statusBox.classList.add("error");
@@ -4870,46 +4870,46 @@ async function init() {
   const TUTORIAL_STEPS = [
     {
       title: "1. Kommune & Partei in 1 Minute einrichten",
-      body: `<p>Wähle auf der Startseite einfach deine <strong>Stadt, Gemeinde oder deinen Kreis</strong> (oder nutze „Meinen Standort verwenden“) sowie optional eure Partei/Wählergemeinschaft.</p>
+      body: `<p>Wählen Sie auf der Startseite <strong>Heute</strong> einfach Ihre <strong>Stadt, Gemeinde oder Ihren Kreis</strong> (oder nutzen Sie „Meinen Standort verwenden“) sowie optional Ihre Partei oder Wählergemeinschaft.</p>
              <ul>
-               <li>RatUndTat erkennt automatisch die passende <strong>Gemeinde- oder Kreisordnung</strong> eures Bundeslandes.</li>
-               <li>Mit einem Klick auf <strong>„Fraktion einrichten“</strong> werden Förderportale, Statistikämter und Regionalzeitungen automatisch in eurer Bibliothek hinterlegt.</li>
+               <li>RatUndTat erkennt automatisch die passende <strong>Gemeinde- oder Kreisordnung</strong> Ihres Bundeslandes.</li>
+               <li>Mit einem Klick auf <strong>„Fraktion einrichten“</strong> werden Förderportale, Statistikämter und Regionalzeitungen automatisch in Ihren <strong>Unterlagen</strong> hinterlegt.</li>
              </ul>`,
       jumpLabel: "",
       jumpMode: "",
     },
     {
-      title: "2. Eure wichtigsten Dokumente hinterlegen",
-      body: `<p>Direkt unter der Einrichtung führt dich die <strong>Dokumenten-Checkliste</strong> durch die 6 wichtigsten Unterlagen einer Fraktion:</p>
+      title: "2. Ihre wichtigsten Dokumente hinterlegen",
+      body: `<p>Direkt unter der Einrichtung führt Sie die <strong>Dokumenten-Checkliste</strong> durch die 6 wichtigsten Unterlagen einer Fraktion:</p>
              <ul>
                <li><strong>Haushaltsplan &amp; Stellenplan</strong> (komplettes PDF mit allen Seiten!)</li>
                <li><strong>Wahlprogramm / Koalitionsvertrag</strong> &amp; <strong>Hauptsatzung / Geschäftsordnung</strong></li>
                <li><strong>Fachkonzepte</strong> (Schule, Klima, Verkehr), <strong>Sitzungsvorlagen</strong> &amp; frühere <strong>Beschlüsse</strong></li>
              </ul>
              <p style="margin-top:8px;">Alle Dokumente verknüpfen sich automatisch miteinander und werden bei jedem Antrag mitgedacht.</p>`,
-      jumpLabel: "Zur Bibliothek & Haushalt",
+      jumpLabel: "Zu Unterlagen & Haushalt",
       jumpMode: "bibliothek",
     },
     {
-      title: "3. Anträge schreiben, Vorlagen prüfen & Tages-Radar",
-      body: `<p>Für den Alltag vor der Sitzung hast du alles an einem Ort:</p>
+      title: "3. Schreiben & Prüfen sowie Themen-Radar",
+      body: `<p>Für die tägliche Arbeit vor der Sitzung haben Sie alles an einem Ort:</p>
              <ul>
-               <li><strong>Ideen &amp; Anträge:</strong> Thema eingeben → fertiger Prüfantrag, Anfrage, Beschlussantrag &amp; 2-Min-Rede als Word-Dokument (.docx) mit Briefkopf und festen Quellen <code>[Q1]</code>.</li>
+               <li><strong>Schreiben &amp; Prüfen:</strong> Thema eingeben → fertiger Prüfantrag, Anfrage, Beschlussantrag &amp; 2-Min-Rede als Word-Dokument (.docx) mit Briefkopf und festen Quellen <code>[Q1]</code>.</li>
                <li><strong>Verwaltungsvorlage prüfen:</strong> PDF hochladen → prüft Kosten, Fristen, Risiken und erstellt 5 Ausschuss-Rückfragen plus Änderungsantrag.</li>
-               <li><strong>Tages-Radar:</strong> Wertet tagesaktuelle Lokal- &amp; Regionalnachrichten aus und macht daraus konkrete Antragsideen.</li>
+               <li><strong>Themen-Radar &amp; Lokalpresse:</strong> Wertet tagesaktuelle Lokal- &amp; Regionalnachrichten aus und macht daraus konkrete Antragsideen.</li>
              </ul>`,
-      jumpLabel: "Zum Tages-Radar",
+      jumpLabel: "Zum Themen-Radar & Lokalpresse",
       jumpMode: "radar",
     },
     {
-      title: "4. Sitzungskalender & Laufende Anträge",
-      body: `<p>Unter <strong>Fraktion &amp; Konto</strong> organisierst du eure laufende Ratsarbeit:</p>
+      title: "4. Sitzungen, Unsere Anträge & Fraktion",
+      body: `<p>Über die Bereiche <strong>Sitzungen</strong>, <strong>Unsere Anträge</strong> und <strong>Fraktion &amp; Kontakte</strong> organisieren Sie Ihre laufende Ratsarbeit:</p>
              <ul>
-               <li><strong>Sitzungskalender:</strong> Rats- und Ausschusssitzungen im Monatskalender eintragen (oder per <code>.ics</code> aus Google Kalender / Stadtportal importieren).</li>
+               <li><strong>Sitzungen:</strong> Rats- und Ausschusssitzungen im Monatskalender eintragen (oder als Kalenderdatei <code>.ics</code> aus Google Kalender oder dem Ratsportal übernehmen).</li>
                <li><strong>Antragsfristen automatisch im Blick:</strong> Jede Sitzung zeigt direkt die Einreichungsfrist laut Geschäftsordnung.</li>
-               <li><strong>Drag &amp; Drop:</strong> Offene Anträge einfach direkt auf den passenden Sitzungstag ziehen und mit 1 Klick in Google Kalender übernehmen.</li>
+               <li><strong>Einfaches Zuordnen:</strong> Offene Anträge einfach mit der Maus auf den passenden Sitzungstag ziehen (oder per Auswahlfeld zuordnen) und unter <strong>Unsere Anträge</strong> gemeinsam weiterbearbeiten.</li>
              </ul>`,
-      jumpLabel: "Zum Sitzungskalender",
+      jumpLabel: "Zu Sitzungen",
       jumpMode: "kalender",
     },
   ];
@@ -5063,7 +5063,7 @@ async function init() {
     const topicVal = el("topicInput").value.trim();
     if (!topicVal) {
       if (genMsg) {
-        genMsg.textContent = "Bitte gib zuerst oben ein Thema oder Anliegen ein (z. B. „Schatten an Bushaltestellen“).";
+        genMsg.textContent = "Bitte geben Sie zuerst oben ein Thema oder Anliegen ein (z. B. „Schatten an Bushaltestellen“).";
         genMsg.classList.add("error");
         genMsg.classList.remove("hidden");
       }
@@ -5108,7 +5108,7 @@ async function init() {
         body: JSON.stringify(payload),
       });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || "Der Entwurf konnte gerade nicht erstellt werden. Bitte prüfe Ort und Thema und versuche es noch einmal.");
+      if (!r.ok) throw new Error(data.detail || "Der Entwurf konnte gerade nicht erstellt werden. Bitte prüfen Sie Ort und Thema und versuchen Sie es noch einmal.");
 
       state.editMode = false;
       renderResult(data);
@@ -5143,7 +5143,7 @@ async function init() {
         }
         const genMsg = el("generateStatusMsg");
         if (genMsg) {
-          genMsg.textContent = "Dein letzter Arbeitsstand wurde automatisch wiederhergestellt.";
+          genMsg.textContent = "Ihr letzter Arbeitsstand wurde automatisch wiederhergestellt.";
           genMsg.classList.remove("error", "hidden");
         }
       }
@@ -5224,11 +5224,11 @@ async function init() {
     }
 
     if (!cachedContacts.length) {
-      box.innerHTML = `<div class="helper-text">Noch keine Kontakte hinterlegt. Speichere links eure Ratsmitglieder, sachkundigen Bürger/innen sowie wichtige Stellen im Rathaus (z. B. Ratsbüro, Kämmerei, Tiefbauamt).</div>`;
+      box.innerHTML = `<div class="helper-text">Noch keine Kontakte hinterlegt. Hinterlegen Sie links Ihre Ratsmitglieder, sachkundigen Bürgerinnen und Bürger sowie wichtige Stellen im Rathaus (z. B. Ratsbüro, Kämmerei, Tiefbauamt).</div>`;
       return;
     }
     if (!filtered.length) {
-      box.innerHTML = `<div class="helper-text">Keine Kontakte passend zu deiner Suche gefunden.</div>`;
+      box.innerHTML = `<div class="helper-text">Keine Kontakte passend zu Ihrer Suche gefunden.</div>`;
       return;
     }
 
@@ -5331,7 +5331,7 @@ async function init() {
     el("btnSaveContact").addEventListener("click", () => {
       const name = el("cntName") ? el("cntName").value.trim() : "";
       if (!name) {
-        cntMsg("Bitte gib einen Namen oder eine Dienststelle an.", true);
+        cntMsg("Bitte geben Sie einen Namen oder eine Dienststelle an.", true);
         if (el("cntName")) el("cntName").focus();
         return;
       }
@@ -5392,7 +5392,7 @@ async function init() {
     const results = ["", "Beschlossen", "Vertagt", "Abgelehnt", "Zur Kenntnis"];
     if (el("ratssaalBody")) {
       if (!items.length) {
-        el("ratssaalBody").innerHTML = `<div class="helper-text">Noch keine Tagesordnungspunkte hinterlegt. Öffne „Tagesordnung (TOPs)“ an der Sitzung und lies die Einladung per Text/PDF ein.</div>`;
+        el("ratssaalBody").innerHTML = `<div class="helper-text">Noch keine Tagesordnungspunkte hinterlegt. Öffnen Sie „Tagesordnung (TOPs)“ an der Sitzung und lesen Sie die Einladung als Text oder PDF ein.</div>`;
       } else {
         el("ratssaalBody").innerHTML = items
           .map((ag, idx) => {
@@ -5530,7 +5530,7 @@ async function init() {
           if (el("oparlCustomUrl")) el("oparlCustomUrl").value = d.system_url;
           if (el("profOparlHint")) el("profOparlHint").textContent = `Gefunden: ${d.label || d.system_url} (bitte Profil speichern).`;
         } else if (el("profOparlHint")) {
-          el("profOparlHint").textContent = `Für „${city}“ ist kein öffentlicher OParl-Endpunkt im Verzeichnis bekannt — eigene Adresse oder PDF-/Link-Import jederzeit nutzbar.`;
+          el("profOparlHint").textContent = `Für „${city}“ ist keine öffentliche Ratsportal-Adresse im Verzeichnis bekannt — eigene Adresse oder PDF-/Link-Einlesen jederzeit nutzbar.`;
         }
       });
     });
@@ -5634,7 +5634,7 @@ async function init() {
       const d = await r.json();
       const items = d.items || [];
       if (!items.length) {
-        bar.innerHTML = `<span class="helper-text" style="margin:0;">Noch keine Quicklinks hinterlegt.</span>`;
+        bar.innerHTML = `<span class="helper-text" style="margin:0;">Noch keine eigenen Links hinterlegt.</span>`;
         return;
       }
       bar.innerHTML = items
@@ -5700,7 +5700,7 @@ async function init() {
       if (badgeEl) badgeEl.textContent = `${openCount} offen`;
       if (el("homeKpiTasks")) el("homeKpiTasks").textContent = String(openCount);
       if (!items.length) {
-        listEl.innerHTML = `<div class="helper-text" style="margin:0;">Noch keine offenen Fraktions-Aufgaben — trage oben schnell kleine To-Dos aus der Fraktionssitzung ein.</div>`;
+        listEl.innerHTML = `<div class="helper-text" style="margin:0;">Noch keine offenen Fraktions-Aufgaben — tragen Sie oben schnell Aufgaben aus der Fraktionssitzung ein.</div>`;
         return;
       }
       listEl.innerHTML = items
