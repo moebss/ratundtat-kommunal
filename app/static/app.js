@@ -434,7 +434,7 @@ function renderResult(result) {
       ${archiveInfo}
     </div>
     <p style="margin:0 0 6px;">${escapeHtml(comp.explanation || "")}</p>
-    <div style="font-size:12px;color:#334e68;">
+    <div class="inline-muted-meta">
       <strong>Antragsrecht:</strong> ${escapeHtml(comp.legal_basis_motion || "")} ·
       <strong>Fragerecht:</strong> ${escapeHtml(comp.legal_basis_inquiry || "")}
     </div>
@@ -459,7 +459,7 @@ function renderResult(result) {
         <div class="idea-open"><strong>Vor Ort zu klären:</strong> ${escapeHtml(idea.open_facts)}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;">
           <button type="button" class="btn-secondary btn-small" data-save-idea-tracker="${idx}">In „Unsere Anträge“ merken</button>
-          <button type="button" class="btn-link" data-save-idea-lib="${idx}" style="font-size:12.5px;">In Unterlagen ablegen</button>
+          <button type="button" class="btn-link" data-save-idea-lib="${idx}">In Unterlagen ablegen</button>
         </div>
       </article>`
     )
@@ -550,7 +550,7 @@ function renderResult(result) {
           </div>
           <span class="badge-subtle">${escapeHtml(typeBadge[s.source_type] || s.source_type)}</span>
         </div>
-        <div style="font-size:12.5px;color:#52606d;">
+        <div class="inline-muted-meta">
           Herausgeber/Quelle: ${escapeHtml(s.publisher)} · Stand/Abruf: ${escapeHtml(s.date)}
           ${
             s.url
@@ -742,9 +742,9 @@ async function init() {
   if (glossaryBox && (cfg.glossary || []).length) {
     glossaryBox.innerHTML = cfg.glossary
       .map(
-        (g) => `<div class="audit-source-card" style="padding:9px 12px;">
-          <strong style="color:var(--primary);">${escapeHtml(g.term)}</strong>
-          <div style="font-size:13px;color:var(--ink);margin-top:2px;">${escapeHtml(g.explanation)}</div>
+        (g) => `<div class="audit-source-card">
+          <strong style="color:var(--accent);">${escapeHtml(g.term)}</strong>
+          <div class="helper-text" style="color:var(--ink);margin:2px 0 0;">${escapeHtml(g.explanation)}</div>
         </div>`
       )
       .join("");
@@ -755,12 +755,12 @@ async function init() {
     if (!box) return;
     box.innerHTML = (items || [])
       .map(
-        (it) => `<div class="audit-source-card" style="padding:9px 12px;">
+        (it) => `<div class="audit-source-card">
           <div class="audit-source-head">
             <strong>${escapeHtml(it.title)}</strong>
             <span class="${it.source_type === "media_source" ? "open-pill" : "cite-pill"}">${escapeHtml(it.paper_type)}</span>
           </div>
-          <div style="font-size:12.5px;color:#52606d;">
+          <div class="inline-muted-meta">
             ${escapeHtml(it.excerpt)}
             ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Öffnen ↗</a>` : ""}
           </div>
@@ -1292,16 +1292,16 @@ async function init() {
         const adminControls =
           isAdmin && !isSelf
             ? `<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
-                <select class="select-compact" data-member-role="${escapeHtml(m.id)}" aria-label="Rolle für ${escapeHtml(m.display_name)}" style="max-width:195px;padding:3px 6px;font-size:12.5px;">
+                <select class="select-compact compact-control" data-member-role="${escapeHtml(m.id)}" aria-label="Rolle für ${escapeHtml(m.display_name)}" style="max-width:195px;">
                   ${roleOpts.map((r) => `<option value="${r}" ${r === m.member_role ? "selected" : ""}>${escapeHtml(humanRole(r))}</option>`).join("")}
                 </select>
-                <button type="button" class="btn-link" data-remove-member="${escapeHtml(m.id)}" style="color:#9b1c1c;font-size:12.5px;">Entfernen &amp; sperren</button>
+                <button type="button" class="btn-link" data-remove-member="${escapeHtml(m.id)}" style="color:var(--danger-ink);">Entfernen &amp; sperren</button>
               </div>`
             : "";
-        return `<div class="audit-source-card" style="padding:8px 10px;">
+        return `<div class="audit-source-card">
           <strong>${escapeHtml(m.display_name)}</strong> (${escapeHtml(m.role_title)}) ·
           <span class="badge-subtle">${escapeHtml(humanRole(m.member_role))}</span>${isSelf ? ' <span class="cite-pill">Sie</span>' : ""}
-          <div style="font-size:12px;color:#52606d;">${escapeHtml(m.email)}</div>
+          <div class="inline-muted-meta">${escapeHtml(m.email)}</div>
           ${adminControls}
         </div>`;
       })
@@ -1513,7 +1513,7 @@ async function init() {
     muniActiveIdx = -1;
 
     if (!muniMatches.length) {
-      muniList.innerHTML = `<div class="combo-item" style="cursor:default;color:#52606d;">Kein Eintrag in der Vorauswahl – Sie können „${escapeHtml(filterText.trim())}“ einfach direkt übernehmen.</div>`;
+      muniList.innerHTML = `<div class="combo-item inline-muted-meta" style="cursor:default;">Kein Eintrag in der Vorauswahl – Sie können „${escapeHtml(filterText.trim())}“ einfach direkt übernehmen.</div>`;
     } else {
       muniList.innerHTML = muniMatches
         .map(
@@ -1618,7 +1618,7 @@ async function init() {
                 <strong>Standort-Vorschlag:</strong> ${escapeHtml(m.name)} (${escapeHtml(m.kind)} · ${escapeHtml(m.state_name)})
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn-primary" id="btnAcceptGeo" style="width:auto;margin:0;padding:4px 10px;font-size:12.5px;">Übernehmen</button>
+                <button type="button" class="btn-primary btn-small compact-control" id="btnAcceptGeo" style="width:auto;margin:0;">Übernehmen</button>
                 <button type="button" class="btn-secondary btn-small" id="btnChangeGeo">Ändern</button>
               </div>`;
             sugBox.classList.remove("hidden");
@@ -1962,7 +1962,7 @@ async function init() {
 
     const newCount = (b.meta && typeof b.meta.new_hits_count === "number") ? b.meta.new_hits_count : 0;
     const newsItems = b.news_impulses || [];
-    const newsNote = (b.meta && b.meta.news_note) ? `<div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">${escapeHtml(b.meta.news_note)}</div>` : "";
+    const newsNote = (b.meta && b.meta.news_note) ? `<div class="inline-muted-meta" style="margin-top:4px;">${escapeHtml(b.meta.news_note)}</div>` : "";
     cards.push(
       `<div class="jurisdiction-card" style="margin-bottom:14px;">
         <strong>Tages-Übersicht vom ${escapeHtml(b.meta?.briefing_date || "")} (${escapeHtml(b.meta?.city || "")})</strong> ·
@@ -1973,11 +1973,11 @@ async function init() {
     );
 
     if (newsItems.length) {
-      cards.push(`<h3 style="margin:6px 0 8px;font-size:14.5px;color:var(--ink);">Aus Lokalpresse &amp; Regionalnachrichten</h3>`);
+      cards.push(`<h3 class="ui-subhead" style="margin:6px 0 8px;">Aus Lokalpresse &amp; Regionalnachrichten</h3>`);
       newsItems.forEach((ni, nidx) => {
         const sm = ni.suggested_measure;
         const libHtml = (ni.library_hits || []).length
-          ? `<div style="font-size:12.5px;margin-top:6px;color:var(--ink-secondary);"><strong>Passend in Ihren Unterlagen:</strong> ${ni.library_hits
+          ? `<div class="helper-text" style="margin:6px 0 0;color:var(--ink-secondary);"><strong>Passend in Ihren Unterlagen:</strong> ${ni.library_hits
               .map((h) => `${h.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}<span class="badge-subtle">${escapeHtml(h.title)}</span>`)
               .join(" ")}</div>`
           : "";
@@ -1990,11 +1990,11 @@ async function init() {
               </div>
               <button type="button" class="btn-secondary btn-small" data-news-open="${nidx}">Als Antrag übernehmen →</button>
             </div>
-            <div style="font-weight:600;font-size:14.5px;margin:4px 0;color:var(--ink);">
+            <div class="ui-subhead" style="margin:4px 0;">
               ${ni.url ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--border-strong);">${escapeHtml(ni.headline)} ↗</a>` : escapeHtml(ni.headline)}
             </div>
-            ${ni.summary ? `<div style="font-size:13px;color:var(--ink-secondary);margin-bottom:6px;">${escapeHtml(ni.summary)}</div>` : ""}
-            <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:4px;">${escapeHtml(ni.committee || "")} · ${escapeHtml(ni.competency_status || "")}</div>
+            ${ni.summary ? `<div class="helper-text" style="margin:0 0 6px;color:var(--ink-secondary);">${escapeHtml(ni.summary)}</div>` : ""}
+            <div class="inline-muted-meta" style="margin-bottom:4px;">${escapeHtml(ni.committee || "")} · ${escapeHtml(ni.competency_status || "")}</div>
             ${sm ? `<div class="audit-quote"><strong>Mögliche Initiative:</strong> ${escapeHtml(sm.title)} — ${escapeHtml(sm.summary)}</div>` : ""}
             ${libHtml}
           </div>`
@@ -2014,18 +2014,18 @@ async function init() {
     }
 
     if ((b.impulses || []).length) {
-      cards.push(`<h3 style="margin:14px 0 8px;font-size:14.5px;color:var(--ink);">Ihre laufenden Schwerpunktthemen</h3>`);
+      cards.push(`<h3 class="ui-subhead" style="margin:14px 0 8px;">Ihre laufenden Schwerpunktthemen</h3>`);
     }
 
     (b.impulses || []).forEach((imp, idx) => {
       const sm = imp.suggested_measure;
       const budHtml = (imp.budget_hits || []).length
-        ? `<div style="font-size:12.5px;margin-top:6px;"><strong>Haushaltsstellen:</strong><ul>${imp.budget_hits
+        ? `<div class="helper-text" style="margin:6px 0 0;color:var(--ink);"><strong>Haushaltsstellen:</strong><ul>${imp.budget_hits
             .map((bh) => `<li>${bh.is_new ? '<span class="open-pill">NEU</span> ' : ''}<span class="cite-pill">${escapeHtml(bh.level_label)}</span> <strong>${escapeHtml(bh.title)}</strong>: ${escapeHtml(bh.excerpt)}</li>`)
             .join("")}</ul></div>`
         : "";
       const papHtml = (imp.paper_hits || []).length
-        ? `<div style="font-size:12.5px;margin-top:4px;"><strong>Drucksachen:</strong> ${imp.paper_hits
+        ? `<div class="helper-text" style="margin:4px 0 0;color:var(--ink);"><strong>Drucksachen:</strong> ${imp.paper_hits
             .map((ph) => `${ph.is_new ? '<span class="open-pill">NEU</span> ' : ''}<span class="badge-subtle">${escapeHtml(ph.level_label)}: ${escapeHtml(ph.title)}</span>`)
             .join(" ")}</div>`
         : "";
@@ -2036,7 +2036,7 @@ async function init() {
             <div><span class="idea-instrument">${escapeHtml(sm ? sm.instrument : "Impuls")}</span> <strong>${escapeHtml(imp.topic)}</strong></div>
             <button type="button" class="btn-secondary btn-small" data-radar-open="${idx}">Als Antrag in „Schreiben &amp; Prüfen“ öffnen →</button>
           </div>
-          <div style="font-size:12.5px;color:#52606d;margin-bottom:6px;">${escapeHtml(imp.committee)} · ${escapeHtml(imp.competency_status)}</div>
+          <div class="inline-muted-meta" style="margin-bottom:6px;">${escapeHtml(imp.committee)} · ${escapeHtml(imp.competency_status)}</div>
           ${sm ? `<div class="audit-quote"><strong>${escapeHtml(sm.title)}:</strong> ${escapeHtml(sm.summary)}</div>` : ""}
           ${budHtml}
           ${papHtml}
@@ -2106,8 +2106,8 @@ async function init() {
               <span class="idea-instrument">${escapeHtml(l.label)}</span>
               <span class="cite-pill">${l.budget_pages} Haushalt-S. · ${l.total_entries} Dok.</span>
             </div>
-            <p style="font-size:13px;margin:2px 0 4px;">${escapeHtml(l.plain_summary || "")}</p>
-            <div style="font-size:12px;">
+            <p style="margin:2px 0 4px;">${escapeHtml(l.plain_summary || "")}</p>
+            <div class="helper-text" style="margin:0;color:var(--ink-secondary);">
               <strong style="color:var(--cite-ink);">✓ Hier richtig:</strong>
               <ul style="margin:2px 0 6px;padding-left:16px;">
                 ${(l.yes_examples || l.responsibilities || []).slice(0, 3).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
@@ -2121,7 +2121,7 @@ async function init() {
                   : ""
               }
             </div>
-            <div style="font-size:11.5px;color:#52606d;">Quelle/Portal: ${escapeHtml(l.portal_hint)}</div>
+            <div class="inline-muted-meta">Quelle/Portal: ${escapeHtml(l.portal_hint)}</div>
           </article>`
         )
         .join("");
@@ -2353,7 +2353,7 @@ async function init() {
                     <div><strong>${escapeHtml(h.title)}</strong> <span class="cite-pill">S. ${h.page}</span></div>
                     <button type="button" class="btn-secondary btn-small" data-lib-budget-use="${idx}">Als Deckungsquelle in Antrag übernehmen</button>
                   </div>
-                  <div style="font-size:12.5px;margin:4px 0;">
+                  <div class="inline-muted-meta" style="margin:4px 0;color:var(--ink-secondary);">
                     <strong>Produktkonten:</strong> ${(h.accounts || []).join(", ") || "keine erkannt"} ·
                     <strong>Beträge:</strong> ${(h.amounts || []).join(" · ") || "keine erkannt"}
                   </div>
@@ -2430,14 +2430,14 @@ async function init() {
               <span class="badge-subtle">${escapeHtml(libTypeLabel[it.source_type] || it.source_type)}</span>
             </div>
           </div>
-          <div style="font-size:12.5px;color:#52606d;margin-bottom:8px;">
+          <div class="inline-muted-meta" style="margin-bottom:8px;">
             ${escapeHtml(it.city)} · ${it.pages} Seite(n) · ca. ${Math.round((it.chars || 0) / 1000)} Tsd. Zeichen · Stand ${escapeHtml(it.doc_date || "")} · hinzugefügt ${escapeHtml((it.indexed_at || "").slice(0, 10))}
             ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-secondary btn-small" data-lib-view="${it.first_id}">Ansehen</button>
             <button type="button" class="btn-secondary btn-small" data-lib-use="${it.first_id}">Als Quelle nutzen</button>
-            <button type="button" class="btn-link" data-lib-del="${it.first_id}" style="color:#9b1c1c;">Löschen</button>
+            <button type="button" class="btn-link" data-lib-del="${it.first_id}" style="color:var(--danger-ink);">Löschen</button>
           </div>
         </div>`
       )
@@ -2452,12 +2452,12 @@ async function init() {
       const relHtml = rel.length
         ? `<div class="jurisdiction-card" style="margin-bottom:14px;">
             <h3>Verknüpfte Dokumente in Ihren Unterlagen (${rel.length})</h3>
-            <ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">
+            <ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">
               ${rel
                 .map(
                   (x) => `<li style="margin-bottom:6px;"><span class="cite-pill">${escapeHtml(libTypeLabel[x.source_type] || x.source_type)}</span> ${x.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}${
                     x.first_id
-                      ? `<button type="button" class="btn-link" data-lib-jump="${x.first_id}" style="font-weight:600;padding:0;text-align:left;">${escapeHtml(x.title)}</button>`
+                      ? `<button type="button" class="btn-link" data-lib-jump="${x.first_id}" style="font-weight:600;text-align:left;">${escapeHtml(x.title)}</button>`
                       : `<strong>${escapeHtml(x.title)}</strong>`
                   }: ${escapeHtml(x.excerpt)}</li>`
                 )
@@ -2658,7 +2658,7 @@ async function init() {
             : "Lokale Vorlagen (kein zentraler Server-KI-Key gesetzt)";
           const sbTxt = d.supabase_configured ? "Verbunden" : "Lokal (SQLite)";
           saasBox.innerHTML = `
-            <div style="font-size:13.5px;display:flex;flex-direction:column;gap:5px;">
+            <div class="helper-text" style="margin:0;color:var(--ink);display:flex;flex-direction:column;gap:5px;">
               <div><strong>Zentrale KI:</strong> ${llmTxt}</div>
               <div><strong>Monats-Kontingent (${escapeHtml(u.month || "")}):</strong> ${u.used_cloud_calls || 0} von ${u.monthly_limit || 100} Cloud-KI-Entwürfen genutzt (${u.used_total_calls || 0} gesamt inkl. lokal)</div>
               <div><strong>Mandanten-Speicher:</strong> ${sbTxt} · <strong>Pflicht-Login:</strong> ${d.require_auth ? "Aktiv (Produktion)" : "Aus (Demo/Lokal)"}</div>
@@ -2995,13 +2995,13 @@ async function init() {
           .map(
             (m) => `<div class="cal-motion-chip" draggable="true" data-drag-motion="${m.id}">
               <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
-                <strong style="font-size:13.5px;">${escapeHtml(m.title)}</strong>
+                <strong class="ui-subhead" style="margin:0;">${escapeHtml(m.title)}</strong>
                 <span class="badge-subtle">${escapeHtml(m.motion_type)}</span>
               </div>
               ${
                 sessions.length
                   ? `<div style="display:flex;gap:6px;align-items:center;">
-                      <select class="select-compact" data-quick-assign-motion="${m.id}" style="flex:1;padding:4px 8px;font-size:12.5px;">
+                      <select class="select-compact compact-control" data-quick-assign-motion="${m.id}" style="flex:1;">
                         <option value="">Sitzung wählen …</option>
                         ${sessOpts}
                       </select>
@@ -3048,13 +3048,13 @@ async function init() {
           nextBar.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div>
-                <div style="font-size:11.5px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.03em;">Nächste Sitzung</div>
-                <strong style="font-size:15px;">${escapeHtml(upcoming.title)}</strong>
+                <div class="inline-muted-meta" style="font-weight:600;text-transform:uppercase;letter-spacing:0.03em;">Nächste Sitzung</div>
+                <strong class="ui-subhead" style="margin:0;">${escapeHtml(upcoming.title)}</strong>
                 <span class="badge-subtle" style="margin-left:6px;">${escapeHtml(upcoming.session_date)} · ${escapeHtml(upcoming.start_time || "18:00")} Uhr</span>
                 ${topCnt ? `<span class="helper-text" style="margin-left:6px;">${topCnt} TOP${topCnt === 1 ? "" : "s"}</span>` : ""}
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-next-ratssaal="${upcoming.id}">Im Ratssaal (Spickzettel)</button>
+                <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-next-ratssaal="${upcoming.id}">Im Ratssaal (Spickzettel)</button>
                 <button type="button" class="btn-secondary btn-small" data-next-jump="${upcoming.id}">TOPs öffnen ↓</button>
               </div>
             </div>`;
@@ -3086,25 +3086,25 @@ async function init() {
         const positions = ["Offen", "Zustimmung", "Änderungsantrag", "Ablehnung", "Enthaltung"];
         const curPos = positions.includes(ag.position) ? ag.position : "Offen";
         const resBadge = ag.result
-          ? `<span class="badge-subtle" style="font-size:11px;">Ergebnis: ${escapeHtml(ag.result)}</span>`
+          ? `<span class="badge-subtle">Ergebnis: ${escapeHtml(ag.result)}</span>`
           : "";
         return `<div class="cal-agenda-row" data-ag-result="${escapeHtml(ag.result || "")}" style="border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:var(--surface);">
           <div class="cal-agenda-grid-main" style="display:grid;grid-template-columns:76px 1fr 145px 26px;gap:6px;align-items:center;">
-            <input type="text" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="padding:5px 7px;font-size:12.5px;font-weight:600;" aria-label="TOP-Nummer" />
-            <input type="text" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" style="padding:5px 7px;font-size:13px;" aria-label="Tagesordnungspunkt" />
-            <select data-ag-field="position" class="select-compact" style="padding:5px 6px;font-size:12.5px;" aria-label="Haltung der Fraktion">
+            <input type="text" class="compact-control" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="font-weight:600;" aria-label="TOP-Nummer" />
+            <input type="text" class="compact-control" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" aria-label="Tagesordnungspunkt" />
+            <select data-ag-field="position" class="select-compact compact-control" aria-label="Haltung der Fraktion">
               ${positions.map((p) => `<option value="${p}" ${p === curPos ? "selected" : ""}>${p}</option>`).join("")}
             </select>
             <button type="button" class="btn-remove" data-ag-remove title="TOP entfernen" aria-label="TOP entfernen">&times;</button>
           </div>
-          <div style="display:grid;grid-template-columns:135px 105px 1fr auto auto;gap:6px;align-items:center;margin-top:6px;">
-            <input type="text" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" style="padding:4px 7px;font-size:12px;" aria-label="Redner oder Rednerin" />
-            <input type="text" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" style="padding:4px 7px;font-size:12px;" aria-label="Drucksachen-Nummer" />
-            <input type="text" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" style="padding:4px 7px;font-size:12px;" aria-label="Kernpunkte" />
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#991b1b;white-space:nowrap;cursor:pointer;" title="Nichtöffentlicher Teil">
+          <div class="cal-agenda-subgrid">
+            <input type="text" class="compact-control" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" aria-label="Redner oder Rednerin" />
+            <input type="text" class="compact-control" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" aria-label="Drucksachen-Nummer" />
+            <input type="text" class="compact-control" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" aria-label="Kernpunkte" />
+            <label class="checkbox-row" style="margin:0;color:var(--danger-ink);white-space:nowrap;" title="Nichtöffentlicher Teil">
               <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
             </label>
-            <button type="button" class="btn-link" data-ag-check-vorlage style="font-size:12px;white-space:nowrap;">Vorlage prüfen →</button>
+            <button type="button" class="btn-link" data-ag-check-vorlage style="white-space:nowrap;">Vorlage prüfen →</button>
           </div>
           ${resBadge ? `<div style="margin-top:4px;">${resBadge}</div>` : ""}
         </div>`;
@@ -3119,14 +3119,14 @@ async function init() {
                 .map(
                   (m) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);">
                     <span><span class="badge-subtle">${escapeHtml(m.motion_type)}</span> <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)})</span>
-                    <button type="button" class="btn-link" data-unassign-motion="${m.id}" style="font-size:12px;">Entfernen</button>
+                    <button type="button" class="btn-link" data-unassign-motion="${m.id}">Entfernen</button>
                   </div>`
                 )
                 .join("")
-            : `<span style="color:var(--ink-muted);font-size:12.5px;">Antrag von links hierher ziehen oder über das Auswahlfeld zuordnen.</span>`;
+            : `<span class="inline-muted-meta">Antrag von links hierher ziehen oder über das Auswahlfeld zuordnen.</span>`;
 
           const attendanceSummary = s.attendance_notes
-            ? `<div style="font-size:12.5px;margin:4px 0 6px;padding:5px 8px;background:var(--bg-subtle);border-left:3px solid var(--accent);border-radius:4px;"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
+            ? `<div class="helper-text" style="margin:4px 0 6px;padding:6px 10px;background:var(--surface-subtle);border-left:3px solid var(--accent);border-radius:4px;color:var(--ink);"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
             : "";
           const agendaSummaryBadge = agendaItems.length
             ? ` · ${agendaItems.length} TOP${agendaItems.length === 1 ? "" : "s"}`
@@ -3152,7 +3152,7 @@ async function init() {
               </div>
               ${dlBadge(s)}
             </div>
-            <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:6px;">
+            <div class="inline-muted-meta" style="margin-bottom:6px;">
               ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
             </div>
             ${attendanceSummary}
@@ -3162,13 +3162,13 @@ async function init() {
               <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
               <div style="margin-top:8px;">
                 <div class="field" style="margin-bottom:10px;">
-                  <label style="font-size:12px;">Teilnahme &amp; Vertretung bei Ausfall</label>
+                  <label>Teilnahme &amp; Vertretung bei Ausfall</label>
                   <input type="text" data-cal-attendance="${s.id}" value="${escapeHtml(s.attendance_notes || "")}" placeholder="z. B. Ausfall: Max M. → Vertretung durch Lisa S. (Unterlagen übergeben)" />
                 </div>
                 <details style="margin-bottom:10px;padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;">
-                  <summary style="cursor:pointer;font-size:12.5px;font-weight:600;">Tagesordnung schnell einlesen (Einladung als Text oder PDF)</summary>
+                  <summary class="ui-subhead" style="cursor:pointer;margin:0;">Tagesordnung schnell einlesen (Einladung als Text oder PDF)</summary>
                   <div style="margin-top:8px;">
-                    <textarea data-cal-import-text="${s.id}" rows="4" placeholder="Tagesordnung aus E-Mail oder Ratsportal hier einfügen (z. B. TOP 1 Haushalt 2026 DS 012/2026 …)" style="width:100%;font-size:12.5px;margin-bottom:6px;"></textarea>
+                    <textarea data-cal-import-text="${s.id}" rows="4" placeholder="Tagesordnung aus E-Mail oder Ratsportal hier einfügen (z. B. TOP 1 Haushalt 2026 DS 012/2026 …)" style="width:100%;margin-bottom:6px;"></textarea>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                       <button type="button" class="btn-secondary btn-small" data-cal-import-text-btn="${s.id}">Text als TOPs übernehmen</button>
                       <label class="btn-secondary btn-small" style="cursor:pointer;margin:0;">
@@ -3178,23 +3178,23 @@ async function init() {
                     </div>
                   </div>
                 </details>
-                <div style="font-size:12px;font-weight:600;margin-bottom:5px;color:var(--ink-secondary);">Tagesordnungspunkte, Fraktionsvotum, Redner/in &amp; Kernpunkte</div>
+                <div class="ui-subhead" style="margin-bottom:6px;">Tagesordnungspunkte, Fraktionsvotum, Redner/in &amp; Kernpunkte</div>
                 <div data-cal-agenda-box="${s.id}">${initialRowsHtml}</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
                   <button type="button" class="btn-secondary btn-small" data-cal-add-top="${s.id}">+ TOP hinzufügen</button>
-                  <button type="button" class="btn-primary btn-small" style="width:auto;padding:6px 14px;" data-cal-save-prep="${s.id}">Sitzungsmappe speichern</button>
+                  <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-save-prep="${s.id}">Sitzungsmappe speichern</button>
                 </div>
               </div>
             </details>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
-              <button type="button" class="btn-primary btn-small" style="width:auto;margin:0;padding:6px 12px;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
+              <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
               <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
               <button type="button" class="btn-secondary btn-small btn-docx" data-cal-protokoll="${s.id}">Fraktionsprotokoll (.docx)</button>
               <a href="${escapeHtml(s.google_calendar_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-small" style="text-decoration:none;">
                 In Google Kalender ↗
               </a>
               <button type="button" class="btn-secondary btn-small" data-edit-session="${s.id}">Termin ändern</button>
-              <button type="button" class="btn-link" data-del-session="${s.id}" style="color:#9b1c1c;">Sitzung löschen</button>
+              <button type="button" class="btn-link" data-del-session="${s.id}" style="color:var(--danger-ink);">Sitzung löschen</button>
             </div>
           </div>`;
         })
@@ -3672,10 +3672,10 @@ async function init() {
         const commentsHtml = comments.length
           ? comments
               .map(
-                (cm) => `<div style="padding:6px 8px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:4px;margin-bottom:5px;font-size:12.5px;">
+                (cm) => `<div class="helper-text" style="padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;color:var(--ink);">
                   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">
-                    <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span style="color:var(--ink-muted);font-size:11.5px;">· ${escapeHtml(cm.created_at || "")}</span></span>
-                    <button type="button" class="btn-link" data-tr-del-comment="${it.id}:${cm.id}" style="font-size:11.5px;color:#9b1c1c;">Entfernen</button>
+                    <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span class="inline-muted-meta">· ${escapeHtml(cm.created_at || "")}</span></span>
+                    <button type="button" class="btn-link" data-tr-del-comment="${it.id}:${cm.id}" style="color:var(--danger-ink);">Entfernen</button>
                   </div>
                   <div style="white-space:pre-wrap;">${escapeHtml(cm.body || "")}</div>
                 </div>`
@@ -3684,7 +3684,7 @@ async function init() {
           : `<div class="helper-text" style="margin:0 0 6px;">Noch keine internen Kommentare — ideal für Änderungs-Hinweise vor der Fraktionssitzung.</div>`;
         const defaultAuthor = (el("uProfName") && el("uProfName").value.trim()) || "";
         const historyBlock = it.history_log
-          ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--ink-muted);"><strong>Status-Verlauf:</strong><div style="white-space:pre-line;margin-top:3px;">${escapeHtml(it.history_log)}</div></div>`
+          ? `<div class="inline-muted-meta" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);"><strong>Status-Verlauf:</strong><div style="white-space:pre-line;margin-top:3px;">${escapeHtml(it.history_log)}</div></div>`
           : "";
         return `<div class="audit-source-card">
           <div class="audit-source-head">
@@ -3694,11 +3694,11 @@ async function init() {
             </div>
             <span class="${dl.cls}">${dl.text}</span>
           </div>
-          <div style="font-size:12.5px;color:#52606d;margin-bottom:8px;">
+          <div class="inline-muted-meta" style="margin-bottom:8px;">
             ${escapeHtml(it.city)} · ${escapeHtml(it.committee || "Gremium")} · DS: ${escapeHtml(it.reference || "o. Nr.")} · Wiedervorlage: ${escapeHtml(it.followup_date || "–")}${ownerTag}${commentCountTag}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <select class="select-compact" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="max-width:170px;padding:4px 8px;">
+            <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="max-width:170px;">
               ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
             </select>
             ${
@@ -3708,30 +3708,30 @@ async function init() {
             }
             <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}">Sachstandsanfrage</button>
             <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse &amp; Kurzmeldung</button>
-            <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:#9b1c1c;">Löschen</button>
+            <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:var(--danger-ink);">Löschen</button>
           </div>
           <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
             <summary>Text bearbeiten, Kommentare (${comments.length}) &amp; Antwort der Verwaltung ${it.admin_reply ? "(Antwort ✓)" : ""}</summary>
             <div style="margin-top:8px;">
               <div style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);">
-                <strong style="font-size:12.5px;display:block;margin-bottom:6px;">Interne Fraktions-Kommentare</strong>
+                <strong class="ui-subhead" style="display:block;margin-bottom:6px;">Interne Fraktions-Kommentare</strong>
                 ${commentsHtml}
-                <div style="display:grid;grid-template-columns:140px 1fr auto;gap:6px;margin-top:6px;" class="draft-handoff-grid">
-                  <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" placeholder="Ihr Name …" aria-label="Name für Kommentar" style="padding:6px 8px;font-size:12.5px;" />
-                  <input type="text" data-tr-cmt-body="${it.id}" placeholder="Hinweis oder Änderungswunsch für die Fraktion …" aria-label="Kommentartext" style="padding:6px 8px;font-size:12.5px;" />
+                <div class="draft-handoff-grid" style="margin-top:6px;">
+                  <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" class="compact-control" placeholder="Ihr Name …" aria-label="Name für Kommentar" />
+                  <input type="text" data-tr-cmt-body="${it.id}" class="compact-control" placeholder="Hinweis oder Änderungswunsch für die Fraktion …" aria-label="Kommentartext" />
                   <button type="button" class="btn-secondary btn-small" data-tr-add-comment="${it.id}">Kommentieren</button>
                 </div>
               </div>
               <div class="field" style="margin-bottom:8px;">
-                <label style="font-size:12px;">Antragstext (für Fraktionssitzung &amp; Word-Export direkt anpassbar)</label>
+                <label>Antragstext (für Fraktionssitzung &amp; Word-Export direkt anpassbar)</label>
                 <textarea rows="6" data-tr-draft-input="${it.id}" placeholder="Vollständiger Antragstext oder Beschlussinhalt …">${escapeHtml(it.draft_text || it.notes || "")}</textarea>
               </div>
               <div class="field" style="margin-bottom:6px;">
-                <label style="font-size:12px;">Zuständig / Verantwortlich</label>
+                <label>Zuständig / Verantwortlich</label>
                 <input type="text" list="factionPeopleSuggestions" data-tr-owner-input="${it.id}" value="${escapeHtml(it.owner || "")}" placeholder="Name der zuständigen Person …" />
               </div>
               <div class="field" style="margin-bottom:6px;">
-                <label style="font-size:12px;">Antwort der Verwaltung / Sachstand</label>
+                <label>Antwort der Verwaltung / Sachstand</label>
                 <textarea rows="2" data-tr-reply-input="${it.id}" placeholder="Zusammenfassung oder Zitat aus der Verwaltungsantwort …">${escapeHtml(it.admin_reply || "")}</textarea>
               </div>
               <button type="button" class="btn-secondary btn-small" data-tr-save-details="${it.id}">Änderungen speichern</button>
@@ -4129,14 +4129,14 @@ async function init() {
             </div>
             <button type="button" class="btn-secondary btn-small" data-home-news-open="${idx}">Als Antrag aufgreifen →</button>
           </div>
-          <div style="font-weight:600;font-size:14px;margin:4px 0;">
+          <div class="ui-subhead" style="margin:4px 0;">
             ${
               ni.url
                 ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--border-strong);">${escapeHtml(ni.headline)} ↗</a>`
                 : escapeHtml(ni.headline)
             }
           </div>
-          ${ni.summary ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:4px;">${escapeHtml(ni.summary)}</div>` : ""}
+          ${ni.summary ? `<div class="helper-text" style="margin:0 0 4px;color:var(--ink-secondary);">${escapeHtml(ni.summary)}</div>` : ""}
           ${sm ? `<div class="audit-quote"><strong>Idee:</strong> ${escapeHtml(sm.title)}</div>` : ""}
         </div>`
       );
@@ -4243,7 +4243,7 @@ async function init() {
               <span>${escapeHtml(h.text)}</span>
               ${
                 h.target_mode
-                  ? `<button type="button" class="btn-secondary btn-small" data-hint-jump="${escapeHtml(h.target_mode)}" style="white-space:nowrap;">${escapeHtml(h.action_label || "Öffnen")}</button>`
+                  ? `<button type="button" class="btn-secondary btn-small" data-hint-jump="${escapeHtml(h.target_mode)}">${escapeHtml(h.action_label || "Öffnen")}</button>`
                   : ""
               }
             </div>`
@@ -4266,7 +4266,7 @@ async function init() {
       const parts = [];
       if ((d.urgent_deadlines || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--warn-ink);">Laufende Antragsfristen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.urgent_deadlines
+          `<div style="margin-bottom:8px;"><strong style="color:var(--warn-ink);">Laufende Antragsfristen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.urgent_deadlines
             .map((s) => {
               const remTxt = s.days_until_deadline === 0 ? "Heute!" : `noch ${s.days_until_deadline} Tag(e) · ${s.deadline_date}`;
               return `<li><strong>${escapeHtml(s.title)}</strong> (Sitzung ${escapeHtml(s.session_date)}) — Frist: <span class="open-pill">${escapeHtml(remTxt)}</span></li>`;
@@ -4276,7 +4276,7 @@ async function init() {
       }
       if ((d.expired_deadlines || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--danger-ink);">Reguläre Antragsfrist bereits abgelaufen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.expired_deadlines
+          `<div style="margin-bottom:8px;"><strong style="color:var(--danger-ink);">Reguläre Antragsfrist bereits abgelaufen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.expired_deadlines
             .map(
               (s) => `<li><strong>${escapeHtml(s.title)}</strong> (Sitzung ${escapeHtml(s.session_date)}) — Frist war am ${escapeHtml(s.deadline_date)} <span class="helper-text" style="display:inline;">(nur noch Dringlichkeit / Nachreichung laut Geschäftsordnung prüfen)</span></li>`
             )
@@ -4285,17 +4285,17 @@ async function init() {
       }
       if ((d.upcoming_sessions || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="font-size:13px;">Nächste Sitzungen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.upcoming_sessions
+          `<div style="margin-bottom:8px;"><strong>Nächste Sitzungen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.upcoming_sessions
             .map((s) => {
               const att = s.attendance_notes ? ` · <em>${escapeHtml(s.attendance_notes)}</em>` : "";
-              return `<li style="margin-bottom:4px;"><strong>${escapeHtml(s.session_date)} (${escapeHtml(s.start_time || "18:00")} Uhr):</strong> ${escapeHtml(s.title)} (${(s.attached_motions || []).length} Anträge)${att} <button type="button" class="btn-link" data-week-ratssaal="${s.id}" style="font-size:12px;margin-left:6px;">Im Ratssaal →</button></li>`;
+              return `<li style="margin-bottom:4px;"><strong>${escapeHtml(s.session_date)} (${escapeHtml(s.start_time || "18:00")} Uhr):</strong> ${escapeHtml(s.title)} (${(s.attached_motions || []).length} Anträge)${att} <button type="button" class="btn-link" data-week-ratssaal="${s.id}" style="margin-left:6px;">Im Ratssaal →</button></li>`;
             })
             .join("")}</ul></div>`
         );
       }
       if ((d.due_motions || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="font-size:13px;color:var(--danger-ink);">Fällige Wiedervorlagen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.due_motions
+          `<div style="margin-bottom:8px;"><strong style="color:var(--danger-ink);">Fällige Wiedervorlagen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.due_motions
             .map(
               (m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}${m.owner ? `, Zuständig: ${escapeHtml(m.owner)}` : ""}, Fällig: ${escapeHtml(m.followup_date)})</li>`
             )
@@ -4304,7 +4304,7 @@ async function init() {
       }
       if ((d.open_drafts || []).length) {
         parts.push(
-          `<div><strong style="font-size:13px;">Offene Entwürfe &amp; Abstimmungen:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;">${d.open_drafts
+          `<div><strong>Offene Entwürfe &amp; Abstimmungen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.open_drafts
             .map(
               (m) => `<li><span class="badge-subtle">${escapeHtml(m.status)}</span> <strong>${escapeHtml(m.title)}</strong>${m.owner ? ` · Zuständig: ${escapeHtml(m.owner)}` : ""}</li>`
             )
@@ -4540,7 +4540,7 @@ async function init() {
       const isNoProtected = /NÖ-Schutz/i.test(engStr) || (m.non_public_markers && m.non_public_markers.length > 0);
       const isLocalOnly = !engStr || /Lokal/i.test(engStr);
       const originBanner = isNoProtected
-        ? `<div class="pii-notice" style="margin:8px 0 0;padding:7px 10px;border-color:var(--danger-border);background:var(--danger-bg);color:var(--danger-ink);"><strong>NÖ-Schutz aktiv:</strong> Nichtöffentliche Unterlage erkannt (§ 30 GO) — Weitergabe an externe Cloud-KI ist technisch gesperrt.</div>`
+        ? `<div class="pii-notice" style="margin:8px 0 0;border-color:var(--danger-border);background:var(--danger-bg);color:var(--danger-ink);"><strong>NÖ-Schutz aktiv:</strong> Nichtöffentliche Unterlage erkannt (§ 30 GO) — Weitergabe an externe Cloud-KI ist technisch gesperrt.</div>`
         : isLocalOnly
         ? `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> Nur lokal ausgewertet — keine Daten an externe Cloud-KI gesendet.</div>`
         : `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> ${escapeHtml(engStr)}</div>`;
@@ -4562,7 +4562,7 @@ async function init() {
                   <strong>${escapeHtml(rf.title)}</strong>
                   <span class="open-pill">Priorität: ${escapeHtml(rf.severity)}</span>
                 </div>
-                <div style="font-size:13px;">${escapeHtml(rf.detail)}</div>
+                <div class="helper-text" style="margin:0;color:var(--ink);">${escapeHtml(rf.detail)}</div>
               </div>`
             )
             .join("")
@@ -4591,7 +4591,7 @@ async function init() {
         ),
         ...(pf.schwerpunkte || []).map(
           (x) => `<div class="audit-source-card"><span class="cite-pill">Schwerpunkt</span> <strong>${escapeHtml(x.topic)}</strong> <span class="cite-pill">[S. ${x.page}]</span>
-            <div style="font-size:12.5px;margin:4px 0;">Position der Fraktion: ${escapeHtml(x.position || "keine hinterlegt")}</div>
+            <div class="helper-text" style="margin:4px 0;color:var(--ink-secondary);">Position der Fraktion: ${escapeHtml(x.position || "keine hinterlegt")}</div>
             <div class="audit-quote">${escapeHtml(x.quote)}</div></div>`
         ),
       ];
@@ -4607,7 +4607,7 @@ async function init() {
             </div>
             ${
               (b.accounts || []).length || (b.amounts || []).length
-                ? `<div style="font-size:12.5px;margin:3px 0;"><strong>Konten:</strong> ${escapeHtml((b.accounts || []).join(", ") || "–")} · <strong>Beträge:</strong> ${escapeHtml((b.amounts || []).join(" · ") || "–")}</div>`
+                ? `<div class="helper-text" style="margin:3px 0;color:var(--ink-secondary);"><strong>Konten:</strong> ${escapeHtml((b.accounts || []).join(", ") || "–")} · <strong>Beträge:</strong> ${escapeHtml((b.amounts || []).join(" · ") || "–")}</div>`
                 : ""
             }
             <div class="audit-quote">${escapeHtml(b.excerpt || "")}</div>
@@ -4694,7 +4694,7 @@ async function init() {
 
       const m = d.meta || {};
       const internalHintHtml = m.internal_hint
-        ? `<div class="helper-text" style="margin-top:8px;padding:8px 10px;background:var(--bg-subtle);border-left:3px solid var(--accent);border-radius:4px;"><strong>Interner Hinweis für die Fraktion (nicht im Brief enthalten):</strong> ${escapeHtml(m.internal_hint)}</div>`
+        ? `<div class="helper-text" style="margin:8px 0 0;padding:8px 10px;background:var(--surface-subtle);border-left:3px solid var(--accent);border-radius:4px;color:var(--ink);"><strong>Interner Hinweis für die Fraktion (nicht im Brief enthalten):</strong> ${escapeHtml(m.internal_hint)}</div>`
         : "";
       el("citizenHeaderCard").innerHTML = `
         <h3>Bürgeranfrage (${escapeHtml(m.city)}) · ${escapeHtml(m.domain_title)}</h3>
@@ -5251,12 +5251,12 @@ async function init() {
             </div>
             <span class="${catPillCls}">${escapeHtml(contactCatLabels[c.category] || "Kontakt")}</span>
           </div>
-          ${c.committee ? `<div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:4px;"><strong>Ausschuss / Bereich:</strong> ${escapeHtml(c.committee)}</div>` : ""}
-          ${reachParts.length ? `<div style="font-size:13px;margin-bottom:4px;display:flex;gap:12px;flex-wrap:wrap;">${reachParts.join(" · ")}</div>` : ""}
+          ${c.committee ? `<div class="helper-text" style="margin:0 0 4px;color:var(--ink-secondary);"><strong>Ausschuss / Bereich:</strong> ${escapeHtml(c.committee)}</div>` : ""}
+          ${reachParts.length ? `<div class="helper-text" style="margin:0 0 4px;display:flex;gap:12px;flex-wrap:wrap;">${reachParts.join(" · ")}</div>` : ""}
           ${c.notes ? `<div class="helper-text" style="margin:4px 0 6px;">${escapeHtml(c.notes)}</div>` : ""}
           <div style="display:flex;gap:10px;align-items:center;margin-top:4px;">
             <button type="button" class="btn-secondary btn-small" data-cnt-edit="${c.id}">Bearbeiten</button>
-            <button type="button" class="btn-link" data-cnt-del="${c.id}" style="color:#9b1c1c;">Löschen</button>
+            <button type="button" class="btn-link" data-cnt-del="${c.id}" style="color:var(--danger-ink);">Löschen</button>
           </div>
         </div>`;
       })
@@ -5403,17 +5403,17 @@ async function init() {
                   <strong>${escapeHtml(ag.top || "TOP")}</strong>
                   ${ag.is_non_public ? `<span class="no-badge" style="margin-left:5px;">NÖ</span>` : ""}
                   ${ag.ref ? `<span class="badge-subtle" style="margin-left:5px;">${escapeHtml(ag.ref)}</span>` : ""}
-                  <div style="font-size:14.5px;font-weight:600;margin-top:3px;">${escapeHtml(ag.title || "")}</div>
+                  <div class="ui-subhead" style="margin:3px 0 0;">${escapeHtml(ag.title || "")}</div>
                 </div>
                 <span class="votum-pill ${vClass(ag.position)}">${escapeHtml(ag.position || "Offen")}</span>
               </div>
-              <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:6px;">
+              <div class="helper-text" style="margin:6px 0 0;color:var(--ink-secondary);">
                 ${ag.speaker ? `<strong>Redner/in:</strong> ${escapeHtml(ag.speaker)}` : `<span style="color:var(--ink-muted);">Kein/e Redner/in festgelegt</span>`}
                 ${ag.notes ? `<div style="margin-top:4px;padding:6px 8px;background:var(--surface-subtle);border-radius:4px;">${escapeHtml(ag.notes)}</div>` : ""}
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
-                <button type="button" class="btn-link" data-rs-check-vorlage="${idx}" style="font-size:12px;">Vorlage prüfen →</button>
-                <select data-rs-result="${idx}" class="select-compact" style="padding:4px 8px;font-size:12px;max-width:170px;" aria-label="Abstimmungsergebnis">
+                <button type="button" class="btn-link" data-rs-check-vorlage="${idx}">Vorlage prüfen →</button>
+                <select data-rs-result="${idx}" class="select-compact compact-control" style="max-width:170px;" aria-label="Abstimmungsergebnis">
                   ${results.map((rv) => `<option value="${rv}" ${rv === curRes ? "selected" : ""}>${rv || "Ergebnis festhalten …"}</option>`).join("")}
                 </select>
               </div>
@@ -5558,11 +5558,11 @@ async function init() {
         const cites = (msg.citations || []).length
           ? `<div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;">${msg.citations
               .slice(0, 4)
-              .map((c) => `<span class="cite-pill" style="font-size:11.5px;">${escapeHtml(c)}</span>`)
+              .map((c) => `<span class="cite-pill">${escapeHtml(c)}</span>`)
               .join("")}</div>`
           : "";
         const eng = msg.engine_used
-          ? `<div style="margin-top:5px;font-size:11.5px;color:var(--ink-muted);">${escapeHtml(msg.engine_used)}</div>`
+          ? `<div class="inline-muted-meta" style="margin-top:5px;">${escapeHtml(msg.engine_used)}</div>`
           : "";
         return `<div class="chat-bubble chat-bubble--bot">${escapeHtml(msg.content)}${cites}${eng}</div>`;
       })
@@ -5709,7 +5709,7 @@ async function init() {
           (t) => `<div class="task-item-row ${t.done ? "is-done" : ""}">
             <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;margin:0;">
               <input type="checkbox" data-task-toggle="${t.id}" ${t.done ? "checked" : ""} />
-              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span style="color:var(--ink-muted);font-size:12px;">bis ${escapeHtml(t.due_date)}</span>` : ""}</span>
+              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span class="inline-muted-meta">bis ${escapeHtml(t.due_date)}</span>` : ""}</span>
             </label>
             <button type="button" class="btn-remove" data-task-del="${t.id}" title="Aufgabe löschen" aria-label="Aufgabe löschen">&times;</button>
           </div>`
