@@ -1973,9 +1973,29 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
+}
+
+.tutorial-modal-foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .tutorial-modal-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tutorial-modal-foot > button,
+  .tutorial-modal-foot > div {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 .landing-legal-footer {
