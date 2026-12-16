@@ -1153,7 +1153,7 @@ async function init() {
     kalender: "kalender",
     bibliothek: "unterlagen",
     haushalt: "unterlagen",
-    kontakte: "kontakte",
+    kontakte: "profile_menu",
     radar: "uebersicht",
     profil: "profile_menu",
     settings: "profile_menu",
@@ -1180,6 +1180,9 @@ async function init() {
     if (el("btnAccountPill")) {
       el("btnAccountPill").classList.toggle("active", navGrp === "profile_menu");
     }
+    document.querySelectorAll(".inline-mode-switch button[data-switch-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-switch-mode") === mode);
+    });
     [
       "uebersicht",
       "antrag",
@@ -1241,7 +1244,7 @@ async function init() {
     el("authUserBox").classList.toggle("hidden", !auth);
     if (!auth) {
       el("authStatusPill").textContent = "Lokal (Gast)";
-      setAccountPillLabel("Fraktion & Profil");
+      setAccountPillLabel("Fraktion & Kontakte");
       return;
     }
     const u = ctx.user;
@@ -1767,7 +1770,7 @@ async function init() {
     if (el("landingGate")) el("landingGate").classList.add("hidden");
     if (el("appShell")) el("appShell").classList.remove("hidden");
     if (!isAuthenticated) {
-      setAccountPillLabel("Fraktion & Profil");
+      setAccountPillLabel("Fraktion & Kontakte");
     }
   }
 
