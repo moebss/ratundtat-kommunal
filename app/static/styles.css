@@ -2417,6 +2417,9 @@ button.btn-secondary.btn-small {
 }
 
 @media (max-width: 720px) {
+  :root {
+    --touch-min: 44px;
+  }
   .topbar-inner.navbar-main {
     padding: 8px 14px;
     gap: 8px;
@@ -2426,6 +2429,25 @@ button.btn-secondary.btn-small {
     -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
     mask-image: linear-gradient(to right, #000 88%, transparent 100%);
     padding-right: 26px;
+  }
+  .group-btn,
+  .profile-pill-btn,
+  #btnOpenTutorial,
+  .btn-primary,
+  .btn-secondary,
+  .btn-small,
+  a.btn-secondary.btn-small,
+  button.btn-primary.btn-small,
+  button.btn-secondary.btn-small,
+  .tutorial-modal-head .btn-link,
+  .tutorial-modal-foot button,
+  [data-week-ratssaal],
+  #ratssaalBody select {
+    min-height: var(--touch-min);
+  }
+  #btnOpenTutorial {
+    min-width: var(--touch-min);
+    justify-content: center;
   }
 }
 
