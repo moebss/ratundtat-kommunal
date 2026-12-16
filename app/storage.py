@@ -1394,10 +1394,14 @@ def seed_showcase_demo(force: bool = False) -> Dict[str, Any]:
     """Populate a realistic, ready-to-click municipal faction showcase (sessions, TOPs, motions, tasks, contacts, budget)."""
     existing_sessions = list_calendar_sessions()
     existing_motions = list_tracked_motions()
-    if not force and (existing_sessions or existing_motions):
+    has_upcoming = any(
+        s.get("days_until_session") is not None and s["days_until_session"] >= 0
+        for s in existing_sessions
+    )
+    if not force and (has_upcoming or existing_motions):
         return {
             "seeded": False,
-            "message": "Es sind bereits eigene Sitzungen oder Anträge vorhanden.",
+            "message": "Es sind bereits eigene aktuelle Sitzungen oder Anträge vorhanden.",
         }
 
     prof = get_profile()

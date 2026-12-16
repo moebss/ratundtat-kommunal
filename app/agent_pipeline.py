@@ -417,7 +417,7 @@ Das Thema soll in der kommenden Sitzung des Fachausschusses ({domain_info['commi
     )
 
     return {
-        "engine_used": "Lokale Quellen- & Kommunalrechts-Engine (deterministisch, 100% offline/DSGVO-sicher)",
+        "engine_used": "Vorlagen-Modus (ohne externe KI, 100 % lokal)",
         "competency_check": {
             "domain_title": domain_info["title"],
             "committee": domain_info["committee"],

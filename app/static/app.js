@@ -3051,7 +3051,7 @@ async function init() {
 
       const dlBadge = (s) => {
         if (!s.deadline_date) return "";
-        if (s.deadline_state === "vergangen") return `<span class="badge-subtle">Sitzung vergangen</span>`;
+        if (s.deadline_state === "vergangen") return `<span class="badge-subtle">Sitzung vergangen · Frist war: ${escapeHtml(s.deadline_date)}</span>`;
         if (s.deadline_state === "ueberfaellig") return `<span class="open-pill">Antragsfrist abgelaufen (${escapeHtml(s.deadline_date)})</span>`;
         if (s.deadline_state === "bald") return `<span class="open-pill">Antragsfrist in ${s.days_until_deadline} Tagen (${escapeHtml(s.deadline_date)})</span>`;
         return `<span class="cite-pill">Antragsfrist: ${escapeHtml(s.deadline_date)}</span>`;
@@ -4556,15 +4556,23 @@ async function init() {
       el("vorlageResult").classList.remove("hidden");
 
       const m = d.meta || {};
+      const engStr = String(m.engine_used || "");
+      const isNoProtected = /NÖ-Schutz/i.test(engStr) || (m.non_public_markers && m.non_public_markers.length > 0);
+      const isLocalOnly = !engStr || /Lokal/i.test(engStr);
+      const originBanner = isNoProtected
+        ? `<div class="pii-notice" style="margin:8px 0 0;padding:7px 10px;border-color:var(--danger-border);background:var(--danger-bg);color:var(--danger-ink);"><strong>NÖ-Schutz aktiv:</strong> Nichtöffentliche Unterlage erkannt (§ 30 GO) — Weitergabe an externe Cloud-KI ist technisch gesperrt.</div>`
+        : isLocalOnly
+        ? `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> Nur lokal ausgewertet — keine Daten an externe Cloud-KI gesendet.</div>`
+        : `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> ${escapeHtml(engStr)}</div>`;
       el("vorlageHeaderCard").innerHTML = `
         <h3>Prüfbericht: ${escapeHtml(m.title)} (${escapeHtml(m.city)})</h3>
         <div class="jurisdiction-meta">
           <span class="j-tag">${m.page_count || 1} Seite(n) geprüft</span>
           <span class="j-tag">Rechtsrahmen: ${escapeHtml(m.law_short)}</span>
           <span class="j-tag">Risiko-Signale: ${(d.risk_flags || []).length}</span>
-          <span class="j-tag">Kostenstellen/Konten: ${(m.accounts_found || []).join(", ") || "keine erkannt"}</span>
+          <span class="j-tag">Haushaltskonten: ${(m.accounts_found || []).join(", ") || "keine erkannt"}</span>
           ${m.engine_used ? `<span class="j-tag">${escapeHtml(m.engine_used)}</span>` : ""}
-        </div>`;
+        </div>${originBanner}`;
 
       el("vorlageRisks").innerHTML = (d.risk_flags || []).length
         ? d.risk_flags

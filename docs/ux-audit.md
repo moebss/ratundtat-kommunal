@@ -130,12 +130,12 @@ Diese Punkte sind keine reinen UI-Fragen und erfordern eine Produktentscheidung:
 | **UX-02** | **geprüft** | `88d8f8a` | Nach Speichern in `Im Ratssaal →`: kein Toast, veralteter Wert beim erneuten Öffnen → `#globalToastBanner` sichtbar (`"Abstimmungsergebnisse gespeichert ✓"`) & `"Vertagt"` nach Re-Open von `Übersicht` korrekt geladen. |
 | **UX-03** | **geprüft** | `cbc653a` | Klick auf `#tabGateRegister`: `1` Konsolenfehler (`TypeError` in `app.js:912`) → `0` Konsolenfehler. |
 | **UX-04** | **geprüft** | `12f876e` | Mobile Touch-Ziele (`390 px`): `28 px` (`#btnOpenTutorial`, `Im Ratssaal →`), `32 px` (Modal-Footer), `37,3 px` (`#btnAccountPill`), `42 px` (`.group-btn`) → alle **`44,00 px`** (`#btnOpenTutorial` `44×44 px`). |
-| **UX-05** | **offen** | — | Bewusst nicht umgesetzt: wartet auf PO-Entscheidung #3 (Prüf-Checkbox vs. Hinweis) & Freigabe der rechtlich relevanten Formulierung. |
+| **UX-05** | **geprüft** | `main` (nach PO-Freigabe) | Ruhiger Prüf-Hinweis („Entwurf — bitte Zahlen, Haushaltskonten und Fristen vor der Einreichung im Ratsbüro prüfen.“) + explizite NÖ-/Lokal-vs.-KI-Anzeige in `Vorlage prüfen` & `Entwerfen & Prüfen`; veralteter Hinweistext bereinigt. |
 | **UX-06** | **geprüft** | `31955cf` | `body` `15 px` / `.helper-text` `13 px` / `.stab` & `.btn-link` `12,5 px` → zentral via `--fs-body: 16px`, `--fs-sm: 14px`. |
 | **UX-07** | **geprüft** | `17b19f4` | Doppeltes „Anträge“ in Nachbar-Tabs → `Entwerfen & Prüfen` und `Antragsliste` (bleibt 1-zeilig bei `1280 px`, `y = 16 px`). |
-| **UX-08** | **offen** | — | Teil von Paket B (wartet zusätzlich auf PO-Entscheidung #2 zur KI-Sichtbarkeit). |
+| **UX-08** | **offen** | — | Teil von Paket B (PO-Entscheidung #2 freigegeben: Option A – KI-Einstellungen nur für Admins). |
 | **UX-09** | **offen** | — | Teil von Paket B. |
-| **UX-10** | **offen** | — | Bewusst nicht umgesetzt: Begriff `deterministisch` stammt aus Backend (`app/agent_pipeline.py`) — Backend-Änderungen waren im Rahmen untersagt. |
+| **UX-10** | **geprüft** | `main` (nach PO-Freigabe) | IT-Begriff `deterministisch` in `app/agent_pipeline.py` ersetzt durch `Vorlagen-Modus (ohne externe KI, 100 % lokal)`. |
 | **UX-11** | **geprüft** | `a14611a` | `a.skip-link` fehlte (`0`), `Escape` schloss `#ratssaalOverlay` nicht → `a.skip-link` vorhanden (`1`), `Escape` schließt `#tutorialOverlay`, `#ratssaalOverlay` & `#legalOverlay`. |
-| **UX-12** | **offen** | — | Bewusst nicht umgesetzt: Demo-Seeding-Teil wartet auf PO-Entscheidung #1 (Demo-Startdaten) & berührt Backend (`app/storage.py`). |
+| **UX-12** | **geprüft** | `main` (nach PO-Freigabe) | Vergangene Sitzungen zeigen jetzt `Sitzung vergangen · Frist war: …`; `seed_showcase_demo` erneuert abgelaufene Gast-Demo automatisch (PO-Entscheidung #1 Option A). |
 
