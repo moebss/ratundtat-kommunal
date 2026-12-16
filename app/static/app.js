@@ -903,13 +903,14 @@ async function init() {
     e.target.value = "";
   });
 
-  // Source input tabs
-  document.querySelectorAll(".stab").forEach((btn) => {
+  // Source input tabs (scoped strictly to buttons with data-stab)
+  document.querySelectorAll(".stab[data-stab]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".stab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".stab[data-stab]").forEach((b) => b.classList.remove("active"));
       document.querySelectorAll(".stab-pane").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
-      el(`stab-${btn.getAttribute("data-stab")}`).classList.add("active");
+      const targetPane = el(`stab-${btn.getAttribute("data-stab")}`);
+      if (targetPane) targetPane.classList.add("active");
     });
   });
 
