@@ -537,6 +537,53 @@
       }
     }
 
+    if (path === "/api/quicklinks") {
+      const auto = [
+        { label: `Ratsportal ${st.profile.city}`, url: "https://kerpen.ratsinfomanagement.net", kind: "auto" },
+        { label: "Kreisportal Rhein-Erft-Kreis", url: "https://rhein-erft-kreis.ratsinfomanagement.net", kind: "auto" },
+        { label: "GO NRW", url: "https://recht.nrw.de", kind: "auto" },
+      ];
+      st.quicklinks = st.quicklinks || [];
+      if (method === "POST" && body.label && body.url) {
+        st.quicklinks.push({ label: body.label, url: body.url });
+        saveState(st);
+      }
+      const custom = st.quicklinks.map((ql, idx) => ({ ...ql, kind: "custom", index: idx }));
+      return jsonResp({ city: st.profile.city, auto, custom, items: [...auto, ...custom] });
+    }
+    const qlDel = path.match(/^\/api\/quicklinks\/(\d+)$/);
+    if (qlDel && method === "DELETE") {
+      st.quicklinks = st.quicklinks || [];
+      st.quicklinks.splice(Number(qlDel[1]), 1);
+      saveState(st);
+      return jsonResp({ deleted: true });
+    }
+
+    if (path === "/api/memory/chat" && method === "POST") {
+      const msg = String(body.message || "");
+      const low = msg.toLowerCase();
+      const hist = Array.isArray(body.history) ? body.history : [];
+      const combined = low + " " + hist.slice(-3).map((h) => h.content || "").join(" ").toLowerCase();
+      const terms = combined.split(/\W+/).filter((w) => w.length >= 3);
+      const hit = (txt) => !terms.length || terms.some((t) => String(txt || "").toLowerCase().includes(t));
+      const mHits = st.motions.filter((m) => hit(`${m.title} ${m.notes} ${m.admin_reply} ${m.committee}`));
+      const dHits = st.library.filter((d) => hit(`${d.title} ${d.excerpt}`));
+      const cites = [...dHits.map((d) => `${d.title}, S. ${d.page_no}`), ...mHits.map((m) => `Antrag: ${m.title} (${m.status})`)];
+      let reply = "";
+      if (/stichpunkt|rede|argument/i.test(low)) {
+        reply = "Hier sind 3 belegte Stichpunkte aus euren Unterlagen:\n• Haushaltsplan 2026 (S. 142): 480.000 EUR für Radwege & Schulwegsicherheit (80 % Landesförderung).\n• Wahlprogramm (S. 8): Tempo 30 vor allen Grundschulen & sanierte Schultoiletten.\n• Laufender Antrag: Querungshilfe & Tempo 30 Grundschule West (aktuell in Abstimmung).";
+      } else if (mHits.length || dHits.length) {
+        const pts = [
+          ...dHits.slice(0, 2).map((d) => `• [${d.title}, S. ${d.page_no}]: ${d.excerpt.slice(0, 145)}`),
+          ...mHits.slice(0, 2).map((m) => `• Eigener Antrag „${m.title}“ [${m.status}${m.owner ? " · " + m.owner : ""}]`),
+        ];
+        reply = `Aus euren hinterlegten Unterlagen & Anträgen:\n${pts.join("\n")}\n\nDu kannst direkt nachfragen — z. B. „Mach daraus 3 Stichpunkte für meine Rede“.`;
+      } else {
+        reply = `Zu „${msg}“ habe ich in den Demo-Unterlagen keinen direkten Treffer gefunden. Frag z. B. nach „Radweg“, „Haushalt“, „Schultoiletten“ oder „offene Anträge“.`;
+      }
+      return jsonResp({ reply, citations: cites.slice(0, 5), total_hits: mHits.length + dHits.length, has_non_public: false, engine_used: "Fraktions-Chat (Interaktive Demo)" });
+    }
+
     if (path === "/api/memory/ask" && method === "POST") {
       const q = String(body.question || "").toLowerCase();
       const terms = q.split(/\W+/).filter((w) => w.length >= 3);

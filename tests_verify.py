@@ -1477,11 +1477,35 @@ def run_verification() -> None:
         assert len(cat70["press_links"]) == 1
         assert len(cat70["oparl_links"]) == 1
 
+        # 71. Multi-Turn Faction Memory Chat (/api/memory/chat) with Citations
+        r_ch71 = http.post(
+            f"{base}/api/memory/chat",
+            headers={"X-Session-Token": tok_b},
+            json={
+                "message": "Mach mir daraus 3 kurze Stichpunkte für meine Rede.",
+                "history": [{"role": "user", "content": "Was haben wir zur Grundschule West oder Schultoiletten?"}],
+            },
+        )
+        assert r_ch71.status_code == 200, r_ch71.text
+        d71 = r_ch71.json()
+        assert d71["total_hits"] >= 1 and len(d71["reply"]) > 20, d71
+
+        # 72. Municipal Auto-Quicklinks + Custom Quicklink CRUD
+        r_ql72 = http.get(f"{base}/api/quicklinks", headers={"X-Session-Token": tok_a})
+        assert r_ql72.status_code == 200 and len(r_ql72.json()["auto"]) >= 1, r_ql72.text
+        r_ql_add = http.post(
+            f"{base}/api/quicklinks",
+            headers={"X-Session-Token": tok_a},
+            json={"label": "Fraktions-Cloud", "url": "https://cloud.muster-fraktion.de"},
+        )
+        assert r_ql_add.status_code == 200 and any(q["label"] == "Fraktions-Cloud" for q in r_ql_add.json()["custom"])
+        assert http.delete(f"{base}/api/quicklinks/0", headers={"X-Session-Token": tok_a}).status_code == 200
+
         # Restore original profile & clean test archive
         http.put(f"{base}/api/profile", json={**orig_profile, "seed_base_sources": False})
         http.delete(f"{base}/api/archive/{test_city}")
 
-        print("ALL 70 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
+        print("ALL 72 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
     finally:
         server.should_exit = True
         thread.join(timeout=3)

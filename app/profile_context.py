@@ -135,6 +135,14 @@ def sanitize_extended(data: Any) -> Dict[str, Any]:
             }
         )
     out["schwerpunkte"] = schwerpunkte
+    quicklinks: List[Dict[str, str]] = []
+    for ql in (data.get("quicklinks") or [])[:15]:
+        if isinstance(ql, dict):
+            lbl = _s(ql.get("label"), 80)
+            url = _s(ql.get("url"), 400)
+            if lbl and url.startswith(("http://", "https://")):
+                quicklinks.append({"label": lbl, "url": url})
+    out["quicklinks"] = quicklinks
     return out
 
 

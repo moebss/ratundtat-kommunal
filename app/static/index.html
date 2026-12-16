@@ -188,12 +188,35 @@
         </button>
       </div>
 
-      <div id="homeMemoryBox" style="margin-bottom:14px;">
-        <div class="inline-form">
-          <input id="memoryQueryInput" type="search" aria-label="In Unterlagen, Haushalt, Anträgen und Sitzungen suchen oder fragen" placeholder="Fraktions-Gedächtnis: z. B. Was haben wir zu Radwegen im Haushalt oder in Anträgen?" />
-          <button type="button" id="btnAskMemory" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;white-space:nowrap;">Nachschlagen</button>
+      <div id="homeQuicklinksWrap" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong style="font-size:13px;color:var(--ink-secondary);">Quicklinks eurer Kommune</strong>
+          <button type="button" id="btnToggleQuicklinkAdd" class="btn-link" style="font-size:13px;">+ Eigener Link</button>
         </div>
-        <div id="memoryResultBox" class="hidden" style="margin-top:10px;padding:12px 14px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:var(--radius-md);"></div>
+        <div id="homeQuicklinksBar" class="quicklinks-bar"></div>
+        <div id="qlAddForm" class="hidden" style="display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;margin-top:8px;">
+          <input id="qlLabelInput" type="text" placeholder="Name (z. B. Fraktions-Cloud)" aria-label="Name des Quicklinks" />
+          <input id="qlUrlInput" type="url" placeholder="https://…" aria-label="Adresse des Quicklinks" />
+          <button type="button" id="btnAddQuicklink" class="btn-secondary btn-small">Speichern</button>
+        </div>
+      </div>
+
+      <div id="homeMemoryBox" class="jurisdiction-card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong style="font-size:14.5px;">Fraktions-Assistent (Chat über eure Unterlagen)</strong>
+          <button type="button" id="btnClearMemoryChat" class="btn-link hidden" style="font-size:13px;">Chat leeren</button>
+        </div>
+        <div id="memoryChatThread" class="chat-thread hidden" aria-live="polite"></div>
+        <div id="memoryResultBox" class="hidden"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="chat-starter-chip" data-chat-prompt="Was steht im Haushalt zu Radwegen oder Schulen?">Haushalt &amp; Radwege?</button>
+          <button type="button" class="chat-starter-chip" data-chat-prompt="Welche eigenen Anträge sind aktuell offen?">Offene Anträge?</button>
+          <button type="button" class="chat-starter-chip" data-chat-prompt="Mach mir daraus 3 kurze Stichpunkte für meine Rede.">3 Rede-Stichpunkte</button>
+        </div>
+        <div class="inline-form">
+          <input id="memoryQueryInput" type="search" aria-label="Nachricht an den Fraktions-Assistenten" placeholder="Frag oder schreib über eure Unterlagen, Haushalt &amp; Anträge …" />
+          <button type="button" id="btnAskMemory" class="btn-primary" style="width:auto;margin:0;padding:8px 16px;white-space:nowrap;">Senden</button>
+        </div>
       </div>
 
       <div id="homeHintsSection" class="section-block" style="margin-bottom:14px;">

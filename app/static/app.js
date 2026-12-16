@@ -5533,59 +5533,155 @@ async function init() {
     });
   }
 
-  // --- ZENTRALES FRAKTIONS-GEDÄCHTNIS (1 FRAGEZEILE ÜBER ALLES) ---
+  // --- ZENTRALER FRAKTIONS-CHAT (MEHRSTUFIG ÜBER EURE UNTERLAGEN) & QUICKLINKS ---
+  let memoryChatHistory = [];
+  function renderMemoryChat() {
+    const thread = el("memoryChatThread");
+    const clrBtn = el("btnClearMemoryChat");
+    if (!thread) return;
+    if (!memoryChatHistory.length) {
+      thread.classList.add("hidden");
+      if (clrBtn) clrBtn.classList.add("hidden");
+      thread.innerHTML = "";
+      return;
+    }
+    thread.classList.remove("hidden");
+    if (clrBtn) clrBtn.classList.remove("hidden");
+    thread.innerHTML = memoryChatHistory
+      .map((msg) => {
+        if (msg.role === "user") {
+          return `<div class="chat-bubble chat-bubble--user">${escapeHtml(msg.content)}</div>`;
+        }
+        const cites = (msg.citations || []).length
+          ? `<div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;">${msg.citations
+              .slice(0, 4)
+              .map((c) => `<span class="cite-pill" style="font-size:11.5px;">${escapeHtml(c)}</span>`)
+              .join("")}</div>`
+          : "";
+        const eng = msg.engine_used
+          ? `<div style="margin-top:5px;font-size:11.5px;color:var(--ink-muted);">${escapeHtml(msg.engine_used)}</div>`
+          : "";
+        return `<div class="chat-bubble chat-bubble--bot">${escapeHtml(msg.content)}${cites}${eng}</div>`;
+      })
+      .join("");
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  async function sendMemoryChatMessage(rawMsg) {
+    const q = String(rawMsg || "").trim();
+    if (!q) return;
+    if (el("memoryQueryInput")) el("memoryQueryInput").value = "";
+    memoryChatHistory.push({ role: "user", content: q });
+    renderMemoryChat();
+    const runSend = async () => {
+      const r = await fetch("/api/memory/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: q,
+          history: memoryChatHistory.slice(-8).map((x) => ({ role: x.role, content: x.content })),
+          city: (el("cityInput")?.value || "").trim(),
+          llm_config: typeof getLlmConfig === "function" ? getLlmConfig() : null,
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        memoryChatHistory.push({ role: "assistant", content: d.detail || "Antwort konnte nicht erstellt werden." });
+      } else {
+        memoryChatHistory.push({
+          role: "assistant",
+          content: d.reply || "Keine Fundstelle gefunden.",
+          citations: d.citations || [],
+          engine_used: d.engine_used || "",
+        });
+      }
+      renderMemoryChat();
+    };
+    if (el("btnAskMemory")) {
+      await withBusyButton(el("btnAskMemory"), "Schreibe …", runSend);
+    } else {
+      await runSend();
+    }
+  }
+
   if (el("btnAskMemory")) {
     el("btnAskMemory").addEventListener("click", () => {
-      const q = (el("memoryQueryInput")?.value || "").trim();
-      const box = el("memoryResultBox");
-      if (!q || !box) return;
-      withBusyButton(el("btnAskMemory"), "Suche …", async () => {
-        const r = await fetch("/api/memory/ask", {
+      sendMemoryChatMessage(el("memoryQueryInput")?.value || "");
+    });
+  }
+  if (el("btnClearMemoryChat")) {
+    el("btnClearMemoryChat").addEventListener("click", () => {
+      memoryChatHistory = [];
+      renderMemoryChat();
+    });
+  }
+  document.querySelectorAll("[data-chat-prompt]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      sendMemoryChatMessage(chip.getAttribute("data-chat-prompt") || "");
+    });
+  });
+  bindEnter("memoryQueryInput", "btnAskMemory");
+
+  async function refreshQuicklinks() {
+    const bar = el("homeQuicklinksBar");
+    if (!bar) return;
+    try {
+      const r = await fetch("/api/quicklinks");
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = d.items || [];
+      if (!items.length) {
+        bar.innerHTML = `<span class="helper-text" style="margin:0;">Noch keine Quicklinks hinterlegt.</span>`;
+        return;
+      }
+      bar.innerHTML = items
+        .map((ql) => {
+          const delBtn =
+            ql.kind === "custom"
+              ? `<button type="button" class="quicklink-del" data-del-ql="${ql.index}" title="Link entfernen" aria-label="Link entfernen">&times;</button>`
+              : "";
+          return `<span class="quicklink-pill"><a href="${escapeHtml(ql.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">${escapeHtml(ql.label)} ↗</a>${delBtn}</span>`;
+        })
+        .join("");
+      bar.querySelectorAll("[data-del-ql]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = btn.getAttribute("data-del-ql");
+          await fetch(`/api/quicklinks/${idx}`, { method: "DELETE" });
+          refreshQuicklinks();
+        });
+      });
+    } catch (_) {}
+  }
+
+  if (el("btnToggleQuicklinkAdd")) {
+    el("btnToggleQuicklinkAdd").addEventListener("click", () => {
+      const f = el("qlAddForm");
+      if (!f) return;
+      f.classList.toggle("hidden");
+      if (!f.classList.contains("hidden") && el("qlLabelInput")) el("qlLabelInput").focus();
+    });
+  }
+  if (el("btnAddQuicklink")) {
+    el("btnAddQuicklink").addEventListener("click", () => {
+      const label = (el("qlLabelInput")?.value || "").trim();
+      const url = (el("qlUrlInput")?.value || "").trim();
+      if (!label || !url) return;
+      withBusyButton(el("btnAddQuicklink"), "Speichere …", async () => {
+        const r = await fetch("/api/quicklinks", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            question: q,
-            city: (el("cityInput")?.value || "").trim(),
-            llm_config: typeof getLlmConfig === "function" ? getLlmConfig() : null,
-          }),
+          body: JSON.stringify({ label, url }),
         });
-        const d = await r.json().catch(() => ({}));
-        box.classList.remove("hidden");
-        if (!r.ok) {
-          box.innerHTML = `<div class="status-msg error">${escapeHtml(d.detail || "Abfrage fehlgeschlagen.")}</div>`;
-          return;
+        if (r.ok) {
+          if (el("qlLabelInput")) el("qlLabelInput").value = "";
+          if (el("qlUrlInput")) el("qlUrlInput").value = "";
+          if (el("qlAddForm")) el("qlAddForm").classList.add("hidden");
+          refreshQuicklinks();
         }
-        if (!d.total_hits) {
-          box.innerHTML = `<div class="helper-text">Keine Treffer in Unterlagen, Haushalt, eigenen Anträgen, Sitzungen oder Kontakten zu „${escapeHtml(q)}“ gefunden.</div>`;
-          return;
-        }
-        const aiBlock = d.ai_answer
-          ? `<div style="padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;margin-bottom:8px;font-size:13.5px;line-height:1.5;">${escapeHtml(d.ai_answer)}</div>`
-          : "";
-        const bullets = (d.summary_bullets || [])
-          .map((b) => `<li style="margin-bottom:4px;">${escapeHtml(b)}</li>`)
-          .join("");
-        const chips = [];
-        if ((d.motion_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="tracker" style="font-size:12px;">${d.motion_hits.length} eigene Anträge →</button>`);
-        if ((d.budget_hits || []).length || (d.doc_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="bibliothek" style="font-size:12px;">${(d.budget_hits || []).length + (d.doc_hits || []).length} Unterlagen &amp; Haushalt →</button>`);
-        if ((d.session_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="kalender" style="font-size:12px;">${d.session_hits.length} Sitzungen/TOPs →</button>`);
-        if ((d.contact_hits || []).length) chips.push(`<button type="button" class="btn-link" data-mem-jump="kontakte" style="font-size:12px;">${d.contact_hits.length} Kontakte →</button>`);
-        box.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <strong style="font-size:13px;">${d.total_hits} Fundstelle${d.total_hits === 1 ? "" : "n"} im Fraktions-Gedächtnis</strong>
-            <span class="badge-engine">${escapeHtml(d.engine_used || "Lokal")}</span>
-          </div>
-          ${aiBlock}
-          ${bullets ? `<ul style="margin:0 0 8px;padding-left:18px;font-size:13px;">${bullets}</ul>` : ""}
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">${chips.join("")}</div>
-        `;
-        box.querySelectorAll("[data-mem-jump]").forEach((jb) => {
-          jb.addEventListener("click", () => activateMode(jb.getAttribute("data-mem-jump")));
-        });
       });
     });
   }
-  bindEnter("memoryQueryInput", "btnAskMemory");
+  refreshQuicklinks();
 
   // --- FRAKTIONS-AUFGABEN (TO-DOS OHNE FORMELLEN ANTRAG) ---
   async function refreshHomeTasks() {

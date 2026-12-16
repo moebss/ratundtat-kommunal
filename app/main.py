@@ -55,7 +55,7 @@ from .federal_connectors import (
     upload_level_budget_pdf,
 )
 from .llm_router import get_central_llm_status
-from .memory_engine import ask_faction_memory
+from .memory_engine import ask_faction_memory, chat_faction_memory
 from .municipal_knowledge import (
     BUNDESLAENDER,
     CIVIC_GLOSSARY,
@@ -1648,6 +1648,89 @@ def api_memory_ask(req: MemoryAskRequest) -> Dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Fraktions-Gedächtnis konnte nicht abgefragt werden: {exc}") from exc
+
+
+class MemoryChatRequest(BaseModel):
+    message: str
+    history: List[Dict[str, str]] = Field(default_factory=list)
+    city: str = ""
+    llm_config: Optional[Dict[str, Any]] = None
+
+
+@app.post("/api/memory/chat")
+def api_memory_chat(req: MemoryChatRequest) -> Dict[str, Any]:
+    try:
+        return chat_faction_memory(
+            message=req.message,
+            history=req.history,
+            city=req.city,
+            llm_config=req.llm_config,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Fraktions-Chat fehlgeschlagen: {exc}") from exc
+
+
+class QuicklinkAddRequest(BaseModel):
+    label: str
+    url: str
+
+
+@app.get("/api/quicklinks")
+def api_get_quicklinks() -> Dict[str, Any]:
+    prof = get_profile()
+    city = str(prof.get("city") or "Kerpen").strip()
+    state_code = str(prof.get("state_code") or "NW").strip().upper()
+    ext = prof.get("extended") or {}
+
+    auto_links: List[Dict[str, Any]] = []
+    op = resolve_oparl_endpoint(city, state_code)
+    portal_url = str(ext.get("ris_portal_url") or op.get("portal_url") or "").strip()
+    if portal_url:
+        auto_links.append({"label": f"Ratsportal {city}", "url": portal_url, "kind": "auto"})
+
+    cm = resolve_county_for_city(city, state_code)
+    if cm.get("found") and cm.get("county_portal_url"):
+        auto_links.append({"label": f"Kreisportal {cm['county_name']}", "url": cm["county_portal_url"], "kind": "auto"})
+
+    bl = BUNDESLAENDER.get(state_code) or BUNDESLAENDER["NW"]
+    if bl.get("law_url"):
+        auto_links.append({"label": bl.get("law_short") or "Gemeindeordnung", "url": bl["law_url"], "kind": "auto"})
+
+    custom_links = [
+        {"label": ql["label"], "url": ql["url"], "kind": "custom", "index": idx}
+        for idx, ql in enumerate(ext.get("quicklinks") or [])
+    ]
+    return {"city": city, "auto": auto_links, "custom": custom_links, "items": auto_links + custom_links}
+
+
+@app.post("/api/quicklinks")
+def api_add_quicklink(req: QuicklinkAddRequest) -> Dict[str, Any]:
+    lbl = (req.label or "").strip()[:80]
+    url = (req.url or "").strip()[:400]
+    if not lbl or not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Bitte gib einen Namen und eine gültige Internetadresse (https://…) an.")
+    prof = get_profile()
+    ext = dict(prof.get("extended") or {})
+    cur = list(ext.get("quicklinks") or [])
+    cur.append({"label": lbl, "url": url})
+    ext["quicklinks"] = cur[:15]
+    save_profile({**prof, "extended": ext})
+    return api_get_quicklinks()
+
+
+@app.delete("/api/quicklinks/{idx}")
+def api_delete_quicklink(idx: int) -> Dict[str, Any]:
+    prof = get_profile()
+    ext = dict(prof.get("extended") or {})
+    cur = list(ext.get("quicklinks") or [])
+    if idx < 0 or idx >= len(cur):
+        raise HTTPException(status_code=404, detail="Quicklink nicht gefunden.")
+    cur.pop(idx)
+    ext["quicklinks"] = cur
+    save_profile({**prof, "extended": ext})
+    return api_get_quicklinks()
 
 
 class TaskCreateRequest(BaseModel):

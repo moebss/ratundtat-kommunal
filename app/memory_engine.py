@@ -236,3 +236,119 @@ def ask_faction_memory(
         "session_hits": session_hits,
         "contact_hits": contact_hits,
     }
+
+
+def chat_faction_memory(
+    message: str,
+    history: Optional[List[Dict[str, str]]] = None,
+    city: str = "",
+    llm_config: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Multi-turn, strictly source-grounded chat over uploaded documents, budgets, motions, sessions, and contacts."""
+    msg = (message or "").strip()
+    if len(msg) < 2:
+        raise ValueError("Bitte gib eine Nachricht oder Frage ein.")
+
+    hist = [h for h in (history or [])[-8:] if isinstance(h, dict) and str(h.get("content") or "").strip()]
+    # For follow-up prompts like "Mach daraus 3 Stichpunkte", enrich retrieval query with last user turn
+    last_user_msgs = [str(h.get("content") or "") for h in hist if h.get("role") == "user"]
+    retrieval_query = msg
+    if len(_extract_terms(msg)) < 2 and last_user_msgs:
+        retrieval_query = f"{last_user_msgs[-1]} {msg}"
+
+    base = ask_faction_memory(question=retrieval_query, city=city, llm_config=None)
+    if int(base.get("total_hits") or 0) == 0 and last_user_msgs:
+        base = ask_faction_memory(question=last_user_msgs[-1], city=city, llm_config=None)
+    has_non_public = bool(base.get("has_non_public"))
+    total_hits = int(base.get("total_hits") or 0)
+    citations: List[str] = []
+    evidence_lines: List[str] = []
+
+    for b in (base.get("budget_hits") or [])[:4]:
+        citations.append(b["citation"])
+        evidence_lines.append(f"[Haushalt: {b['citation']}] {b['excerpt']}")
+    for d in (base.get("doc_hits") or [])[:4]:
+        citations.append(d["citation"])
+        evidence_lines.append(f"[Unterlage: {d['citation']}] {d['excerpt']}")
+    for m in (base.get("motion_hits") or [])[:4]:
+        c_lbl = f"Antrag #{m['id']}: {m['title']} ({m['status']})"
+        citations.append(c_lbl)
+        evidence_lines.append(f"[{c_lbl}] Ausschuss: {m['committee'] or '–'}, Zuständig: {m['owner'] or '–'}. Notiz: {m['notes']} Antwort: {m['admin_reply']}")
+    for s in (base.get("session_hits") or [])[:3]:
+        c_lbl = f"Sitzung {s['session_date']}: {s['title']}"
+        citations.append(c_lbl)
+        tops_s = "; ".join(f"{ag.get('top')}: {ag.get('title')} [{ag.get('position')}]" for ag in s.get("matched_tops", []))
+        evidence_lines.append(f"[{c_lbl}] {tops_s}")
+    for c in (base.get("contact_hits") or [])[:2]:
+        c_lbl = f"Kontakt: {c['name']}"
+        citations.append(c_lbl)
+        evidence_lines.append(f"[{c_lbl}] {c['role_or_department']} ({c['committee'] or '–'}) Tel: {c['phone']} Mail: {c['email']}")
+
+    effective_cfg = resolve_llm_config(llm_config)
+    provider = str(effective_cfg.get("provider") or "local").lower()
+    engine_used = "Aus euren Unterlagen (lokal)"
+    reply = ""
+
+    if total_hits > 0 and provider not in ("local", ""):
+        if has_non_public and provider != "ollama":
+            engine_used = "Nur lokal (NÖ-Schutz aktiv – keine Cloud-KI)"
+        else:
+            conv_text = "\n".join(
+                f"{'Nutzer' if h.get('role') == 'user' else 'Assistent'}: {str(h.get('content') or '')[:500]}"
+                for h in hist[-6:]
+            )
+            sys_prompt = (
+                "Du bist der interne Fraktions-Assistent einer deutschen Ratsfraktion. "
+                "Antworte klar auf B1-Alltagssprache, knapp und hilfreich, AUSSCHLIESSLICH auf Basis der gelieferten Quellenbelege. "
+                "Erfinde niemals Zahlen, Daten oder Beschlüsse; markiere fehlende Angaben mit [OFFEN]. "
+                "Nenne bei inhaltlichen Aussagen die Quelle in eckigen Klammern. "
+                'Gib JSON zurück: {"reply": "..."}.'
+            )
+            user_prompt = (
+                f"Kommune: {base.get('city', '')}\n"
+                + (f"Bisheriger Gesprächsverlauf:\n{conv_text}\n\n" if conv_text else "")
+                + f"Aktuelle Nachricht: {msg}\n\nHinterlegte Quellenbelege:\n"
+                + "\n".join(evidence_lines[:14])
+            )
+            llm_res = call_llm_json(effective_cfg, sys_prompt, user_prompt, timeout=35)
+            if isinstance(llm_res, dict) and isinstance(llm_res.get("reply"), str) and llm_res["reply"].strip():
+                reply = llm_res["reply"].strip()[:2200]
+                engine_used = "Fraktions-Chat mit Quellenbeleg (EU-KI)"
+                try:
+                    check_and_log_ai_usage(get_current_faction_id(), provider=provider, action="memory_chat")
+                except Exception:
+                    pass
+
+    if not reply:
+        low_msg = msg.lower()
+        if total_hits == 0:
+            reply = (
+                f"Zu „{msg}“ habe ich in euren hinterlegten Unterlagen, Haushaltsplänen, Anträgen, Sitzungen und Kontakten "
+                "noch keinen direkten Treffer gefunden. Lade das passende PDF unter „Unterlagen“ hoch oder probiere ein allgemeineres Stichwort (z. B. Radweg, Schule, Haushalt)."
+            )
+        elif any(k in low_msg for k in ("stichpunkt", "rede", "argument", "zusammenfass")):
+            pts = (base.get("summary_bullets") or [])[:4]
+            reply = "Hier sind die wichtigsten belegten Stichpunkte aus euren Unterlagen:\n" + "\n".join(f"• {p}" for p in pts)
+        elif any(k in low_msg for k in ("frage", "rückfrage", "ausschuss")):
+            pts = (base.get("summary_bullets") or [])[:3]
+            reply = (
+                "Mögliche Rückfragen für den Ausschuss auf Basis eurer Fundstellen:\n"
+                + "\n".join(f"1. Wie ist der konkrete Umsetzungsstand zu: {p[:110]}?" for p in pts[:1])
+                + "\n2. Welche konkreten Haushaltsmittel und Förderquoten stehen im aktuellen Jahr bereit?\n"
+                + "3. Bis zu welchem verbindlichen Termin legt die Verwaltung einen Sachstandsbericht vor?"
+            )
+        else:
+            pts = (base.get("summary_bullets") or [])[:5]
+            reply = (
+                f"Ich habe {total_hits} passende Fundstelle(n) in euren Unterlagen gefunden:\n"
+                + "\n".join(f"• {p}" for p in pts)
+                + "\n\nTipp: Du kannst direkt nachfragen, z. B. „Mach daraus 3 Stichpunkte für meine Rede“ oder „Welche Rückfragen passen im Ausschuss?“."
+            )
+
+    return {
+        "reply": reply,
+        "citations": citations[:8],
+        "total_hits": total_hits,
+        "has_non_public": has_non_public,
+        "engine_used": engine_used,
+    }
