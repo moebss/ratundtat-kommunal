@@ -2,11 +2,14 @@
 """Repeatable headless browser QA & ergonomics verification for RatUndTat Kommunal.
 
 Tests Desktop (1280x800) and Mobile (390x844) against a running server (--url):
-  - Landing gate auth tabs (0 console/page errors)
+  - Landing gate auth tabs (0 console/page errors, typography, contrast, mobile touch)
   - Aufgaben a-e from docs/ux-audit.md + click counts
-  - All primary views for console errors, page errors, horizontal overflow
-  - Ergonomics: nav top-level count <= 6, body >= 16px, secondary >= 14px,
-    mobile touch targets >= 44px, WCAG AA contrast >= 4.5:1, status non-color text.
+  - All primary views (incl. #mode-radar) for console errors, page errors, horizontal overflow
+  - Compatible with both `main` (.group-btn[data-mode='kontakte']) and Option A (#btnAccountPill -> kontakte)
+  - Mobile 390x844 body.font-large (A+) toggle check
+  - Ergonomics: total top-level nav count <= 6, body >= 16px, secondary >= 14px (desktop, mobile & landingGate),
+    mobile touch targets >= 44px, WCAG AA contrast >= 4.5:1 (incl. cumulative ancestor opacity),
+    status indicators not color-only (.hint-item, .cal-dot-*, .status-msg, pills).
 
 Uses stable internal IDs, classes, and data-* attributes (R1-resilient).
 """
@@ -29,17 +32,52 @@ VIEWPORTS = {
     "mobile": {"width": 390, "height": 844},
 }
 
-ALL_MODES = [
-    ("uebersicht", ".group-btn[data-mode='uebersicht']"),
-    ("antrag", ".group-btn[data-mode='antrag']"),
-    ("vorlage", "#mode-antrag [data-switch-mode='vorlage']"),
-    ("buerger", "#mode-vorlage [data-switch-mode='buerger']"),
-    ("tracker", ".group-btn[data-mode='tracker']"),
-    ("kalender", ".group-btn[data-mode='kalender']"),
-    ("bibliothek", ".group-btn[data-mode='bibliothek']"),
-    ("kontakte", ".group-btn[data-mode='kontakte']"),
-    ("profil", "#btnAccountPill"),
-    ("settings", "#mode-profil [data-switch-mode='settings']"),
+# Each entry is (mode_name, list_of_selector_chains).
+# The runner tries each chain in order so both `main` and Option A navigation work seamlessly.
+ALL_MODES: list[tuple[str, list[list[str]]]] = [
+    ("uebersicht", [[".group-btn[data-mode='uebersicht']"]]),
+    (
+        "radar",
+        [
+            ["#mode-uebersicht [data-switch-mode='radar']"],
+            [".group-btn[data-mode='uebersicht']", "#mode-uebersicht [data-switch-mode='radar']"],
+            ["[data-switch-mode='radar']"],
+        ],
+    ),
+    ("antrag", [[".group-btn[data-mode='antrag']"]]),
+    (
+        "vorlage",
+        [
+            ["#mode-antrag [data-switch-mode='vorlage']"],
+            [".group-btn[data-mode='antrag']", "#mode-antrag [data-switch-mode='vorlage']"],
+        ],
+    ),
+    (
+        "buerger",
+        [
+            ["#mode-vorlage [data-switch-mode='buerger']"],
+            [".group-btn[data-mode='antrag']", "#mode-antrag [data-switch-mode='buerger']"],
+        ],
+    ),
+    ("tracker", [[".group-btn[data-mode='tracker']"]]),
+    ("kalender", [[".group-btn[data-mode='kalender']"]]),
+    ("bibliothek", [[".group-btn[data-mode='bibliothek']"]]),
+    (
+        "kontakte",
+        [
+            [".group-btn[data-mode='kontakte']"],
+            ["#btnAccountPill", "#mode-profil [data-switch-mode='kontakte']"],
+            ["#btnAccountPill", "[data-switch-mode='kontakte']"],
+        ],
+    ),
+    ("profil", [["#btnAccountPill"]]),
+    (
+        "settings",
+        [
+            ["#mode-profil [data-switch-mode='settings']"],
+            ["#btnAccountPill", "#mode-profil [data-switch-mode='settings']"],
+        ],
+    ),
 ]
 
 
@@ -51,11 +89,12 @@ JS_METRICS_HELPER = r"""
 
   const isVisible = (el) => {
     if (!el) return false;
-    const st = getComputedStyle(el);
-    if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) return false;
-    // Elements inside a closed <details> (other than its direct <summary>) are collapsed/hidden
     let p = el;
-    while (p && p !== document.body) {
+    while (p && p.nodeType === 1) {
+      const pst = getComputedStyle(p);
+      if (pst.display === 'none' || pst.visibility === 'hidden' || parseFloat(pst.opacity) === 0) {
+        return false;
+      }
       if (p.tagName === 'DETAILS' && !p.open) {
         const directSummary = Array.from(p.children).find((c) => c.tagName === 'SUMMARY');
         if (!directSummary || (el !== directSummary && !directSummary.contains(el))) {
@@ -68,13 +107,12 @@ JS_METRICS_HELPER = r"""
     return r.width > 0.5 && r.height > 0.5;
   };
 
-  // Overflow offenders (excluding horizontally scrollable navbar-links container children if clipped by parent overflow)
+  // Overflow offenders (excluding horizontally scrollable navbar-links / table containers if clipped by parent overflow)
   const overflowElements = [];
   for (const el of document.querySelectorAll('body *')) {
     if (!isVisible(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.right > vw + 1) {
-      // Skip elements inside an intentionally scrollable nav/table container
       let p = el.parentElement;
       let insideScrollContainer = false;
       while (p && p !== document.body) {
@@ -108,7 +146,6 @@ JS_METRICS_HELPER = r"""
   const seenSmallKeys = new Set();
   for (const el of document.querySelectorAll('body *')) {
     if (!isVisible(el)) continue;
-    // Direct text nodes only
     let hasDirectText = false;
     for (const n of el.childNodes) {
       if (n.nodeType === 3 && n.textContent.trim().length > 0) {
@@ -156,32 +193,58 @@ JS_METRICS_HELPER = r"""
     }
   }
 
-  // WCAG Contrast check on visible text elements
+  // WCAG Contrast check on visible text elements (factoring cumulative element + ancestor opacity)
   const parseRgba = (str) => {
-    const m = str && str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    const m = str && str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
     if (!m) return null;
     return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
   };
-  const blend = (fg, bg) => {
-    const a = fg[3];
+  const over = (top, bot) => {
+    const a1 = top[3];
+    const a2 = bot[3];
+    const outA = a1 + a2 * (1 - a1);
+    if (outA <= 0) return [0, 0, 0, 0];
     return [
-      fg[0] * a + bg[0] * (1 - a),
-      fg[1] * a + bg[1] * (1 - a),
-      fg[2] * a + bg[2] * (1 - a),
-      1,
+      (top[0] * a1 + bot[0] * a2 * (1 - a1)) / outA,
+      (top[1] * a1 + bot[1] * a2 * (1 - a1)) / outA,
+      (top[2] * a1 + bot[2] * a2 * (1 - a1)) / outA,
+      outA,
     ];
   };
-  const effectiveBg = (el) => {
-    const chain = [];
-    let cur = el;
+  const computeEffectiveFgBg = (el, fgRaw) => {
+    const stEl = getComputedStyle(el);
+    const bgEl = parseRgba(stEl.backgroundColor) || [0, 0, 0, 0];
+    const opRaw = parseFloat(stEl.opacity);
+    const opEl = Number.isFinite(opRaw) ? opRaw : 1;
+
+    let bgLayer = [bgEl[0], bgEl[1], bgEl[2], bgEl[3] * opEl];
+    const fgOverElBg = over(fgRaw, bgEl);
+    let fgLayer = [fgOverElBg[0], fgOverElBg[1], fgOverElBg[2], fgOverElBg[3] * opEl];
+    let cumOpacity = opEl;
+
+    let cur = el.parentElement;
     while (cur && cur.nodeType === 1) {
-      const bg = parseRgba(getComputedStyle(cur).backgroundColor);
-      if (bg && bg[3] > 0) chain.unshift(bg);
+      const cst = getComputedStyle(cur);
+      const cbg = parseRgba(cst.backgroundColor) || [0, 0, 0, 0];
+      const copRaw = parseFloat(cst.opacity);
+      const cop = Number.isFinite(copRaw) ? copRaw : 1;
+      cumOpacity *= cop;
+
+      const bgCombined = over(bgLayer, cbg);
+      bgLayer = [bgCombined[0], bgCombined[1], bgCombined[2], bgCombined[3] * cop];
+
+      const fgCombined = over(fgLayer, cbg);
+      fgLayer = [fgCombined[0], fgCombined[1], fgCombined[2], fgCombined[3] * cop];
+
       cur = cur.parentElement;
     }
-    let acc = [244, 242, 236, 1]; // fallback --bg
-    for (const c of chain) acc = blend(c, acc);
-    return acc;
+
+    const canvas = [244, 242, 236, 1]; // fallback --bg
+    return {
+      fg: over(fgLayer, canvas),
+      bg: over(bgLayer, canvas),
+      cumOpacity: Math.round(cumOpacity * 1000) / 1000,
+    };
   };
   const lum = (rgb) => {
     const f = (v) => {
@@ -211,9 +274,8 @@ JS_METRICS_HELPER = r"""
     const st = getComputedStyle(el);
     const fgRaw = parseRgba(st.color);
     if (!fgRaw) continue;
-    const bg = effectiveBg(el);
-    const fg = fgRaw[3] < 1 ? blend(fgRaw, bg) : fgRaw;
-    const cr = ratio(fg, bg);
+    const eff = computeEffectiveFgBg(el, fgRaw);
+    const cr = ratio(eff.fg, eff.bg);
     if (cr < minContrast) minContrast = cr;
     const fs = parseFloat(st.fontSize);
     const fw = parseInt(st.fontWeight, 10) || 400;
@@ -229,19 +291,118 @@ JS_METRICS_HELPER = r"""
           cls: typeof el.className === 'string' ? el.className.trim().slice(0, 45) : '',
           contrast: Math.round(cr * 100) / 100,
           threshold,
+          opacity: eff.cumOpacity,
           color: st.color,
           text: el.textContent.trim().slice(0, 40),
         });
       }
     }
   }
+  contrastIssues.sort((a, b) => a.contrast - b.contrast);
 
-  // Nav & status indicators
-  const navButtons = Array.from(document.querySelectorAll('.navbar-links .group-btn')).filter(isVisible);
+  // Nav count: visible .navbar-links .group-btn + visible #btnAccountPill
+  const navGroupButtons = Array.from(document.querySelectorAll('.navbar-links .group-btn')).filter(isVisible);
+  const accountPill = document.querySelector('#btnAccountPill');
+  const accountPillVisible = !!(accountPill && isVisible(accountPill));
+  const navTopLevelEls = accountPillVisible ? [...navGroupButtons, accountPill] : navGroupButtons;
+
+  // Stronger status_not_color_only check
+  const beforeContentText = (el) => {
+    if (!el) return '';
+    const raw = (getComputedStyle(el, '::before').content || '').trim();
+    if (!raw || raw === 'none' || raw === 'normal') return '';
+    return raw.replace(/^["']|["']$/g, '').trim();
+  };
+
+  const colorOnlyStatus = [];
+  const statusCheckDetails = {};
+
+  // 1) Pills: .votum-pill, .no-badge, .open-pill, .cite-pill
   const statusPills = Array.from(document.querySelectorAll('.votum-pill, .no-badge, .open-pill, .cite-pill')).filter(isVisible);
-  const colorOnlyStatus = statusPills
-    .filter((p) => (p.innerText || '').trim().length === 0)
-    .map((p) => p.className);
+  for (const p of statusPills) {
+    const hasText = (p.innerText || '').trim().length > 0 || beforeContentText(p).length > 0;
+    if (!hasText) {
+      colorOnlyStatus.push(`pill:${p.className}`);
+    }
+  }
+  statusCheckDetails.pills_checked = statusPills.length;
+
+  // 2) .hint-item.is-warn / .hint-item.is-danger
+  const hintItems = Array.from(document.querySelectorAll('.hint-item.is-warn, .hint-item.is-danger')).filter(isVisible);
+  for (const h of hintItems) {
+    const st = getComputedStyle(h);
+    const hasMarker =
+      beforeContentText(h).length > 0 ||
+      beforeContentText(h.firstElementChild).length > 0 ||
+      st.borderStyle !== 'solid' ||
+      /^[⚠⛔✓✕ℹ!]/u.test((h.innerText || '').trim());
+    if (!hasMarker) {
+      colorOnlyStatus.push(`hint-item:${h.className}`);
+    }
+  }
+  statusCheckDetails.hint_items_checked = hintItems.length;
+
+  // 3) .cal-dot-session vs .cal-dot-deadline
+  const dotSession = Array.from(document.querySelectorAll('.cal-dot-session')).find(isVisible);
+  const dotDeadline = Array.from(document.querySelectorAll('.cal-dot-deadline')).find(isVisible);
+  if (dotSession && dotDeadline) {
+    const s1 = getComputedStyle(dotSession);
+    const s2 = getComputedStyle(dotDeadline);
+    const sameText =
+      (dotSession.innerText || '').trim() === '' &&
+      (dotDeadline.innerText || '').trim() === '' &&
+      beforeContentText(dotSession) === '' &&
+      beforeContentText(dotDeadline) === '';
+    const sameShape =
+      s1.borderRadius === s2.borderRadius &&
+      s1.transform === s2.transform &&
+      s1.clipPath === s2.clipPath &&
+      s1.borderStyle === s2.borderStyle;
+    statusCheckDetails.cal_dots = {
+      session: { borderRadius: s1.borderRadius, transform: s1.transform },
+      deadline: { borderRadius: s2.borderRadius, transform: s2.transform },
+    };
+    if (sameText && sameShape) {
+      colorOnlyStatus.push('cal-dot-session vs cal-dot-deadline (identical shape, color-only)');
+    }
+  }
+
+  // 4) .status-msg vs .status-msg.error (CSS rule probe, cleaned up immediately)
+  if (document.querySelector('.status-msg')) {
+    const pOk = document.createElement('div');
+    const pErr = document.createElement('div');
+    pOk.className = 'status-msg';
+    pErr.className = 'status-msg error';
+    pOk.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;';
+    pErr.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;';
+    pOk.textContent = 'Hinweis';
+    pErr.textContent = 'Hinweis';
+    document.body.appendChild(pOk);
+    document.body.appendChild(pErr);
+    try {
+      const bOk = beforeContentText(pOk);
+      const bErr = beforeContentText(pErr);
+      const stOk = getComputedStyle(pOk);
+      const stErr = getComputedStyle(pErr);
+      const differsNonColor =
+        bOk !== bErr ||
+        (bOk.length > 0 && bErr.length > 0) ||
+        stOk.borderStyle !== stErr.borderStyle ||
+        stOk.borderLeftWidth !== stErr.borderLeftWidth;
+      statusCheckDetails.status_msg = {
+        okBefore: bOk,
+        errBefore: bErr,
+        okBorderLeft: stOk.borderLeftWidth,
+        errBorderLeft: stErr.borderLeftWidth,
+      };
+      if (!differsNonColor) {
+        colorOnlyStatus.push('status-msg vs status-msg.error (no ::before icon or border differentiation)');
+      }
+    } finally {
+      pOk.remove();
+      pErr.remove();
+    }
+  }
 
   return {
     innerWidth: vw,
@@ -254,11 +415,14 @@ JS_METRICS_HELPER = r"""
     smallTouchTargetCount: smallTouchTargets.length,
     smallTouchTargets: smallTouchTargets.slice(0, 60),
     minContrast: Math.round(minContrast * 100) / 100,
-    contrastIssues: contrastIssues.slice(0, 15),
-    navTopLevelCount: navButtons.length,
-    navLabels: navButtons.map((b) => b.innerText.trim()),
+    contrastIssues: contrastIssues.slice(0, 40),
+    navGroupCount: navGroupButtons.length,
+    hasAccountPillNav: accountPillVisible,
+    navTopLevelCount: navTopLevelEls.length,
+    navLabels: navTopLevelEls.map((b) => (b.innerText || '').trim()),
     statusPillCount: statusPills.length,
     colorOnlyStatus,
+    statusCheckDetails,
     hasSkipLink: !!document.querySelector('a.skip-link'),
   };
 })()
@@ -309,6 +473,35 @@ def enter_guest_demo(page: Page, base_url: str, close_tutorial: bool = True) -> 
     return clicks
 
 
+def navigate_to_mode(page: Page, mode_name: str, selector_chains: list[list[str]]) -> tuple[bool, str]:
+    """Try each selector chain until #mode-{mode_name} becomes visible."""
+    tried: list[str] = []
+    for chain in selector_chains:
+        chain_desc = " -> ".join(chain)
+        first_loc = page.locator(chain[0]).first
+        if first_loc.count() == 0 or not first_loc.is_visible():
+            tried.append(chain_desc)
+            continue
+        ok = True
+        for sel in chain:
+            loc = page.locator(sel).first
+            if loc.count() == 0:
+                ok = False
+                break
+            loc.scroll_into_view_if_needed()
+            if not loc.is_visible():
+                ok = False
+                break
+            loc.click()
+            page.wait_for_timeout(150)
+        if ok:
+            page.locator(f"#mode-{mode_name}").wait_for(state="visible", timeout=5000)
+            page.wait_for_timeout(300)
+            return True, chain_desc
+        tried.append(chain_desc)
+    return False, f"No matching visible selector chain for {mode_name}: {tried}"
+
+
 def check_landing_gate(browser: Browser, base_url: str) -> dict[str, Any]:
     res: dict[str, Any] = {}
     for vp_name, vp in VIEWPORTS.items():
@@ -332,13 +525,75 @@ def check_landing_gate(browser: Browser, base_url: str) -> dict[str, Any]:
             "overflow_elements": metrics["overflowElements"],
             "body_font_size": metrics["bodyFontSize"],
             "small_text_count": metrics["smallTextCount"],
+            "small_text_samples": metrics["smallTextSamples"],
             "small_touch_target_count": metrics["smallTouchTargetCount"] if vp_name == "mobile" else None,
             "small_touch_targets": metrics["smallTouchTargets"] if vp_name == "mobile" else None,
             "min_contrast": metrics["minContrast"],
             "contrast_issues": metrics["contrastIssues"],
+            "color_only_status": metrics["colorOnlyStatus"],
+            "status_check_details": metrics["statusCheckDetails"],
         }
         ctx.close()
     return res
+
+
+def check_font_large_mobile(browser: Browser, base_url: str) -> dict[str, Any]:
+    """Toggle #btnFontScaleQuick at 390x844, verify body.font-large & >=18px & 0px overflow, then restore."""
+    ctx = browser.new_context(viewport=VIEWPORTS["mobile"])
+    page = ctx.new_page()
+    errs: list[str] = []
+    attach_error_listeners(page, errs)
+    try:
+        enter_guest_demo(page, base_url, close_tutorial=True)
+        btn = page.locator("#btnFontScaleQuick")
+        if btn.count() == 0 or not btn.is_visible():
+            return {"passed": False, "error": "#btnFontScaleQuick not visible", "console_errors": errs}
+
+        before_state = page.evaluate(
+            "() => ({ hasClass: document.body.classList.contains('font-large'), "
+            "bodyFontSize: parseFloat(getComputedStyle(document.body).fontSize) })"
+        )
+        if before_state["hasClass"]:
+            btn.click()
+            page.wait_for_timeout(150)
+
+        btn.click()
+        page.wait_for_timeout(200)
+        large_state = page.evaluate(
+            "() => ({ "
+            "hasClass: document.body.classList.contains('font-large'), "
+            "ariaPressed: document.querySelector('#btnFontScaleQuick')?.getAttribute('aria-pressed'), "
+            "bodyFontSize: Math.round(parseFloat(getComputedStyle(document.body).fontSize) * 100) / 100, "
+            "innerWidth: window.innerWidth, "
+            "scrollWidth: document.documentElement.scrollWidth, "
+            "overflowPx: Math.max(0, Math.round((document.documentElement.scrollWidth - window.innerWidth) * 100) / 100) "
+            "})"
+        )
+
+        # Toggle back off so subsequent state stays clean
+        btn.click()
+        page.wait_for_timeout(150)
+        restored_state = page.evaluate(
+            "() => ({ hasClass: document.body.classList.contains('font-large'), "
+            "bodyFontSize: Math.round(parseFloat(getComputedStyle(document.body).fontSize) * 100) / 100 })"
+        )
+
+        passed = (
+            large_state["hasClass"] is True
+            and large_state["bodyFontSize"] >= 18.0
+            and large_state["overflowPx"] == 0
+            and restored_state["hasClass"] is False
+            and len(errs) == 0
+        )
+        return {
+            "passed": passed,
+            "initial_body_font_size": before_state["bodyFontSize"],
+            "large_state": large_state,
+            "restored_state": restored_state,
+            "console_errors": errs,
+        }
+    finally:
+        ctx.close()
 
 
 def run_task_a(browser: Browser, base_url: str) -> dict[str, Any]:
@@ -474,7 +729,6 @@ def run_task_c(browser: Browser, base_url: str) -> dict[str, Any]:
         page.locator("#ratssaalOverlay").wait_for(state="visible", timeout=5000)
         page.wait_for_timeout(250)
 
-        # Measure modal & footer geometry at 390px
         modal_geom = page.evaluate("""() => {
             const vw = window.innerWidth;
             const modal = document.querySelector('#ratssaalOverlay .tutorial-modal');
@@ -514,7 +768,6 @@ def run_task_c(browser: Browser, base_url: str) -> dict[str, Any]:
         toast_visible = toast_loc.count() > 0 and toast_loc.is_visible()
         toast_text = toast_loc.inner_text().strip() if toast_visible else ""
 
-        # Re-open from current view to verify persisted state
         reopen_btn = (
             page.locator("#calSessionList [data-ratssaal]").first
             if via_calendar
@@ -528,14 +781,12 @@ def run_task_c(browser: Browser, base_url: str) -> dict[str, Any]:
             page.locator("#ratssaalOverlay").wait_for(state="visible", timeout=5000)
             reopened_val = page.locator("#ratssaalBody select[data-rs-result='0']").input_value()
             persisted = reopened_val == target_val
-            # Restore original value to keep live DB clean
             if original_val != target_val:
                 page.locator("#ratssaalBody select[data-rs-result='0']").select_option(original_val)
                 page.locator("#btnRatssaalSaveResults").click()
                 page.locator("#ratssaalOverlay").wait_for(state="hidden", timeout=8000)
                 reopen_btn.click()
                 page.locator("#ratssaalOverlay").wait_for(state="visible", timeout=5000)
-            # Check Escape key closes modal
             page.keyboard.press("Escape")
             page.wait_for_timeout(200)
             escape_closes = not page.locator("#ratssaalOverlay").is_visible()
@@ -581,7 +832,6 @@ def run_task_d(browser: Browser, base_url: str) -> dict[str, Any]:
         deadline_pills = page.locator("#calMonthGrid .cal-pill-deadline").count()
         visible_on_calendar = ("antragsfrist" in cal_text.lower()) or ("frist war" in cal_text.lower()) or deadline_pills > 0
 
-        # Check deadline calculator in Profil
         page.locator("#btnAccountPill").click()
         page.locator("#mode-profil").wait_for(state="visible", timeout=5000)
         calc_input = page.locator("#calcSessionDate")
@@ -592,7 +842,7 @@ def run_task_d(browser: Browser, base_url: str) -> dict[str, Any]:
         calc_input.dispatch_event("change")
         page.wait_for_timeout(150)
         calc_result = page.locator("#calcDeadlineResult").inner_text().strip()
-        calc_works = "2026" in calc_result or "16.12" in calc_result or len(calc_result) > 10 and "bitte" not in calc_result.lower()
+        calc_works = "2026" in calc_result or "16.12" in calc_result or (len(calc_result) > 10 and "bitte" not in calc_result.lower())
 
         return {
             "passed": (visible_on_overview or visible_on_calendar) and len(errs) == 0,
@@ -630,11 +880,10 @@ def run_task_e(browser: Browser, base_url: str) -> dict[str, Any]:
             tech_details.count() > 0 and not tech_details.evaluate("el => !!el.open")
         )
 
-        # Verify ZIP endpoint works directly
         resp = page.request.get(f"{base_url.rstrip('/')}/api/backup/handover.zip")
         body = resp.body()
         zip_valid = resp.status == 200 and body[:2] == b"PK" and len(body) > 100
-        clicks_from_overview += 1  # Download click
+        clicks_from_overview += 1
 
         return {
             "passed": handover_visible and zip_valid and len(errs) == 0,
@@ -651,7 +900,7 @@ def run_task_e(browser: Browser, base_url: str) -> dict[str, Any]:
 
 
 def sweep_all_views(browser: Browser, base_url: str) -> dict[str, Any]:
-    """Sweep every mode at Desktop 1280x800 and Mobile 390x844 for overflow, console errors, typography, touch targets, contrast."""
+    """Sweep every mode (incl. radar & Option-A/main kontakte) at Desktop 1280x800 and Mobile 390x844."""
     results: dict[str, Any] = {}
     for vp_name, vp in VIEWPORTS.items():
         ctx = browser.new_context(viewport=vp)
@@ -661,17 +910,32 @@ def sweep_all_views(browser: Browser, base_url: str) -> dict[str, Any]:
         enter_guest_demo(page, base_url, close_tutorial=True)
 
         view_metrics: dict[str, Any] = {}
-        for mode_name, selector in ALL_MODES:
+        for mode_name, selector_chains in ALL_MODES:
             err_before = len(errs)
-            loc = page.locator(selector).first
-            if loc.count() == 0:
-                view_metrics[mode_name] = {"error": f"Selector not found: {selector}"}
+            ok, used_or_err = navigate_to_mode(page, mode_name, selector_chains)
+            if not ok:
+                view_metrics[mode_name] = {"error": used_or_err}
                 continue
-            loc.scroll_into_view_if_needed()
-            loc.click()
-            page.locator(f"#mode-{mode_name}").wait_for(state="visible", timeout=5000)
-            page.wait_for_timeout(300)
-            m = page.evaluate(JS_METRICS_HELPER)
+
+            # On uebersicht, temporarily toggle a task to .is-done if none exists so opacity contrast is checked live
+            toggled_done_probe = False
+            if mode_name == "uebersicht" and page.locator("#homeTasksList .task-item-row.is-done").count() == 0:
+                first_cb = page.locator("#homeTasksList [data-task-toggle]").first
+                if first_cb.count() > 0 and first_cb.is_visible():
+                    first_cb.click()
+                    page.locator("#homeTasksList .task-item-row.is-done").first.wait_for(state="visible", timeout=4000)
+                    toggled_done_probe = True
+
+            try:
+                m = page.evaluate(JS_METRICS_HELPER)
+            finally:
+                if toggled_done_probe:
+                    done_cb = page.locator("#homeTasksList .task-item-row.is-done [data-task-toggle]").first
+                    if done_cb.count() > 0:
+                        done_cb.click()
+                        page.wait_for_timeout(300)
+
+            m["navigated_via"] = used_or_err
             m["new_console_errors"] = errs[err_before:]
             view_metrics[mode_name] = m
 
@@ -687,18 +951,28 @@ def summarize_and_evaluate(report: dict[str, Any]) -> dict[str, Any]:
     tasks = report["tasks"]
     sweep = report["sweep"]
     landing = report["landing_gate"]
+    font_large_mobile = report.get("font_large_mobile", {})
 
-    total_console_errors = []
+    total_console_errors: list[str] = []
     for vp_name in ("desktop", "mobile"):
         total_console_errors.extend(landing[vp_name]["console_errors"])
         total_console_errors.extend(sweep[vp_name]["total_console_errors"])
-    for tname, tdata in tasks.items():
+    for tdata in tasks.values():
         total_console_errors.extend(tdata.get("console_errors", []))
+    total_console_errors.extend(font_large_mobile.get("console_errors", []))
+
+    sweep_view_errors = [
+        f"{vp}:{view}: {v['error']}"
+        for vp in ("desktop", "mobile")
+        for view, v in sweep[vp]["views"].items()
+        if isinstance(v, dict) and v.get("error")
+    ]
 
     max_overflow_mobile = max(
         [landing["mobile"]["overflow_px"]]
         + [v.get("overflowPx", 0) for v in sweep["mobile"]["views"].values() if isinstance(v, dict)]
         + [tasks["c"].get("modal_geometry_390px", {}).get("footOverflowPx", 0)]
+        + [font_large_mobile.get("large_state", {}).get("overflowPx", 0)]
     )
     max_overflow_desktop = max(
         [landing["desktop"]["overflow_px"]]
@@ -706,62 +980,112 @@ def summarize_and_evaluate(report: dict[str, Any]) -> dict[str, Any]:
     )
 
     body_fonts = {
-        vp: sweep[vp]["views"].get("uebersicht", {}).get("bodyFontSize")
-        for vp in ("desktop", "mobile")
+        "desktop": sweep["desktop"]["views"].get("uebersicht", {}).get("bodyFontSize"),
+        "mobile": sweep["mobile"]["views"].get("uebersicht", {}).get("bodyFontSize"),
+        "landing_desktop": landing["desktop"].get("body_font_size"),
+        "landing_mobile": landing["mobile"].get("body_font_size"),
     }
-    nav_count = sweep["desktop"]["views"].get("uebersicht", {}).get("navTopLevelCount")
-    min_contrast = min(
-        [v.get("minContrast", 21) for vp in ("desktop", "mobile") for v in sweep[vp]["views"].values() if isinstance(v, dict)]
+    all_body_font_values = (
+        [landing[vp].get("body_font_size") for vp in ("desktop", "mobile")]
+        + [
+            v.get("bodyFontSize")
+            for vp in ("desktop", "mobile")
+            for v in sweep[vp]["views"].values()
+            if isinstance(v, dict) and not v.get("error")
+        ]
     )
+
+    ueb_desktop = sweep["desktop"]["views"].get("uebersicht", {})
+    nav_count = ueb_desktop.get("navTopLevelCount")
+    nav_group_count = ueb_desktop.get("navGroupCount")
+
+    min_contrast = min(
+        [landing[vp].get("min_contrast", 21) for vp in ("desktop", "mobile")]
+        + [
+            v.get("minContrast", 21)
+            for vp in ("desktop", "mobile")
+            for v in sweep[vp]["views"].values()
+            if isinstance(v, dict) and not v.get("error")
+        ]
+    )
+
     all_contrast_issues = [
+        {"viewport": vp, "view": "landing_gate", **issue}
+        for vp in ("desktop", "mobile")
+        for issue in landing[vp].get("contrast_issues", [])
+    ] + [
         {"viewport": vp, "view": view, **issue}
         for vp in ("desktop", "mobile")
         for view, v in sweep[vp]["views"].items()
         if isinstance(v, dict)
         for issue in v.get("contrastIssues", [])
     ]
-    mobile_touch_violations = {
-        view: v.get("smallTouchTargets", [])
-        for view, v in sweep["mobile"]["views"].items()
-        if isinstance(v, dict) and v.get("smallTouchTargetCount", 0) > 0
-    }
-    small_text_views = {
-        view: v.get("smallTextSamples", [])
-        for view, v in sweep["desktop"]["views"].items()
-        if isinstance(v, dict) and v.get("smallTextCount", 0) > 0
-    }
+
+    mobile_touch_violations: dict[str, Any] = {}
+    if (landing["mobile"].get("small_touch_target_count") or 0) > 0:
+        mobile_touch_violations["landing_gate"] = landing["mobile"].get("small_touch_targets", [])
+    for view, v in sweep["mobile"]["views"].items():
+        if isinstance(v, dict) and v.get("smallTouchTargetCount", 0) > 0:
+            mobile_touch_violations[view] = v.get("smallTouchTargets", [])
+
+    small_text_views: dict[str, Any] = {}
+    for vp in ("desktop", "mobile"):
+        if (landing[vp].get("small_text_count") or 0) > 0:
+            small_text_views[f"landing_gate:{vp}"] = landing[vp].get("small_text_samples", [])
+        for view, v in sweep[vp]["views"].items():
+            if isinstance(v, dict) and v.get("smallTextCount", 0) > 0:
+                small_text_views[f"{vp}:{view}"] = v.get("smallTextSamples", [])
+
+    all_color_only_status = [
+        {"viewport": vp, "view": "landing_gate", "issue": item}
+        for vp in ("desktop", "mobile")
+        for item in landing[vp].get("color_only_status", [])
+    ] + [
+        {"viewport": vp, "view": view, "issue": item}
+        for vp in ("desktop", "mobile")
+        for view, v in sweep[vp]["views"].items()
+        if isinstance(v, dict)
+        for item in v.get("colorOnlyStatus", [])
+    ]
 
     criteria = {
         "tasks_a_to_e_passed": all(tasks[k].get("passed") for k in ("a", "b", "c", "d", "e")),
+        "all_views_visited": len(sweep_view_errors) == 0,
         "zero_console_errors": len(total_console_errors) == 0,
         "zero_mobile_overflow_390px": max_overflow_mobile == 0,
         "zero_desktop_overflow_1280px": max_overflow_desktop == 0,
         "nav_max_6_items": nav_count is not None and nav_count <= 6,
-        "body_font_ge_16px": all((fs or 0) >= 16 for fs in body_fonts.values()),
+        "body_font_ge_16px": bool(all_body_font_values) and all((fs or 0) >= 16 for fs in all_body_font_values),
+        "font_large_390px_ok": bool(font_large_mobile.get("passed")),
         "secondary_text_ge_14px": len(small_text_views) == 0,
         "mobile_touch_targets_ge_44px": len(mobile_touch_violations) == 0,
         "wcag_aa_contrast_ge_4_5": len(all_contrast_issues) == 0,
-        "status_not_color_only": all(
-            len(v.get("colorOnlyStatus", [])) == 0
-            for vp in ("desktop", "mobile")
-            for v in sweep[vp]["views"].values()
-            if isinstance(v, dict)
-        ),
+        "status_not_color_only": len(all_color_only_status) == 0,
     }
 
     return {
         "criteria": criteria,
         "all_criteria_passed": all(criteria.values()),
+        "sweep_view_errors": sweep_view_errors,
         "total_console_error_count": len(total_console_errors),
         "total_console_errors": total_console_errors,
         "max_overflow_mobile_390px": max_overflow_mobile,
         "max_overflow_desktop_1280px": max_overflow_desktop,
         "body_fonts": body_fonts,
+        "nav_group_count": nav_group_count,
         "nav_top_level_count": nav_count,
         "min_contrast_observed": min_contrast,
         "contrast_issues_count": len(all_contrast_issues),
+        "contrast_issues_preview": all_contrast_issues[:15],
         "small_text_view_count": len(small_text_views),
+        "small_text_view_keys": list(small_text_views.keys()),
         "mobile_touch_violation_view_count": len(mobile_touch_violations),
+        "color_only_status_issues": all_color_only_status,
+        "font_large_mobile_summary": {
+            "passed": font_large_mobile.get("passed"),
+            "large_body_font_size": font_large_mobile.get("large_state", {}).get("bodyFontSize"),
+            "large_overflow_px": font_large_mobile.get("large_state", {}).get("overflowPx"),
+        },
     }
 
 
@@ -781,6 +1105,7 @@ def main() -> int:
             report: dict[str, Any] = {
                 "url": args.url,
                 "landing_gate": check_landing_gate(browser, args.url),
+                "font_large_mobile": check_font_large_mobile(browser, args.url),
                 "tasks": {
                     "a": run_task_a(browser, args.url),
                     "b": run_task_b(browser, args.url),
@@ -806,12 +1131,15 @@ def main() -> int:
     for k in ("a", "b", "c", "d", "e"):
         t = report["tasks"][k]
         print(f"Task {k}: passed={t.get('passed')} | clicks_overview={t.get('clicks_from_overview')} | console_errs={len(t.get('console_errors', []))}")
+    print(f"Views visited OK: {summary['criteria']['all_views_visited']} (errors={len(summary['sweep_view_errors'])})")
     print(f"Console errors total: {summary['total_console_error_count']}")
     print(f"Max overflow: mobile(390px)={summary['max_overflow_mobile_390px']}px | desktop(1280px)={summary['max_overflow_desktop_1280px']}px")
-    print(f"Nav top-level items: {summary['nav_top_level_count']} (target <= 6)")
-    print(f"Body font: {summary['body_fonts']} | Views with <14px text: {summary['small_text_view_count']}")
+    print(f"Nav top-level items: {summary['nav_top_level_count']} (groups={summary['nav_group_count']} + #btnAccountPill, target <= 6)")
+    print(f"Body font: {summary['body_fonts']} | Font-large(390px): {summary['font_large_mobile_summary']}")
+    print(f"Views with <14px text (desktop/mobile/landing): {summary['small_text_view_count']} {summary['small_text_view_keys']}")
     print(f"Mobile views with <44px touch targets: {summary['mobile_touch_violation_view_count']}")
     print(f"Min contrast observed: {summary['min_contrast_observed']}:1 | Contrast issues: {summary['contrast_issues_count']}")
+    print(f"Status color-only issues: {len(summary['color_only_status_issues'])}")
     print("Criteria:", json.dumps(summary["criteria"], ensure_ascii=False))
 
     if args.baseline:
