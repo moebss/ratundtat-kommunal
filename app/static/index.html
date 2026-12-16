@@ -115,12 +115,11 @@
       </div>
 
       <nav class="navbar-links" aria-label="Hauptnavigation">
-        <button type="button" class="group-btn active" data-nav-group="uebersicht" data-mode="uebersicht">Übersicht</button>
-        <button type="button" class="group-btn" data-nav-group="antraege" data-mode="antrag">Entwerfen &amp; Prüfen</button>
-        <button type="button" class="group-btn" data-nav-group="tracker" data-mode="tracker">Antragsliste</button>
+        <button type="button" class="group-btn active" data-nav-group="uebersicht" data-mode="uebersicht">Heute</button>
+        <button type="button" class="group-btn" data-nav-group="antraege" data-mode="antrag">Schreiben &amp; Prüfen</button>
+        <button type="button" class="group-btn" data-nav-group="tracker" data-mode="tracker">Unsere Anträge</button>
         <button type="button" class="group-btn" data-nav-group="kalender" data-mode="kalender">Sitzungen</button>
         <button type="button" class="group-btn" data-nav-group="unterlagen" data-mode="bibliothek">Unterlagen</button>
-        <button type="button" class="group-btn" data-nav-group="kontakte" data-mode="kontakte">Kontakte</button>
       </nav>
 
       <div class="topbar-actions">
@@ -130,14 +129,14 @@
         <button type="button" id="btnOpenTutorial" class="btn-link" title="Kurze Einführung öffnen">
           Hilfe
         </button>
-        <button type="button" id="btnAccountPill" class="profile-pill-btn" title="Fraktionsprofil, Team &amp; Konto öffnen">
+        <button type="button" id="btnAccountPill" class="profile-pill-btn" data-nav-group="profile_menu" title="Fraktionsprofil, Kontakte &amp; Konto öffnen">
           <span class="profile-avatar-circle" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
           </span>
-          <span id="accountPillLabel">Fraktion &amp; Profil</span>
+          <span id="accountPillLabel">Fraktion &amp; Kontakte</span>
         </button>
       </div>
     </div>
@@ -146,12 +145,34 @@
   <main id="mainContent">
   <datalist id="factionPeopleSuggestions"></datalist>
 
-  <!-- STARTSEITE DER FRAKTION: ÜBERSICHT (ANSTEHENDES, HINWEISE, NEWS & EINRICHTUNG) -->
+  <!-- STARTSEITE DER FRAKTION: HEUTE (ANSTEHENDES, HINWEISE, NEWS & EINRICHTUNG) -->
   <div class="workspace" id="mode-uebersicht">
+    <div class="profile-tabs-header">
+      <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen">
+        <button type="button" class="active" data-switch-mode="uebersicht">Heute</button>
+        <button type="button" data-switch-mode="radar">Themen-Radar &amp; Lokalpresse</button>
+      </div>
+    </div>
     <section class="panel panel-input">
       <div class="panel-header">
         <h2 id="homeFactionHeading">Fraktionsübersicht</h2>
         <span id="homeCityBadge" class="law-pill">Kerpen · Rat der Stadt</span>
+      </div>
+
+      <div id="homeHintsSection" class="section-block" style="margin-bottom:14px;">
+        <h3 class="ui-subhead">Hinweise &amp; Handlungsbedarf</h3>
+        <div id="homeHintsList"></div>
+      </div>
+
+      <div id="weeklyOverviewCard" class="jurisdiction-card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;">Was diese Woche ansteht</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="btnWeekToCal" class="btn-link">Alle Sitzungen →</button>
+            <button type="button" id="btnWeekToTracker" class="btn-link">Alle Anträge →</button>
+          </div>
+        </div>
+        <div id="weeklyOverviewBody" class="helper-text" style="margin:0;">Lade Übersicht …</div>
       </div>
 
       <div class="home-kpi-row">
@@ -186,53 +207,6 @@
           <strong>Bürgerantwort</strong>
           <span>Personendaten schwärzen, Beschlüsse abgleichen &amp; Antwort entwerfen</span>
         </button>
-      </div>
-
-      <div id="homeQuicklinksWrap" style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong style="font-size:13px;color:var(--ink-secondary);">Quicklinks eurer Kommune</strong>
-          <button type="button" id="btnToggleQuicklinkAdd" class="btn-link" style="font-size:13px;">+ Eigener Link</button>
-        </div>
-        <div id="homeQuicklinksBar" class="quicklinks-bar"></div>
-        <div id="qlAddForm" class="hidden" style="display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;margin-top:8px;">
-          <input id="qlLabelInput" type="text" placeholder="Name (z. B. Fraktions-Cloud)" aria-label="Name des Quicklinks" />
-          <input id="qlUrlInput" type="url" placeholder="https://…" aria-label="Adresse des Quicklinks" />
-          <button type="button" id="btnAddQuicklink" class="btn-secondary btn-small">Speichern</button>
-        </div>
-      </div>
-
-      <div id="homeMemoryBox" class="jurisdiction-card" style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong style="font-size:14.5px;">Fraktions-Assistent (Chat über eure Unterlagen)</strong>
-          <button type="button" id="btnClearMemoryChat" class="btn-link hidden" style="font-size:13px;">Chat leeren</button>
-        </div>
-        <div id="memoryChatThread" class="chat-thread hidden" aria-live="polite"></div>
-        <div id="memoryResultBox" class="hidden"></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <button type="button" class="chat-starter-chip" data-chat-prompt="Was steht im Haushalt zu Radwegen oder Schulen?">Haushalt &amp; Radwege?</button>
-          <button type="button" class="chat-starter-chip" data-chat-prompt="Welche eigenen Anträge sind aktuell offen?">Offene Anträge?</button>
-          <button type="button" class="chat-starter-chip" data-chat-prompt="Mach mir daraus 3 kurze Stichpunkte für meine Rede.">3 Rede-Stichpunkte</button>
-        </div>
-        <div class="inline-form">
-          <input id="memoryQueryInput" type="search" aria-label="Nachricht an den Fraktions-Assistenten" placeholder="Frag oder schreib über eure Unterlagen, Haushalt &amp; Anträge …" />
-          <button type="button" id="btnAskMemory" class="btn-primary" style="width:auto;margin:0;padding:8px 16px;white-space:nowrap;">Senden</button>
-        </div>
-      </div>
-
-      <div id="homeHintsSection" class="section-block" style="margin-bottom:14px;">
-        <h3 style="font-size:14px;margin:0 0 8px;">Hinweise &amp; Handlungsbedarf</h3>
-        <div id="homeHintsList"></div>
-      </div>
-
-      <div id="weeklyOverviewCard" class="jurisdiction-card" style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <h3 style="margin:0;">Was diese Woche ansteht</h3>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button type="button" id="btnWeekToCal" class="btn-link">Alle Sitzungen →</button>
-            <button type="button" id="btnWeekToTracker" class="btn-link">Alle Anträge →</button>
-          </div>
-        </div>
-        <div id="weeklyOverviewBody" class="helper-text" style="margin:0;">Lade Übersicht …</div>
       </div>
 
       <details id="quickSetupDetails" class="prof-group" style="margin-bottom:0;">
@@ -283,9 +257,9 @@
           </details>
           <div id="quickSetupMsg" class="status-msg hidden" style="margin-top:8px;margin-bottom:0;"></div>
 
-          <div id="docChecklistCard" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <div id="docChecklistCard" style="margin-top:16px;border-top:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <h3 style="margin:0;font-size:14.5px;">Eure 6 wichtigsten Unterlagen (PDF-Checkliste)</h3>
+              <h3 class="ui-subhead">Eure 6 wichtigsten Unterlagen (PDF-Checkliste)</h3>
               <button type="button" id="btnToggleChecklist" class="btn-link">Ausblenden</button>
             </div>
             <div id="docChecklistBody">
@@ -308,16 +282,47 @@
     <section class="panel panel-output">
       <div id="homeTasksCard" class="jurisdiction-card" style="margin-bottom:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <h2 style="margin:0;font-size:15.5px;">Offene Aufgaben der Fraktion</h2>
+          <h2 class="ui-subhead">Offene Aufgaben der Fraktion</h2>
           <span id="homeTasksBadge" class="count-pill">0 offen</span>
         </div>
         <div class="task-quick-add" style="display:grid;grid-template-columns:1fr 130px 125px auto;gap:6px;margin-bottom:10px;">
-          <input id="homeTaskTitle" type="text" placeholder="z. B. Vertretung beim Ratsbüro melden, Elternbeirat anrufen …" aria-label="Neue Aufgabe" style="padding:7px 9px;font-size:13px;" />
-          <input id="homeTaskAssignee" type="text" list="factionPeopleSuggestions" placeholder="Wer? (optional)" aria-label="Zuständige Person" style="padding:7px 9px;font-size:13px;" />
-          <input id="homeTaskDue" type="date" aria-label="Fällig bis" style="padding:6px 8px;font-size:12.5px;" />
-          <button type="button" id="btnAddHomeTask" class="btn-secondary btn-small" style="white-space:nowrap;">+ Eintragen</button>
+          <input id="homeTaskTitle" type="text" class="compact-control" placeholder="z. B. Vertretung beim Ratsbüro melden, Elternbeirat anrufen …" aria-label="Neue Aufgabe" />
+          <input id="homeTaskAssignee" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Wer? (optional)" aria-label="Zuständige Person" />
+          <input id="homeTaskDue" type="date" class="compact-control" aria-label="Fällig bis" />
+          <button type="button" id="btnAddHomeTask" class="btn-secondary btn-small compact-control">+ Eintragen</button>
         </div>
         <div id="homeTasksList" class="sources-audit-list"></div>
+      </div>
+
+      <div id="homeMemoryBox" class="jurisdiction-card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong class="ui-subhead">Fraktions-Assistent (Chat über eure Unterlagen)</strong>
+          <button type="button" id="btnClearMemoryChat" class="btn-link hidden">Chat leeren</button>
+        </div>
+        <div id="memoryChatThread" class="chat-thread hidden" aria-live="polite"></div>
+        <div id="memoryResultBox" class="hidden"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="chat-starter-chip" data-chat-prompt="Was steht im Haushalt zu Radwegen oder Schulen?">Haushalt &amp; Radwege?</button>
+          <button type="button" class="chat-starter-chip" data-chat-prompt="Welche eigenen Anträge sind aktuell offen?">Offene Anträge?</button>
+          <button type="button" class="chat-starter-chip" data-chat-prompt="Mach mir daraus 3 kurze Stichpunkte für meine Rede.">3 Rede-Stichpunkte</button>
+        </div>
+        <div class="inline-form">
+          <input id="memoryQueryInput" type="search" aria-label="Nachricht an den Fraktions-Assistenten" placeholder="Frag oder schreib über eure Unterlagen, Haushalt &amp; Anträge …" />
+          <button type="button" id="btnAskMemory" class="btn-primary compact-control" style="width:auto;margin:0;">Senden</button>
+        </div>
+      </div>
+
+      <div id="homeQuicklinksWrap" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong class="ui-subhead">Quicklinks eurer Kommune</strong>
+          <button type="button" id="btnToggleQuicklinkAdd" class="btn-link">+ Eigener Link</button>
+        </div>
+        <div id="homeQuicklinksBar" class="quicklinks-bar"></div>
+        <div id="qlAddForm" class="ql-add-form hidden">
+          <input id="qlLabelInput" type="text" placeholder="Name (z. B. Fraktions-Cloud)" aria-label="Name des Quicklinks" />
+          <input id="qlUrlInput" type="url" placeholder="https://…" aria-label="Adresse des Quicklinks" />
+          <button type="button" id="btnAddQuicklink" class="btn-secondary btn-small">Speichern</button>
+        </div>
       </div>
 
       <div class="section-title-row" style="margin-bottom:10px;">
@@ -327,7 +332,7 @@
         </div>
         <div class="doc-actions">
           <button type="button" id="btnHomeRefreshNews" class="btn-secondary btn-small">Nachrichten aktualisieren</button>
-          <button type="button" class="btn-link" data-switch-mode="radar" style="font-size:12.5px;">Quellen &amp; Zeitplan →</button>
+          <button type="button" class="btn-link" data-switch-mode="radar">Quellen &amp; Zeitplan →</button>
         </div>
       </div>
       <div id="homeNewsStatus" class="status-msg hidden" role="status" aria-live="polite"></div>
@@ -563,8 +568,8 @@
               <button type="button" id="btnCopyDoc" class="btn-secondary btn-small">Kopieren</button>
               <button type="button" id="btnDownloadDocx" class="btn-secondary btn-small btn-docx">Als Word (.docx)</button>
               <button type="button" id="btnEmailDraft" class="btn-secondary btn-small" title="Öffnet dein Mailprogramm mit der im Kontaktbuch gespeicherten Ratsbüro-Adresse">Per E-Mail</button>
-              <button type="button" id="btnSaveDraftLibrary" class="btn-link" style="font-size:12.5px;">In Unterlagen ablegen</button>
-              <button type="button" id="btnPrintDoc" class="btn-link" style="font-size:12.5px;">Drucken</button>
+              <button type="button" id="btnSaveDraftLibrary" class="btn-link">In Unterlagen ablegen</button>
+              <button type="button" id="btnPrintDoc" class="btn-link">Drucken</button>
             </div>
           </div>
 
@@ -575,24 +580,24 @@
             <button type="button" class="dtab" data-doc="oeffentlichkeit">Presse &amp; 2-Min-Rede</button>
           </div>
 
-          <div class="pii-notice" style="margin:0 0 10px;padding:8px 12px;font-size:13.5px;">
+          <div class="pii-notice" style="margin:0 0 10px;">
             <strong>Hinweis:</strong> Entwurf — bitte Zahlen, Haushaltskonten und Fristen vor der Einreichung im Ratsbüro prüfen.
           </div>
           <div id="docViewer" class="doc-viewer"></div>
           <textarea id="docEditor" class="doc-editor hidden" rows="18" aria-label="Antragsentwurf direkt bearbeiten"></textarea>
 
           <!-- DIREKTE 1-KLICK-WEITERGABE IN FRAKTION & SITZUNG (OHNE TAB-WECHSEL) -->
-          <div class="jurisdiction-card" style="margin-top:12px;padding:12px 14px;">
+          <div class="jurisdiction-card" style="margin-top:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <strong style="font-size:13.5px;">Für Fraktionsabstimmung &amp; Sitzung vormerken</strong>
-              <button type="button" id="btnJumpAfterSaveTracker" class="btn-link hidden" style="font-size:12.5px;">→ Zu Laufende Anträge öffnen</button>
+              <strong class="ui-subhead">Für Fraktionsabstimmung &amp; Sitzung vormerken</strong>
+              <button type="button" id="btnJumpAfterSaveTracker" class="btn-link hidden">→ Zu Laufende Anträge öffnen</button>
             </div>
             <div class="draft-handoff-grid">
-              <input id="draftAssignOwner" type="text" list="factionPeopleSuggestions" placeholder="Zuständig (z. B. Lisa S., optional)" aria-label="Zuständige Person" style="padding:7px 10px;font-size:13px;" />
+              <input id="draftAssignOwner" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Zuständig (z. B. Lisa S., optional)" aria-label="Zuständige Person" />
               <select id="draftAssignSession" class="select-compact" aria-label="Ziel-Sitzung auswählen" style="max-width:none;">
                 <option value="">Ziel-Sitzung (optional später)</option>
               </select>
-              <button type="button" id="btnSendToTracker" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;white-space:nowrap;">In Laufende Anträge übernehmen</button>
+              <button type="button" id="btnSendToTracker" class="btn-primary compact-control" style="width:auto;margin:0;">In Laufende Anträge übernehmen</button>
             </div>
           </div>
         </div>
@@ -681,22 +686,22 @@
               <button type="button" id="btnDownloadAmendmentDocx" class="btn-secondary btn-small btn-docx">Als Word (.docx)</button>
             </div>
           </div>
-          <div class="pii-notice" style="margin:0 0 10px;padding:8px 12px;font-size:13.5px;">
+          <div class="pii-notice" style="margin:0 0 10px;">
             <strong>Hinweis:</strong> Entwurf — bitte Zahlen, Haushaltskonten und Fristen vor der Einreichung im Ratsbüro prüfen.
           </div>
           <div id="vorlageAmendmentViewer" class="doc-viewer"></div>
 
-          <div class="jurisdiction-card" style="margin-top:12px;padding:12px 14px;">
+          <div class="jurisdiction-card" style="margin-top:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <strong style="font-size:13.5px;">Änderungsantrag &amp; 5 Rückfragen für Abstimmung &amp; Sitzung übernehmen</strong>
-              <button type="button" id="btnVorlageJumpTracker" class="btn-link hidden" style="font-size:12.5px;">→ Zu Laufende Anträge öffnen</button>
+              <strong class="ui-subhead">Änderungsantrag &amp; 5 Rückfragen für Abstimmung &amp; Sitzung übernehmen</strong>
+              <button type="button" id="btnVorlageJumpTracker" class="btn-link hidden">→ Zu Laufende Anträge öffnen</button>
             </div>
             <div class="draft-handoff-grid">
-              <input id="vorlageAssignOwner" type="text" list="factionPeopleSuggestions" placeholder="Zuständig (z. B. Lisa S., optional)" aria-label="Zuständige Person für Änderungsantrag" style="padding:7px 10px;font-size:13px;" />
+              <input id="vorlageAssignOwner" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Zuständig (z. B. Lisa S., optional)" aria-label="Zuständige Person für Änderungsantrag" />
               <select id="vorlageAssignSession" class="select-compact" aria-label="Ziel-Sitzung für Änderungsantrag" style="max-width:none;">
                 <option value="">Ziel-Sitzung (optional später)</option>
               </select>
-              <button type="button" id="btnVorlageToTracker" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;white-space:nowrap;">In Laufende Anträge übernehmen</button>
+              <button type="button" id="btnVorlageToTracker" class="btn-primary compact-control" style="width:auto;margin:0;">In Laufende Anträge übernehmen</button>
             </div>
           </div>
         </div>
@@ -789,7 +794,7 @@
       <hr class="divider" />
 
       <div class="panel-header" style="margin-bottom:8px;">
-        <h2 style="font-size:15px;">Offene Anträge zuordnen</h2>
+        <h2 class="ui-subhead">Offene Anträge zuordnen</h2>
         <span id="calUnassignedBadge" class="count-pill">0 offen</span>
       </div>
       <p class="helper-text" style="margin-bottom:8px;">
@@ -844,7 +849,7 @@
       <hr class="divider" />
 
       <div class="section-title-row" style="margin-bottom:10px;">
-        <h2 style="margin:0;font-size:15.5px;">Sitzungsdetails &amp; zugeordnete Anträge</h2>
+        <h2 class="ui-subhead">Sitzungsdetails &amp; zugeordnete Anträge</h2>
         <span class="helper-text" style="margin:0;">Klicke auf einen Tag im Kalender, um ein Datum vorzuwählen</span>
       </div>
       <div id="calSessionList" class="sources-audit-list"></div>
@@ -945,7 +950,7 @@
             </div>
           </div>
           <div id="trackerStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-          <button type="button" id="btnAddTrackedMotion" class="btn-primary" style="width:auto;padding:8px 18px;">Unter Laufende Anträge speichern</button>
+          <button type="button" id="btnAddTrackedMotion" class="btn-primary compact-control" style="width:auto;">Unter Laufende Anträge speichern</button>
         </div>
       </details>
 
@@ -967,9 +972,10 @@
   <!-- MODE 6: FRAKTIONSPROFIL & ÜBERGABE (TEIL DES PROFIL-BEREICHS) -->
   <div class="workspace hidden" id="mode-profil">
     <div class="profile-tabs-header">
-      <div class="inline-mode-switch" style="margin-bottom:0;min-width:340px;" role="tablist" aria-label="Profil-Bereich wählen">
+      <div class="inline-mode-switch" role="tablist" aria-label="Fraktionsbereich wählen">
         <button type="button" class="active" data-switch-mode="profil">Fraktionsprofil &amp; Übergabe</button>
-        <button type="button" data-switch-mode="settings">Mein Konto, Team &amp; Einstellungen</button>
+        <button type="button" data-switch-mode="kontakte">Kontaktbuch</button>
+        <button type="button" data-switch-mode="settings">Konto &amp; Einstellungen</button>
       </div>
       <button type="button" id="btnBackToGate" class="btn-link">Zur Startseite / Anmelden →</button>
     </div>
@@ -1156,7 +1162,7 @@
       <div class="section-block">
         <h2>Übergabe-Paket für Vertretung &amp; Nachfolge</h2>
         <p class="helper-text">Für Vertretung oder Amtsübergabe: ein sofort lesbares Paket mit Word-Übergabebericht, Excel-Listen (CSV) aller Anträge &amp; Sitzungen sowie der Kalenderdatei (.ics).</p>
-        <a href="/api/backup/handover.zip" class="btn-primary" style="display:inline-flex;width:auto;margin:0;padding:8px 16px;text-decoration:none;">
+        <a href="/api/backup/handover.zip" class="btn-primary compact-control" style="display:inline-flex;width:auto;margin:0;text-decoration:none;">
           Lesbares Übergabe-Paket (.zip) herunterladen
         </a>
         <details class="prof-group" style="margin-top:12px;margin-bottom:0;">
@@ -1177,7 +1183,7 @@
           </div>
           <div class="field">
             <label>Spätester Antragseingang im Ratsbüro</label>
-            <div id="calcDeadlineResult" class="pii-notice" style="margin-top:0;padding:8px 10px;">Bitte Sitzungstermin wählen …</div>
+            <div id="calcDeadlineResult" class="pii-notice" style="margin-top:0;">Bitte Sitzungstermin wählen …</div>
           </div>
         </div>
       </details>
@@ -1302,13 +1308,13 @@
 
       <!-- EINGEBUNDENE HAUSHALTSSTELLEN- & PRODUKTKONTEN-SUCHE -->
       <div id="libBudgetSearchBox" class="jurisdiction-card hidden" style="margin-bottom:14px;">
-        <h3 style="margin:0 0 6px;font-size:14.5px;">Haushaltsstellen, Produktkonten &amp; Euro-Ansätze durchsuchen</h3>
+        <h3 class="ui-subhead">Haushaltsstellen, Produktkonten &amp; Euro-Ansätze durchsuchen</h3>
         <p class="helper-text" style="margin:0 0 8px;">
           Sucht gezielt in allen hinterlegten Haushaltsplänen nach Produktkonten, Beträgen und Seitenzahlen — Treffer lassen sich per Klick als Deckungsquelle in deinen Antrag übernehmen.
         </p>
         <div class="inline-form">
           <input id="libBudgetQueryInput" type="text" placeholder="Stichwort im Haushalt (z. B. Stadtgrün, Radweg, Grundschule, Feuerwehr) …" aria-label="Stichwort im Haushalt suchen" />
-          <button type="button" id="btnLibBudgetSearch" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;white-space:nowrap;">Haushaltsstellen suchen</button>
+          <button type="button" id="btnLibBudgetSearch" class="btn-primary compact-control" style="width:auto;margin:0;">Haushaltsstellen suchen</button>
         </div>
         <div id="libBudgetHitsList" class="sources-audit-list" style="margin-top:10px;"></div>
       </div>
@@ -1326,6 +1332,13 @@
 
   <!-- MODE 11: KONTAKTE (FRAKTION, SACHKUNDIGE, VERWALTUNG & PRESSE/VEREINE) -->
   <div class="workspace hidden" id="mode-kontakte">
+    <div class="profile-tabs-header">
+      <div class="inline-mode-switch" role="tablist" aria-label="Fraktionsbereich wählen">
+        <button type="button" data-switch-mode="profil">Fraktionsprofil &amp; Übergabe</button>
+        <button type="button" class="active" data-switch-mode="kontakte">Kontaktbuch</button>
+        <button type="button" data-switch-mode="settings">Konto &amp; Einstellungen</button>
+      </div>
+    </div>
     <section class="panel panel-input">
       <div class="panel-header">
         <h2 id="contactFormHeading">Kontakt hinterlegen</h2>
@@ -1399,6 +1412,12 @@
 
   <!-- MODE 8: TAGES-RADAR & AKTUELLE THEMEN -->
   <div class="workspace hidden" id="mode-radar">
+    <div class="profile-tabs-header">
+      <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen">
+        <button type="button" data-switch-mode="uebersicht">Heute</button>
+        <button type="button" class="active" data-switch-mode="radar">Themen-Radar &amp; Lokalpresse</button>
+      </div>
+    </div>
     <section class="panel panel-input">
       <div class="panel-header">
         <h2>Tages-Radar</h2>
@@ -1451,13 +1470,13 @@
         <p class="helper-text" style="margin:8px 0;">
           Wähle euren Dienst aus — so landet die tägliche Übersicht morgens automatisch im Fraktions-Chat oder im Postfach:
         </p>
-        <div class="source-tabs" style="grid-template-columns:repeat(4,1fr);margin-bottom:8px;">
+        <div class="source-tabs" style="margin-bottom:8px;">
           <button type="button" class="stab active" data-hook-tpl="slack">Slack</button>
           <button type="button" class="stab" data-hook-tpl="discord">Discord</button>
           <button type="button" class="stab" data-hook-tpl="teams">Teams / Chat</button>
           <button type="button" class="stab" data-hook-tpl="n8n">E-Mail / Weiterleitung</button>
         </div>
-        <div id="hookHelpText" class="helper-text" style="background:var(--surface-subtle);padding:8px 10px;border-radius:6px;border:1px solid var(--border);">
+        <div id="hookHelpText" class="helper-text jurisdiction-card">
           <strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ euren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse unten einfügen und testen.
         </div>
         <div class="field" style="margin-top:8px;">
@@ -1520,9 +1539,10 @@
   <!-- MODE 9 (SUB-TAB PROFIL): KONTO, TEAM & EINSTELLUNGEN -->
   <div class="workspace hidden" id="mode-settings">
     <div class="profile-tabs-header">
-      <div class="inline-mode-switch" style="margin-bottom:0;min-width:340px;" role="tablist" aria-label="Profil-Bereich wählen">
+      <div class="inline-mode-switch" role="tablist" aria-label="Fraktionsbereich wählen">
         <button type="button" data-switch-mode="profil">Fraktionsprofil &amp; Übergabe</button>
-        <button type="button" class="active" data-switch-mode="settings">Mein Konto, Team &amp; Einstellungen</button>
+        <button type="button" data-switch-mode="kontakte">Kontaktbuch</button>
+        <button type="button" class="active" data-switch-mode="settings">Konto &amp; Einstellungen</button>
       </div>
       <span class="helper-text" style="margin:0;">Persönliches Profil, Mitgliederverwaltung &amp; Darstellung</span>
     </div>
@@ -1545,7 +1565,7 @@
       <!-- Logged-in View: Personal User Profile & Faction Workspace -->
       <div id="authUserBox" class="hidden">
         <div id="factionWorkspaceBanner" class="jurisdiction-card" style="margin-bottom:12px;"></div>
-        <h3 style="margin:0 0 8px;font-size:15px;">Mein persönliches Nutzerprofil</h3>
+        <h3 class="ui-subhead">Mein persönliches Nutzerprofil</h3>
         <div class="form-grid-2">
           <div class="field">
             <label for="uProfName">Anzeigename</label>
@@ -1583,7 +1603,7 @@
           <button type="button" id="btnChangePassword" class="btn-secondary btn-small">Passwort aktualisieren</button>
         </details>
         <div style="margin-top:14px;">
-          <strong style="font-size:13px;">Mitglieder in dieser Fraktions-Umgebung:</strong>
+          <strong class="ui-subhead">Mitglieder in dieser Fraktions-Umgebung:</strong>
           <div id="factionMembersList" class="sources-audit-list" style="margin-top:6px;"></div>
         </div>
       </div>
@@ -1657,7 +1677,7 @@
         <summary>Technik, KI-Anbieter &amp; Speicherplatz (für Fraktions-Admins)</summary>
         <div style="margin-top:10px;">
           <div id="adminLlmSettingsBox" style="margin-bottom:14px;">
-            <h3 style="font-size:14px;margin:0 0 6px;">Text-Assistent / KI-Anbieter: <span id="llmSummaryLabel" style="font-weight:400;color:var(--ink-muted);">Eingebaute Vorlagen (alles bleibt lokal)</span></h3>
+            <h3 class="ui-subhead">Text-Assistent / KI-Anbieter: <span id="llmSummaryLabel" class="helper-text">Eingebaute Vorlagen (alles bleibt lokal)</span></h3>
             <div class="form-grid-2">
               <div class="field">
                 <label for="llmProvider">Art der Texterstellung</label>
@@ -1687,10 +1707,10 @@
             </div>
           </div>
 
-          <h3 style="font-size:14px;margin:0 0 6px;">KI-Kontingent &amp; Betrieb-Status</h3>
+          <h3 class="ui-subhead">KI-Kontingent &amp; Betrieb-Status</h3>
           <div id="saasStatusBox" class="jurisdiction-card" style="margin-bottom:12px;">Lade Status …</div>
 
-          <h3 style="font-size:14px;margin:0 0 6px;">Speicherplatz &amp; Optimierung</h3>
+          <h3 class="ui-subhead">Speicherplatz &amp; Optimierung</h3>
           <p id="storageStatsSummary" class="helper-text">Berechne aktuellen Speicherbedarf …</p>
           <div class="doc-actions">
             <button type="button" id="btnOptimizeStorage" class="btn-secondary btn-small">Speicher jetzt aufräumen &amp; komprimieren</button>
@@ -1710,11 +1730,11 @@
         <span class="cite-pill">Im Ratssaal · Abstimmungs-Spickzettel</span>
         <button type="button" id="btnCloseRatssaal" class="btn-link" aria-label="Spickzettel schließen">Schließen ×</button>
       </div>
-      <h2 id="ratssaalTitle" style="margin:6px 0 2px;font-size:19px;">Sitzung</h2>
+      <h2 id="ratssaalTitle" style="margin:6px 0 2px;">Sitzung</h2>
       <div id="ratssaalMeta" class="helper-text" style="margin:0 0 10px;"></div>
-      <div id="ratssaalBody" style="overflow-y:auto;flex:1;padding-right:4px;"></div>
+      <div id="ratssaalBody" style="overflow-y:auto;flex:1;"></div>
       <div class="tutorial-modal-foot" style="margin-top:12px;">
-        <button type="button" id="btnRatssaalSaveResults" class="btn-primary" style="width:auto;margin:0;padding:8px 14px;">Abstimmungsergebnisse speichern</button>
+        <button type="button" id="btnRatssaalSaveResults" class="btn-primary compact-control" style="width:auto;margin:0;">Abstimmungsergebnisse speichern</button>
         <div style="display:flex;gap:8px;align-items:center;">
           <button type="button" id="btnEmailRatssaal" class="btn-secondary btn-small" title="Rundmail mit TOPs &amp; Fraktionsvotum an alle Fraktionsmitglieder im Kontaktbuch">An Fraktion mailen</button>
           <button type="button" id="btnPrintRatssaal" class="btn-secondary btn-small">Drucken</button>
@@ -1731,7 +1751,7 @@
         <span class="cite-pill">Rechtliche Hinweise</span>
         <button type="button" id="btnCloseLegal" class="btn-link" aria-label="Hinweis schließen">Schließen ×</button>
       </div>
-      <h2 id="legalModalTitle" style="margin:8px 0 10px;font-size:18px;">Impressum</h2>
+      <h2 id="legalModalTitle" style="margin:8px 0 10px;">Impressum</h2>
       <div id="legalModalBody" class="tutorial-modal-body"></div>
       <div class="tutorial-modal-foot" style="justify-content:flex-end;">
         <button type="button" id="btnCloseLegalOk" class="btn-secondary btn-small">Verstanden</button>
@@ -1746,13 +1766,13 @@
         <span id="tutStepBadge" class="cite-pill">Schritt 1 von 4</span>
         <button type="button" id="btnCloseTutorial" class="btn-link" aria-label="Kurzanleitung schließen">Schließen ×</button>
       </div>
-      <h2 id="tutTitle" style="margin:8px 0 8px;font-size:19px;">Willkommen bei RatUndTat</h2>
+      <h2 id="tutTitle" style="margin:8px 0 8px;">Willkommen bei RatUndTat</h2>
       <div id="tutBody" class="tutorial-modal-body"></div>
       <div class="tutorial-modal-foot">
         <button type="button" id="btnTutPrev" class="btn-secondary btn-small">Zurück</button>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" id="btnTutJump" class="btn-link" style="font-size:13px;"></button>
-          <button type="button" id="btnTutNext" class="btn-primary" style="width:auto;margin:0;padding:8px 16px;">Weiter</button>
+          <button type="button" id="btnTutJump" class="btn-link"></button>
+          <button type="button" id="btnTutNext" class="btn-primary compact-control" style="width:auto;margin:0;">Weiter</button>
         </div>
       </div>
     </div>
