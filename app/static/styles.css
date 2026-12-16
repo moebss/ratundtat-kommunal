@@ -2533,6 +2533,23 @@ button.btn-secondary.btn-small {
   background: var(--danger-ink);
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 300;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
 @media print {
   .topbar,
   .mode-bar,

@@ -5452,6 +5452,17 @@ async function init() {
   if (el("btnCloseRatssaal")) el("btnCloseRatssaal").addEventListener("click", closeRatssaalModal);
   if (el("btnCloseRatssaalFoot")) el("btnCloseRatssaalFoot").addEventListener("click", closeRatssaalModal);
   if (el("btnPrintRatssaal")) el("btnPrintRatssaal").addEventListener("click", () => window.print());
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    if (el("ratssaalOverlay") && !el("ratssaalOverlay").classList.contains("hidden")) {
+      closeRatssaalModal();
+    } else if (el("tutorialOverlay") && !el("tutorialOverlay").classList.contains("hidden")) {
+      el("tutorialOverlay").classList.add("hidden");
+    } else if (el("legalOverlay") && !el("legalOverlay").classList.contains("hidden")) {
+      el("legalOverlay").classList.add("hidden");
+    }
+  });
   function showGlobalToast(message, isError = false) {
     let toast = document.getElementById("globalToastBanner");
     if (!toast) {
