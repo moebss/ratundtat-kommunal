@@ -321,7 +321,7 @@ code {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--transition), color var(--transition);
+  transition: none;
 }
 
 .profile-pill-btn {
@@ -2347,7 +2347,7 @@ textarea:focus {
   font-size: var(--fs-md);
   padding: 8px 14px;
   border-radius: var(--radius-sm);
-  transition: background var(--transition), color var(--transition), transform var(--transition);
+  transition: none;
 }
 
 .group-btn:hover {
@@ -2805,6 +2805,90 @@ button.btn-secondary.btn-small {
   background: var(--accent);
   color: #ffffff;
   border-color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .workspace {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .panel {
+    padding: 14px 10px;
+  }
+  #brandHomeBtn,
+  .brand[role="button"] {
+    min-height: var(--touch-min);
+    min-width: var(--touch-min);
+    display: flex;
+    align-items: center;
+  }
+  button.btn-link,
+  .btn-link {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cal-attached-list > div {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+  .cal-attached-list > div > span {
+    min-width: 0;
+    flex: 1 1 200px;
+    overflow-wrap: anywhere;
+  }
+  .cal-attached-list .btn-link {
+    flex-shrink: 0;
+  }
+  .cal-grid {
+    gap: 0;
+  }
+  .cal-cell {
+    min-height: 64px;
+    padding: 2px 1px;
+  }
+  .cal-pill-session {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 2px;
+    font-size: var(--fs-sm);
+    line-height: 1.15;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .cite-pill,
+  a.cite-pill {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    margin: 2px;
+    max-width: 100%;
+    vertical-align: middle;
+  }
+  .jurisdiction-card a,
+  .doc-viewer a,
+  .insights-card a,
+  .open-checks-box a,
+  #contactsList a {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
 }
 
 #homeNewsList .audit-source-card {
