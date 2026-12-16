@@ -32,6 +32,8 @@
   /* Typografie & Geometrie */
   --font-sans: "Plus Jakarta Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
   --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --fs-body: 16px;
+  --fs-sm: 14px;
   --radius-sm: 7px;
   --radius-md: 11px;
   --radius-lg: 14px;
@@ -55,13 +57,13 @@ body {
   background: var(--bg);
   color: var(--ink);
   line-height: 1.6;
-  font-size: 15px;
+  font-size: var(--fs-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 body.font-large {
-  font-size: 17px;
+  font-size: 18px;
 }
 
 a {
@@ -2378,9 +2380,14 @@ button:focus-visible {
 .stab {
   min-height: 38px;
   padding: 8px 12px;
+  font-size: var(--fs-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.helper-text {
+  font-size: var(--fs-sm);
 }
 
 .btn-primary,
@@ -2407,6 +2414,7 @@ button.btn-secondary.btn-small {
 .btn-link {
   min-height: 28px;
   padding: 4px 2px;
+  font-size: var(--fs-sm);
   display: inline-flex;
   align-items: center;
 }
