@@ -5451,6 +5451,23 @@ async function init() {
   if (el("btnCloseRatssaal")) el("btnCloseRatssaal").addEventListener("click", closeRatssaalModal);
   if (el("btnCloseRatssaalFoot")) el("btnCloseRatssaalFoot").addEventListener("click", closeRatssaalModal);
   if (el("btnPrintRatssaal")) el("btnPrintRatssaal").addEventListener("click", () => window.print());
+  function showGlobalToast(message, isError = false) {
+    let toast = document.getElementById("globalToastBanner");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "globalToastBanner";
+      toast.className = "global-toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.toggle("is-error", !!isError);
+    toast.classList.add("is-visible");
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => toast.classList.remove("is-visible"), 4000);
+  }
+
   if (el("btnRatssaalSaveResults")) {
     el("btnRatssaalSaveResults").addEventListener("click", () => {
       if (!activeRatssaalSession) return;
@@ -5466,7 +5483,13 @@ async function init() {
         });
         if (r.ok) {
           closeRatssaalModal();
-          await refreshCalendarView();
+          await Promise.all([
+            refreshCalendarView(),
+            typeof refreshWeeklyOverview === "function" ? refreshWeeklyOverview() : Promise.resolve(),
+          ]);
+          showGlobalToast("Abstimmungsergebnisse gespeichert ✓");
+        } else {
+          showGlobalToast("Abstimmungsergebnisse konnten nicht gespeichert werden.", true);
         }
       });
     });
