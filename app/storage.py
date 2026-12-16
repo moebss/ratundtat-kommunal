@@ -324,17 +324,22 @@ def save_profile(data: Dict[str, Any]) -> Dict[str, Any]:
     merged["updated_at"] = now
     extended = sanitize_extended(data.get("extended"))
 
-    # Auto-resolve public OParl endpoint if none is explicitly stored yet
-    if not (extended.get("oparl_url") or "").strip():
-        try:
-            from .municipal_knowledge import resolve_oparl_endpoint
+    # Auto-resolve public OParl endpoint & supervising county (Landkreis) if none is explicitly stored yet
+    try:
+        from .municipal_knowledge import resolve_county_for_city, resolve_oparl_endpoint
+        if not (extended.get("oparl_url") or "").strip():
             om = resolve_oparl_endpoint(str(merged["city"]), str(merged["state_code"]))
             if om.get("found"):
                 extended["oparl_url"] = str(om.get("system_url") or "")
                 if not (extended.get("ris_portal_url") or "").strip():
                     extended["ris_portal_url"] = str(om.get("portal_url") or "")
-        except Exception:
-            pass
+        cm = resolve_county_for_city(str(merged["city"]), str(merged["state_code"]))
+        if cm.get("found"):
+            extended["county_name"] = cm["county_name"]
+            if cm.get("county_oparl_url"):
+                extended["county_oparl_url"] = cm["county_oparl_url"]
+    except Exception:
+        pass
 
     with _conn() as conn:
         conn.execute(

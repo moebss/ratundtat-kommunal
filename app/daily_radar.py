@@ -281,9 +281,19 @@ def fetch_local_news_items(
 
     c_clean = (city or "").strip()
     state_name = BUNDESLAENDER.get(state_code, BUNDESLAENDER["NW"])["name"]
+    county_name = ""
+    try:
+        from .municipal_knowledge import resolve_county_for_city
+        cm = resolve_county_for_city(c_clean, state_code)
+        county_name = str(cm.get("county_name") or "")
+    except Exception:
+        pass
     if c_clean:
-        q = urllib.parse.quote_plus(f"{c_clean} {state_name}")
-        feeds.append((f"Lokalpresse ({c_clean})", f"https://news.google.com/rss/search?q={q}&hl=de&gl=DE&ceid=DE:de"))
+        q_local = urllib.parse.quote_plus(f'"{c_clean}" (Stadtrat OR Gemeinderat OR Haushalt OR Schule OR Verkehr OR Bauausschuss)')
+        feeds.append((f"Lokalpresse ({c_clean})", f"https://news.google.com/rss/search?q={q_local}&hl=de&gl=DE&ceid=DE:de"))
+    if county_name and county_name.lower() != c_clean.lower():
+        q_cnty = urllib.parse.quote_plus(f'"{county_name}" (Kreistag OR Haushalt OR ÖPNV OR Schule)')
+        feeds.append((f"Kreis-News ({county_name})", f"https://news.google.com/rss/search?q={q_cnty}&hl=de&gl=DE&ceid=DE:de"))
 
     state_feed = STATE_NEWS_RSS.get(state_code)
     if state_feed:
@@ -293,11 +303,12 @@ def fetch_local_news_items(
     feeds_ok: List[str] = []
     feeds_failed: List[str] = []
     seen_titles = set()
+    rss_headers = {"User-Agent": "RatUndTat-Kommunal/1.6 (+RSS-Lokalradar)", "Accept": "application/rss+xml,application/xml,text/xml,*/*"}
 
     for label, url in feeds:
         try:
-            resp = safe_http_get(url, timeout=6, max_bytes=1_500_000)
-            parsed = _parse_rss_xml(resp.text, default_source=label)
+            raw_bytes, _, _ = safe_http_get(url, headers=rss_headers, timeout=6, max_bytes=1_500_000)
+            parsed = _parse_rss_xml(raw_bytes.decode("utf-8", errors="replace"), default_source=label)
             if parsed:
                 feeds_ok.append(label)
                 for it in parsed[:15]:

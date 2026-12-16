@@ -1451,11 +1451,37 @@ def run_verification() -> None:
         assert "wordprocessingml.document" in r_info67.headers.get("content-type", "")
         assert r_info67.content[:2] == b"PK" and len(r_info67.content) > 5000
 
+        # 68. Expanded OParl Directory & Automatic County (Landkreis) Resolution
+        r_op68 = http.get(f"{base}/api/oparl/resolve", params={"city": "Kerpen", "state_code": "NW"})
+        assert r_op68.status_code == 200, r_op68.text
+        d68 = r_op68.json()
+        assert d68["found"] is True and d68["county_found"] is True
+        assert d68["county_name"] == "Rhein-Erft-Kreis" and "rhein-erft-kreis" in d68["county_oparl_url"].lower()
+
+        # 69. Expanded OParl Preset for Mid-Size City (Bergheim, Dortmund, Stuttgart)
+        for sample_city in ("Bergheim", "Dortmund", "Stuttgart"):
+            r_sc = http.get(f"{base}/api/oparl/resolve", params={"city": sample_city})
+            assert r_sc.status_code == 200 and r_sc.json()["found"] is True, (sample_city, r_sc.text)
+
+        # 70. Municipal Website Link Categorizer (Budgets, Statutes, Press, OParl)
+        from app.onboarding_engine import categorize_municipal_links
+        sample_html = (
+            '<a href="/files/haushaltsplan-2026.pdf">Haushaltsplan 2026 (PDF)</a>'
+            '<a href="/ortsrecht/hauptsatzung.pdf">Hauptsatzung der Stadt</a>'
+            '<a href="/presse/aktuelles.rss">Pressemitteilungen RSS</a>'
+            '<a href="https://kerpen.ratsinfomanagement.net/webservice/oparl/v1.1/system">OParl Ratsinfo</a>'
+        )
+        cat70 = categorize_municipal_links(sample_html, "https://www.stadt-kerpen.de/")
+        assert len(cat70["budget_links"]) == 1 and cat70["budget_links"][0]["is_pdf"] is True
+        assert len(cat70["statute_links"]) == 1
+        assert len(cat70["press_links"]) == 1
+        assert len(cat70["oparl_links"]) == 1
+
         # Restore original profile & clean test archive
         http.put(f"{base}/api/profile", json={**orig_profile, "seed_base_sources": False})
         http.delete(f"{base}/api/archive/{test_city}")
 
-        print("ALL 67 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
+        print("ALL 70 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
     finally:
         server.should_exit = True
         thread.join(timeout=3)

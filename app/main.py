@@ -63,6 +63,7 @@ from .municipal_knowledge import (
     OPARL_PRESETS,
     detect_state_code,
     locate_nearest_municipality,
+    resolve_county_for_city,
     resolve_oparl_endpoint,
 )
 from .onboarding_engine import run_auto_onboarding
@@ -1623,7 +1624,14 @@ def api_calendar_import_oparl(req: OparlImportMeetingsRequest) -> Dict[str, Any]
 
 @app.get("/api/oparl/resolve")
 def api_oparl_resolve(city: str = "", state_code: str = "") -> Dict[str, Any]:
-    return resolve_oparl_endpoint(city=city, state_code=state_code)
+    op = resolve_oparl_endpoint(city=city, state_code=state_code)
+    cm = resolve_county_for_city(city=city, state_code=state_code)
+    return {
+        **op,
+        "county_found": bool(cm.get("found")),
+        "county_name": cm.get("county_name", ""),
+        "county_oparl_url": cm.get("county_oparl_url", ""),
+    }
 
 
 class MemoryAskRequest(BaseModel):

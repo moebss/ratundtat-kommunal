@@ -108,9 +108,10 @@ function fillExtendedForm(ext) {
   }
   const opHint = document.getElementById("profOparlHint");
   if (opHint) {
+    const countyTxt = ext.county_name ? ` · Zuständiger Landkreis: ${ext.county_name}` : "";
     opHint.textContent = ext.oparl_url
-      ? "Ratsportal verbunden ✓ — Vorlagen, Sitzungen und Tagesordnungen lassen sich direkt laden."
-      : "Wird beim Einrichten automatisch gesucht (falls eure Stadt ein offenes Ratsportal anbietet).";
+      ? `Ratsportal verbunden ✓${countyTxt} — Vorlagen, Sitzungen und Tagesordnungen lassen sich direkt laden.`
+      : `Wird beim Einrichten automatisch gesucht${countyTxt} (falls eure Stadt ein offenes Ratsportal anbietet).`;
   }
   set("profLeitbild", ext.leitbild);
   set("profProgramm", ext.programm_kernforderungen);

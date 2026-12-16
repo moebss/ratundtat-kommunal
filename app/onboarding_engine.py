@@ -10,7 +10,7 @@ from urllib.robotparser import RobotFileParser
 from bs4 import BeautifulSoup
 
 from .federal_connectors import seed_four_level_sample_budgets, seed_profile_base_sources
-from .municipal_knowledge import BUNDESLAENDER, OPARL_PRESETS, resolve_oparl_endpoint
+from .municipal_knowledge import BUNDESLAENDER, OPARL_PRESETS, resolve_county_for_city, resolve_oparl_endpoint
 from .profile_context import PARTY_PROFILES
 from .ris_indexer import sync_oparl_to_archive, upsert_archive_entry
 from .sources_engine import anonymize_pii, safe_http_get, validate_public_url
@@ -79,6 +79,40 @@ def check_robots_allowed(url: str, user_agent: str = "RatsPilot-KommunalAgent") 
     except Exception:
         # If robots.txt does not exist (404), standard convention allows public crawling of public pages
         return True
+
+
+def categorize_municipal_links(html_text: str, base_url: str) -> Dict[str, List[Dict[str, str]]]:
+    """Extract and categorize public municipal links into budgets, statutes, press/RSS, and OParl/RIS."""
+    soup = BeautifulSoup(html_text or "", "html.parser")
+    out: Dict[str, List[Dict[str, str]]] = {
+        "budget_links": [],
+        "statute_links": [],
+        "press_links": [],
+        "oparl_links": [],
+    }
+    seen = set()
+    for a in soup.find_all("a", href=True):
+        href = urljoin(base_url, a["href"]).split("#", 1)[0]
+        if not href.startswith(("http://", "https://")) or href in seen:
+            continue
+        label = re.sub(r"\s+", " ", a.get_text(" ", strip=True))[:120] or href
+        hay = f"{href} {label}".lower()
+        entry = {"url": href, "label": label, "is_pdf": href.lower().endswith(".pdf")}
+        if any(k in hay for k in ("haushaltsplan", "haushaltssatzung", "doppelhaushalt", "haushalt", "stellenplan")):
+            seen.add(href)
+            out["budget_links"].append(entry)
+        elif any(k in hay for k in ("hauptsatzung", "geschäftsordnung", "geschaeftsordnung", "ortsrecht", "satzung")):
+            seen.add(href)
+            out["statute_links"].append(entry)
+        elif any(k in hay for k in ("oparl", "ratsinfo", "sessionnet", "allris", "sdnet", "buergerinfo")):
+            seen.add(href)
+            out["oparl_links"].append(entry)
+        elif any(k in hay for k in ("pressemitteilung", "presse", "bekanntmachung", "rss", "aktuelles")):
+            seen.add(href)
+            out["press_links"].append(entry)
+    for k in out:
+        out[k] = out[k][:6]
+    return out
 
 
 def scrape_public_municipality_site(
@@ -177,9 +211,11 @@ def scrape_public_municipality_site(
         except Exception:
             continue
 
+    categorized = categorize_municipal_links(html, final_url)
     return {
         "scraped_count": scraped,
         "discovered_links": candidates[:8],
+        "discovered_documents": categorized,
         "message": f"{scraped} öffentliche Seiten von {base_host} robots.txt-konform in die Bibliothek übernommen.",
     }
 
@@ -235,25 +271,36 @@ def run_auto_onboarding(
         total_added += b_res["indexed_count"]
         steps_log.append(f"4-Ebenen-Haushaltsstruktur (Beispiel): {b_res['indexed_count']} Ebenen")
 
-    # 4. Automatic OParl endpoint resolution & optional live sync
+    # 4. Automatic OParl endpoint & supervising county (Landkreis) resolution
     oparl_match = resolve_oparl_endpoint(c, st)
+    county_match = resolve_county_for_city(c, st)
     discovered_oparl_url = str(oparl_match.get("system_url") or "")
     discovered_portal_url = str(oparl_match.get("portal_url") or "")
+    discovered_county = str(county_match.get("county_name") or "")
+    discovered_county_oparl = str(county_match.get("county_oparl_url") or "")
+    discovered_docs: Dict[str, List[Dict[str, str]]] = {
+        "budget_links": [],
+        "statute_links": [],
+        "press_links": [],
+        "oparl_links": [],
+    }
 
-    # 5. Optional legal robots.txt-checked crawl of official municipal website (also discovers OParl links)
+    # 5. Optional legal robots.txt-checked crawl of official municipal website (also discovers budgets, statutes, press & OParl)
     if (website_url or "").strip():
         sc = scrape_public_municipality_site(city=c, website_url=website_url.strip(), max_pages=4)
         total_added += sc.get("scraped_count", 0)
         steps_log.append(f"Stadt-Webseite: {sc.get('message')}")
+        if isinstance(sc.get("discovered_documents"), dict):
+            discovered_docs = sc["discovered_documents"]
         if not discovered_oparl_url:
-            for lnk in sc.get("discovered_links") or []:
+            for lnk in (discovered_docs.get("oparl_links") or sc.get("discovered_links") or []):
                 u = str(lnk.get("url") or "")
                 if "oparl" in u.lower():
                     discovered_oparl_url = u
                     break
 
-    # Persist resolved OParl & RIS portal URLs directly into faction profile
-    if discovered_oparl_url or discovered_portal_url:
+    # Persist resolved OParl, RIS portal & county directly into faction profile
+    if discovered_oparl_url or discovered_portal_url or discovered_county:
         try:
             cur_prof = get_profile()
             cur_ext = dict(cur_prof.get("extended") or {})
@@ -261,8 +308,15 @@ def run_auto_onboarding(
                 cur_ext["oparl_url"] = discovered_oparl_url
             if discovered_portal_url:
                 cur_ext["ris_portal_url"] = discovered_portal_url
+            if discovered_county:
+                cur_ext["county_name"] = discovered_county
+            if discovered_county_oparl:
+                cur_ext["county_oparl_url"] = discovered_county_oparl
             save_profile({**cur_prof, "city": c, "state_code": st, "extended": cur_ext})
-            steps_log.append(f"Ratsportal eurer Stadt automatisch verbunden ({c})")
+            if discovered_oparl_url:
+                steps_log.append(f"Ratsportal eurer Stadt automatisch verbunden ({c})")
+            if discovered_county:
+                steps_log.append(f"Zuständiger Landkreis automatisch zugeordnet: {discovered_county}")
         except Exception:
             pass
     else:
@@ -283,9 +337,13 @@ def run_auto_onboarding(
         "oparl_endpoint": discovered_oparl_url,
         "ris_portal_url": discovered_portal_url,
         "oparl_found": bool(discovered_oparl_url),
+        "county_name": discovered_county,
+        "county_oparl_url": discovered_county_oparl,
+        "discovered_documents": discovered_docs,
         "steps": steps_log,
         "message": (
             f"Einrichtung für {c} abgeschlossen ({total_added} Einträge bereitgestellt"
+            + (f"; Kreis {discovered_county} zugeordnet" if discovered_county else "")
             + ("; Ratsportal automatisch verbunden)." if discovered_oparl_url else ").")
         ),
     }

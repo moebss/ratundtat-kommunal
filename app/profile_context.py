@@ -22,6 +22,8 @@ EXT_TEXT_KEYS = (
     "ton_stil",
     "oparl_url",
     "ris_portal_url",
+    "county_name",
+    "county_oparl_url",
 )
 ROLLEN = ("", "Mehrheit / Koalition", "Opposition", "Wechselnde Mehrheiten")
 HAUSHALTSLINIEN = ("", "Konsolidierung", "Ausgewogen", "Investitionsorientiert")
