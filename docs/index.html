@@ -8,17 +8,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/svg+xml" href="./static/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./static/favicon.svg?v=2" />
   <link rel="stylesheet" href="./static/styles.css" />
 </head>
 <body>
-  <div style="background:#1b3b5f;color:#ffffff;font-size:12.5px;padding:7px 16px;text-align:center;line-height:1.4;"><strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in deinem Browser. Für echte PDF-Haushaltspläne, Team-Sync &amp; EU-KI läuft RatUndTat auf einem deutschen Server. <a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#dbeafe;text-decoration:underline;margin-left:6px;">GitHub &amp; Hosting-Infos →</a></div>
+  <div id="ghDemoBanner" style="background:#1b3b5f;color:#ffffff;font-size:14px;padding:7px 16px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;text-align:center;line-height:1.4;"><span><strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in Ihrem Browser. Für echte PDF-Haushaltspläne, gemeinsamen Team-Zugang &amp; EU-KI läuft RatUndTat auf einem deutschen Server. <a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#f4d58d;text-decoration:underline;margin-left:4px;">Infos &amp; Betrieb →</a></span><button type="button" onclick="this.parentElement.remove()" aria-label="Hinweis ausblenden" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:13px;line-height:1.3;">Ausblenden ×</button></div>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
   <div id="landingGate" class="landing-gate">
     <div class="landing-inner">
       <div class="landing-intro">
         <div class="brand" style="margin-bottom:20px;">
-          <img src="./static/favicon.svg" alt="RatUndTat" class="brand-mark-svg" />
+          <img src="./static/favicon.svg?v=2" alt="RatUndTat" class="brand-mark-svg" />
           <div>
             <div class="landing-brand-title">RatUndTat <span class="badge-subtle">Kommunal</span></div>
             <p class="subtitle">Arbeitsplatz für Rats- und Kreistagsfraktionen</p>
@@ -26,7 +26,7 @@
         </div>
         <h1 class="landing-headline">Quellengebundene Anträge, Vorlagenprüfung und Haushaltsüberblick an einem Ort.</h1>
         <p class="landing-lead">
-          Entwickelt für ehrenamtliche Mandatsträgerinnen, Mandatsträger und Fraktionsgeschäftsstellen. Jede Aussage verweist auf eure eigenen Quellen, Gesetze oder Haushaltsseiten — fehlende Zahlen werden transparent markiert statt erfunden.
+          Entwickelt für ehrenamtliche Mandatsträgerinnen, Mandatsträger und Fraktionsgeschäftsstellen. Jede Aussage verweist auf Ihre eigenen Quellen, Gesetze oder Haushaltsseiten — fehlende Zahlen werden transparent markiert statt erfunden.
         </p>
         <ul class="landing-points">
           <li><strong>Anträge &amp; Anfragen in Minuten:</strong> Passend zur Gemeinde- oder Kreisordnung Ihres Bundeslandes, direkt als unterschriftsreifes Word-Dokument mit Briefkopf.</li>
@@ -109,7 +109,7 @@
   <header class="topbar">
     <div class="topbar-inner navbar-main">
       <div class="brand" id="brandHomeBtn" role="button" tabindex="0" title="Zur Startseite Heute" style="cursor:pointer;">
-        <img src="./static/favicon.svg" alt="RatUndTat" class="brand-mark-svg" />
+        <img src="./static/favicon.svg?v=2" alt="RatUndTat" class="brand-mark-svg" />
         <div>
           <h1>RatUndTat <span class="badge-subtle">Kommunal</span></h1>
         </div>
@@ -148,17 +148,16 @@
 
   <!-- STARTSEITE DER FRAKTION: HEUTE (RUHIGER 1-SPALTEN-FOKUS) -->
   <div class="workspace workspace-single" id="mode-uebersicht">
-    <div class="profile-tabs-header">
-      <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen">
-        <button type="button" class="active" data-switch-mode="uebersicht">Heute</button>
-        <button type="button" data-switch-mode="radar">Themen-Radar &amp; Lokalpresse</button>
-      </div>
-    </div>
-
     <section class="panel panel-focus">
-      <div class="panel-header" style="margin-bottom:14px;">
-        <h2 id="homeFactionHeading">Heute in der Fraktion</h2>
-        <span id="homeCityBadge" class="law-pill">Kerpen · Rat der Stadt</span>
+      <div class="home-top-bar">
+        <div class="home-top-title">
+          <h2 id="homeFactionHeading">Heute in der Fraktion</h2>
+          <span id="homeCityBadge" class="law-pill">Kerpen · Rat der Stadt</span>
+        </div>
+        <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen" style="margin:0;">
+          <button type="button" class="active" data-switch-mode="uebersicht">Tagesblick</button>
+          <button type="button" data-switch-mode="radar">Themen-Radar &amp; Presse</button>
+        </div>
       </div>
 
       <!-- Ruhige Zahlenzeile statt schwerer KPI-Kacheln -->
@@ -181,20 +180,21 @@
         </button>
       </div>
 
-      <!-- BLOCK 1: DIESE WOCHE & HINWEISE -->
-      <div id="homeHintsSection" class="calm-section" style="margin-bottom:14px;">
-        <div id="homeHintsList"></div>
-      </div>
-
-      <div id="weeklyOverviewCard" class="calm-card" style="margin-bottom:20px;">
+      <!-- BLOCK 1: DIESE WOCHE & SITZUNGS-SPOTLIGHT -->
+      <div id="weeklyOverviewCard" class="calm-card calm-card-spotlight" style="margin-bottom:18px;">
         <div class="calm-card-head">
-          <h3>Was diese Woche ansteht</h3>
+          <h3>Anstehende Sitzungen, Fristen &amp; Vorlagen</h3>
           <div class="calm-card-links">
-            <button type="button" id="btnWeekToCal" class="btn-link">Alle Sitzungen →</button>
-            <button type="button" id="btnWeekToTracker" class="btn-link">Alle Anträge →</button>
+            <button type="button" id="btnWeekToCal" class="btn-link">Kalender →</button>
+            <button type="button" id="btnWeekToTracker" class="btn-link">Unsere Anträge →</button>
           </div>
         </div>
         <div id="weeklyOverviewBody" class="helper-text" style="margin:0;">Lade Übersicht …</div>
+      </div>
+
+      <!-- EINRICHTUNGS-HINWEISE (nur falls z. B. Kontakte/Unterlagen noch fehlen) -->
+      <div id="homeHintsSection" class="calm-section hidden" style="margin-bottom:18px;">
+        <div id="homeHintsList"></div>
       </div>
 
       <!-- BLOCK 2: OFFENE AUFGABEN (LISTE ZUERST, FORMULAR AUF KLICK) -->
@@ -379,6 +379,12 @@
           type="text"
           placeholder="z. B. Schatten an Bushaltestellen, Tempo 30 vor Grundschule, Schultoiletten …"
         />
+        <div class="example-chips-row">
+          <span class="example-chips-label">Beispiel testen:</span>
+          <button type="button" class="example-chip" data-example-antrag="tempo30">Tempo 30 vor Grundschule</button>
+          <button type="button" class="example-chip" data-example-antrag="toiletten">Schultoiletten sanieren</button>
+          <button type="button" class="example-chip" data-example-antrag="brunnen">Trinkwasserbrunnen</button>
+        </div>
       </div>
 
       <div class="field">
@@ -547,7 +553,7 @@
     <!-- RIGHT COLUMN: OUTPUT WORKBOOK -->
     <section class="panel panel-output">
       <div id="emptyState" class="empty-state">
-        <img src="./static/favicon.svg" alt="RatUndTat" class="empty-icon-svg" />
+        <img src="./static/favicon.svg?v=2" alt="RatUndTat" class="empty-icon-svg" />
         <h2>Antrag, Anfrage oder Rede entwerfen</h2>
         <p>
           Geben Sie links Ihr Thema oder Anliegen vor Ort ein. RatUndTat prüft automatisch die Zuständigkeit nach Ihrer Gemeindeordnung, bindet hinterlegte Unterlagen &amp; Haushaltsstellen mit festen Quellen <code>[Q1]</code> ein und erstellt Prüfantrag, Anfrage, Beschlussantrag sowie eine 2-Minuten-Rede.
@@ -657,6 +663,11 @@
       <div class="field">
         <label for="vorlageTextInput">Oder Text der Verwaltungsvorlage direkt einfügen</label>
         <textarea id="vorlageTextInput" rows="8" placeholder="Beschlussvorschlag, Sachverhalt und finanzielle Auswirkungen hier einfügen …"></textarea>
+        <div class="example-chips-row">
+          <span class="example-chips-label">Beispiel testen:</span>
+          <button type="button" class="example-chip" data-example-vorlage="kita">Kita-Mehrkosten (+420.000 €)</button>
+          <button type="button" class="example-chip" data-example-vorlage="parken">Parkgebühren Ortskern</button>
+        </div>
       </div>
       <div id="vorlageStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
       <button type="button" id="btnAnalyzeVorlage" class="btn-primary">Verwaltungsvorlage prüfen &amp; Änderungsantrag ableiten</button>
@@ -739,6 +750,11 @@
       <div class="field">
         <label for="citizenInquiryInput">Eingehende Nachricht aus der Bürgerschaft *</label>
         <textarea id="citizenInquiryInput" rows="9" placeholder="Nachricht aus der Bürgerschaft hier einfügen …"></textarea>
+        <div class="example-chips-row">
+          <span class="example-chips-label">Beispiel testen:</span>
+          <button type="button" class="example-chip" data-example-buerger="schulweg">Elternanfrage Schulweg</button>
+          <button type="button" class="example-chip" data-example-buerger="baenke">Abbau von Sitzbänken</button>
+        </div>
       </div>
       <div id="citizenStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
       <button type="button" id="btnDraftCitizen" class="btn-primary">Personendaten schwärzen &amp; Antwort entwerfen</button>
@@ -781,8 +797,8 @@
 
       <div id="calNextSessionBar" class="calm-card hidden" style="margin-bottom:16px;"></div>
 
-      <!-- Aktionen sauber eingeklappt statt permanenter linker Formularwand -->
-      <div class="calm-drawers" style="margin-bottom:16px;">
+      <!-- Aktionen sauber in einer kompakten Zeile statt 3 gestapelter Balken -->
+      <div class="calm-drawers calm-drawers-inline" style="margin-bottom:16px;">
         <details id="calAddSessionDetails" class="action-drawer">
           <summary><strong>+ Neue Sitzung eintragen</strong></summary>
           <div style="margin-top:12px;">
@@ -810,7 +826,7 @@
         </details>
 
         <details id="calAssignPoolDetails" class="action-drawer">
-          <summary><strong>Offene Anträge zuordnen</strong> <span id="calUnassignedBadge" class="count-pill" style="margin-left:6px;">0 offen</span></summary>
+          <summary><strong>Anträge zuordnen</strong> <span id="calUnassignedBadge" class="count-pill" style="margin-left:auto;">0 offen</span></summary>
           <div style="margin-top:10px;">
             <p class="helper-text" style="margin-bottom:8px;">
               Ziehen Sie einen Antrag auf eine Sitzung im Kalender oder wählen Sie die Sitzung direkt aus.
@@ -820,7 +836,7 @@
         </details>
 
         <details id="calImportDetails" class="action-drawer">
-          <summary>Termine aus Ratsportal oder Kalender übernehmen</summary>
+          <summary><strong>Kalender / Ratsportal übernehmen</strong></summary>
           <div style="margin-top:10px;">
             <div style="margin-bottom:10px;">
               <button type="button" id="btnImportOparlSessions" class="btn-secondary btn-small">
@@ -1229,7 +1245,7 @@
         <input id="libSearch" type="search" aria-label="Volltextsuche über alle Unterlagen" placeholder="Unterlagen durchsuchen (z. B. Radweg, Grundschule, Produktkonto, DS 0118 …)" />
       </div>
 
-      <div class="calm-drawers" style="margin-bottom:14px;">
+      <div class="calm-drawers calm-drawers-inline" style="margin-bottom:14px;">
         <details id="libUploadDetails" class="action-drawer">
           <summary><strong>+ Unterlage hochladen</strong> <span class="helper-text">(PDF oder Link hinzufügen)</span></summary>
           <div style="margin-top:12px;">
@@ -1423,19 +1439,19 @@
 
   <!-- MODE 8: TAGES-RADAR & AKTUELLE THEMEN (1-SPALTEN-FOKUS) -->
   <div class="workspace workspace-single hidden" id="mode-radar">
-    <div class="profile-tabs-header">
-      <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen">
-        <button type="button" data-switch-mode="uebersicht">Heute</button>
-        <button type="button" class="active" data-switch-mode="radar">Themen-Radar &amp; Lokalpresse</button>
-      </div>
-    </div>
-
     <section class="panel panel-focus">
-      <div class="section-title-row" style="margin-bottom:12px;">
-        <div>
-          <h2 style="margin:0;">Themen-Radar &amp; Lokalpresse</h2>
-          <span class="helper-text" style="margin:2px 0 0;display:block;">Aktuelle Meldungen aus Ihrer Region mit passenden Antragsideen</span>
+      <div class="home-top-bar">
+        <div class="home-top-title">
+          <h2>Themen-Radar &amp; Lokalpresse</h2>
         </div>
+        <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen" style="margin:0;">
+          <button type="button" data-switch-mode="uebersicht">Tagesblick</button>
+          <button type="button" class="active" data-switch-mode="radar">Themen-Radar &amp; Presse</button>
+        </div>
+      </div>
+
+      <div class="section-title-row" style="margin-bottom:14px;">
+        <span class="helper-text" style="margin:0;">Aktuelle Meldungen aus Ihrer Region mit passenden Antragsideen</span>
         <div class="doc-actions">
           <button type="button" id="btnRunRadarNow" class="btn-primary compact-control" style="width:auto;margin:0;">
             Tages-Übersicht erstellen
@@ -1444,7 +1460,7 @@
             <option value="">Frühere Übersichten (0)</option>
           </select>
           <button type="button" id="btnDownloadRadarDocx" class="btn-secondary btn-small btn-docx">Word (.docx)</button>
-          <button type="button" id="btnSendRadarWebhook" class="btn-link">In Chat senden</button>
+          <button type="button" id="btnSendRadarWebhook" class="btn-secondary btn-small">In Chat senden</button>
         </div>
       </div>
 

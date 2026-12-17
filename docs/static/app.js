@@ -377,7 +377,7 @@ function renderAttachedSources() {
           <div class="source-chip-title">[Lokal ${idx + 1}] ${escapeHtml(s.title)}</div>
           <div class="source-chip-meta">
             ${escapeHtml(typeLabel[s.source_type] || "Quelle")} · ${escapeHtml(s.publisher || "")}
-            ${s.page_count ? ` · ${s.page_count} Seite(n)` : ""}
+            ${s.page_count ? ` · ${s.page_count} ${s.page_count === 1 ? "Seite" : "Seiten"}` : ""}
           </div>
         </div>
         <button type="button" class="btn-remove" data-remove-idx="${idx}" title="Quelle entfernen">&times;</button>
@@ -1955,6 +1955,19 @@ async function init() {
     b.classList.remove("hidden");
   }
 
+  function formatDateDe(iso, withWeekday = false) {
+    const s = String(iso || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return s;
+    const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    if (Number.isNaN(dt.getTime())) return s;
+    const dd = String(d).padStart(2, "0");
+    const mm = String(m).padStart(2, "0");
+    if (!withWeekday) return `${dd}.${mm}.${y}`;
+    const wd = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][dt.getDay()];
+    return `${wd} ${dd}.${mm}.${y}`;
+  }
+
   function renderRadarBriefing(b) {
     currentRadarBriefing = b;
     el("radarBriefingEmpty").classList.add("hidden");
@@ -1963,11 +1976,13 @@ async function init() {
     const newCount = (b.meta && typeof b.meta.new_hits_count === "number") ? b.meta.new_hits_count : 0;
     const newsItems = b.news_impulses || [];
     const newsNote = (b.meta && b.meta.news_note) ? `<div class="inline-muted-meta" style="margin-top:4px;">${escapeHtml(b.meta.news_note)}</div>` : "";
+    const newsLbl = newsItems.length === 1 ? "1 Zeitungsmeldung" : `${newsItems.length} Zeitungsmeldungen`;
+    const hitsLbl = newCount === 1 ? "1 neuer Treffer in Unterlagen" : `${newCount} neue Treffer in Unterlagen`;
     cards.push(
       `<div class="jurisdiction-card" style="margin-bottom:14px;">
-        <strong>Tages-Übersicht vom ${escapeHtml(b.meta?.briefing_date || "")} (${escapeHtml(b.meta?.city || "")})</strong> ·
-        <span class="cite-pill">${newsItems.length} Zeitungsmeldungen</span>
-        <span class="badge-subtle">${newCount} neue Archiv-Treffer</span>
+        <strong>Tages-Übersicht vom ${escapeHtml(formatDateDe(b.meta?.briefing_date || ""))} (${escapeHtml(b.meta?.city || "")})</strong> ·
+        <span class="cite-pill">${newsLbl}</span>
+        <span class="badge-subtle">${hitsLbl}</span>
         ${newsNote}
       </div>`
     );
@@ -2007,7 +2022,7 @@ async function init() {
         `<div class="open-checks-box">
           <h4>Fällige Wiedervorlagen in „Unsere Anträge“ (${b.due_motions.length})</h4>
           <ul>${b.due_motions
-            .map((m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}, Wiedervorlage: ${escapeHtml(m.followup_date)})</li>`)
+            .map((m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}, Wiedervorlage: ${escapeHtml(formatDateDe(m.followup_date))})</li>`)
             .join("")}</ul>
         </div>`
       );
@@ -2431,7 +2446,17 @@ async function init() {
             </div>
           </div>
           <div class="inline-muted-meta" style="margin-bottom:8px;">
-            ${escapeHtml(it.city)} · ${it.pages} Seite(n) · ca. ${Math.round((it.chars || 0) / 1000)} Tsd. Zeichen · Stand ${escapeHtml(it.doc_date || "")} · hinzugefügt ${escapeHtml((it.indexed_at || "").slice(0, 10))}
+            ${[
+              escapeHtml(it.city),
+              `${it.pages || 1} ${(it.pages || 1) === 1 ? "Seite" : "Seiten"}`,
+              (it.chars || 0) >= 1000
+                ? `ca. ${Math.round((it.chars || 0) / 1000)} Tsd. Zeichen`
+                : (it.chars || 0) > 0
+                  ? `${it.chars} Zeichen`
+                  : "",
+              it.doc_date ? `Stand ${escapeHtml(formatDateDe(it.doc_date))}` : "",
+              it.indexed_at ? `hinzugefügt ${escapeHtml(formatDateDe((it.indexed_at || "").slice(0, 10)))}` : "",
+            ].filter(Boolean).join(" · ")}
             ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -3035,10 +3060,14 @@ async function init() {
 
       const dlBadge = (s) => {
         if (!s.deadline_date) return "";
-        if (s.deadline_state === "vergangen") return `<span class="badge-subtle">Sitzung vergangen · Frist war: ${escapeHtml(s.deadline_date)}</span>`;
-        if (s.deadline_state === "ueberfaellig") return `<span class="open-pill">Antragsfrist abgelaufen (${escapeHtml(s.deadline_date)})</span>`;
-        if (s.deadline_state === "bald") return `<span class="open-pill">Antragsfrist in ${s.days_until_deadline} Tagen (${escapeHtml(s.deadline_date)})</span>`;
-        return `<span class="cite-pill">Antragsfrist: ${escapeHtml(s.deadline_date)}</span>`;
+        const dFmt = escapeHtml(formatDateDe(s.deadline_date));
+        if (s.deadline_state === "vergangen") return `<span class="badge-subtle">Sitzung vergangen · Frist war: ${dFmt}</span>`;
+        if (s.deadline_state === "ueberfaellig") return `<span class="open-pill">Antragsfrist abgelaufen (${dFmt})</span>`;
+        if (s.deadline_state === "bald") {
+          const rem = s.days_until_deadline === 0 ? "heute" : s.days_until_deadline === 1 ? "in 1 Tag" : `in ${s.days_until_deadline} Tagen`;
+          return `<span class="open-pill">Antragsfrist ${rem} (${dFmt})</span>`;
+        }
+        return `<span class="cite-pill">Antragsfrist: ${dFmt}</span>`;
       };
 
       const nextBar = el("calNextSessionBar");
@@ -3054,7 +3083,7 @@ async function init() {
               <div>
                 <div class="inline-muted-meta" style="font-weight:600;text-transform:uppercase;letter-spacing:0.03em;">Nächste Sitzung</div>
                 <strong class="ui-subhead" style="margin:0;">${escapeHtml(upcoming.title)}</strong>
-                <span class="badge-subtle" style="margin-left:6px;">${escapeHtml(upcoming.session_date)} · ${escapeHtml(upcoming.start_time || "18:00")} Uhr</span>
+                <span class="badge-subtle" style="margin-left:6px;">${escapeHtml(formatDateDe(upcoming.session_date, true))} · ${escapeHtml(upcoming.start_time || "18:00")} Uhr</span>
                 ${topCnt ? `<span class="helper-text" style="margin-left:6px;">${topCnt} TOP${topCnt === 1 ? "" : "s"}</span>` : ""}
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -3127,7 +3156,7 @@ async function init() {
                   </div>`
                 )
                 .join("")
-            : `<span class="inline-muted-meta">Antrag von links hierher ziehen oder über das Auswahlfeld zuordnen.</span>`;
+            : `<span class="inline-muted-meta">Antrag oben über „Offene Anträge zuordnen“ auswählen oder auf die Sitzung ziehen.</span>`;
 
           const attendanceSummary = s.attendance_notes
             ? `<div class="helper-text" style="margin:4px 0 6px;padding:6px 10px;background:var(--surface-subtle);border-left:3px solid var(--accent);border-radius:4px;color:var(--ink);"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
@@ -3152,7 +3181,7 @@ async function init() {
             <div class="audit-source-head">
               <div>
                 <strong>${escapeHtml(s.title)}</strong>
-                <span class="badge-subtle">${escapeHtml(s.session_date)} · ${escapeHtml(s.start_time || "18:00")} Uhr</span>
+                <span class="badge-subtle">${escapeHtml(formatDateDe(s.session_date, true))} · ${escapeHtml(s.start_time || "18:00")} Uhr</span>
               </div>
               ${dlBadge(s)}
             </div>
@@ -3679,7 +3708,7 @@ async function init() {
               .map(
                 (cm) => `<div class="helper-text" style="padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;color:var(--ink);">
                   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">
-                    <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span class="inline-muted-meta">· ${escapeHtml(cm.created_at || "")}</span></span>
+                    <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span class="inline-muted-meta">· ${escapeHtml(formatDateDe((cm.created_at || "").slice(0, 10)))}</span></span>
                     <button type="button" class="btn-link" data-tr-del-comment="${it.id}:${cm.id}" style="color:var(--danger-ink);">Entfernen</button>
                   </div>
                   <div style="white-space:pre-wrap;">${escapeHtml(cm.body || "")}</div>
@@ -3700,7 +3729,7 @@ async function init() {
             <span class="${dl.cls}">${dl.text}</span>
           </div>
           <div class="inline-muted-meta" style="margin-bottom:8px;">
-            ${escapeHtml(it.city)} · ${escapeHtml(it.committee || "Gremium")} · DS: ${escapeHtml(it.reference || "o. Nr.")} · Wiedervorlage: ${escapeHtml(it.followup_date || "–")}${ownerTag}${commentCountTag}
+            ${escapeHtml(it.city)} · ${escapeHtml(it.committee || "Gremium")} · DS: ${escapeHtml(it.reference || "o. Nr.")} · Wiedervorlage: ${escapeHtml(formatDateDe(it.followup_date) || "–")}${ownerTag}${commentCountTag}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="max-width:170px;">
@@ -4240,7 +4269,14 @@ async function init() {
       if (el("homeKpiTasks")) el("homeKpiTasks").textContent = String(cnts.open_tasks || 0);
 
       if (el("homeHintsList") && el("homeHintsSection")) {
-        const hints = d.hints || [];
+        // Deduplicate: deadline/expired/due_motion items are already shown inside weeklyOverviewCard right above
+        const rawHints = d.hints || [];
+        const hints = rawHints.filter((h) => {
+          if (h.kind && ["deadline", "expired_deadline", "due_motion"].includes(h.kind)) return false;
+          const t = String(h.text || "");
+          if (/Antragsfrist|Wiedervorlage-Datum/.test(t) && d.has_items) return false;
+          return true;
+        });
         el("homeHintsSection").classList.toggle("hidden", !hints.length);
         el("homeHintsList").innerHTML = hints
           .map(
@@ -4265,57 +4301,111 @@ async function init() {
 
       card.classList.remove("hidden");
       if (!d.has_items) {
-        body.innerHTML = `<span class="helper-text" style="margin:0;">Aktuell stehen keine dringenden Antragsfristen, Sitzungen oder offenen Wiedervorlagen an.</span>`;
+        body.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span class="helper-text" style="margin:0;">Noch keine Sitzungen oder laufenden Anträge eingetragen.</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary btn-small" data-week-seed-demo="1">Muster-Fraktion (Beispieldaten) laden</button>
+            <button type="button" class="btn-secondary btn-small" data-week-jump="kalender">+ Erste Sitzung anlegen</button>
+          </div>
+        </div>`;
+        body.querySelectorAll("[data-week-jump]").forEach((jb) => {
+          jb.addEventListener("click", () => activateMode(jb.getAttribute("data-week-jump")));
+        });
+        const seedBtn = body.querySelector("[data-week-seed-demo]");
+        if (seedBtn) {
+          seedBtn.addEventListener("click", () => {
+            withBusyButton(seedBtn, "Lade Muster-Fraktion …", async () => {
+              await fetch("/api/demo/seed-showcase", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ force: true }),
+              });
+              await refreshWeeklyOverview();
+              if (typeof refreshCalendarView === "function") refreshCalendarView();
+              if (typeof refreshTrackerList === "function") refreshTrackerList();
+              if (typeof refreshContacts === "function") refreshContacts();
+              if (typeof refreshHomeTasks === "function") refreshHomeTasks();
+            });
+          });
+        }
         return;
       }
+
       const parts = [];
-      if ((d.urgent_deadlines || []).length) {
-        parts.push(
-          `<div style="margin-bottom:8px;"><strong style="color:var(--warn-ink);">Laufende Antragsfristen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.urgent_deadlines
-            .map((s) => {
-              const remTxt = s.days_until_deadline === 0 ? "Heute!" : `noch ${s.days_until_deadline} Tag(e) · ${s.deadline_date}`;
-              return `<li><strong>${escapeHtml(s.title)}</strong> (Sitzung ${escapeHtml(s.session_date)}) — Frist: <span class="open-pill">${escapeHtml(remTxt)}</span></li>`;
-            })
-            .join("")}</ul></div>`
-        );
+      const upcoming = d.upcoming_sessions || [];
+      if (upcoming.length) {
+        const sessRows = upcoming
+          .map((s, idx) => {
+            const topCount = (s.agenda_items || []).length;
+            const motCount = (s.attached_motions || []).length;
+            let dlPill = "";
+            if (s.deadline_state === "ueberfaellig") {
+              dlPill = `<span class="badge-subtle" style="color:var(--danger-ink);border-color:#e5b9b3;background:#fdf3f2;">Antragsfrist abgelaufen (${escapeHtml(formatDateDe(s.deadline_date))})</span>`;
+            } else if (typeof s.days_until_deadline === "number" && s.days_until_deadline >= 0 && s.days_until_deadline <= 7) {
+              const dTxt = s.days_until_deadline === 0 ? "Frist endet heute!" : s.days_until_deadline === 1 ? "Frist: noch 1 Tag" : `Frist: noch ${s.days_until_deadline} Tage`;
+              dlPill = `<span class="open-pill">${escapeHtml(dTxt)}</span>`;
+            } else if (s.deadline_date) {
+              dlPill = `<span class="badge-subtle">Frist bis ${escapeHtml(formatDateDe(s.deadline_date))}</span>`;
+            }
+            const metaBits = [];
+            if (s.location) metaBits.push(escapeHtml(s.location));
+            if (topCount) metaBits.push(`${topCount} ${topCount === 1 ? "TOP" : "TOPs"}`);
+            metaBits.push(`${motCount} ${motCount === 1 ? "eigener Antrag" : "eigene Anträge"}`);
+            if (s.attendance_notes) metaBits.push(escapeHtml(s.attendance_notes));
+            const btnCls = idx === 0 ? "btn-primary btn-small" : "btn-secondary btn-small";
+            const btnLbl = topCount ? `Spickzettel öffnen (${topCount} TOPs)` : "Im Ratssaal →";
+            return `<div class="week-session-row ${idx === 0 ? "is-primary" : ""}">
+              <div class="week-session-main">
+                <div class="week-session-top">
+                  <span class="week-date-badge">${escapeHtml(formatDateDe(s.session_date, true))} · ${escapeHtml(s.start_time || "18:00")} Uhr</span>
+                  <strong>${escapeHtml(s.title)}</strong>
+                  ${dlPill}
+                </div>
+                <div class="week-session-meta">${metaBits.join(" · ")}</div>
+              </div>
+              <button type="button" class="${btnCls}" data-week-ratssaal="${s.id}">${escapeHtml(btnLbl)}</button>
+            </div>`;
+          })
+          .join("");
+        parts.push(`<div class="week-spotlight-list">${sessRows}</div>`);
       }
-      if ((d.expired_deadlines || []).length) {
-        parts.push(
-          `<div style="margin-bottom:8px;"><strong style="color:var(--danger-ink);">Reguläre Antragsfrist bereits abgelaufen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.expired_deadlines
-            .map(
-              (s) => `<li><strong>${escapeHtml(s.title)}</strong> (Sitzung ${escapeHtml(s.session_date)}) — Frist war am ${escapeHtml(s.deadline_date)} <span class="helper-text" style="display:inline;">(nur noch Dringlichkeit / Nachreichung laut Geschäftsordnung prüfen)</span></li>`
-            )
-            .join("")}</ul></div>`
-        );
-      }
-      if ((d.upcoming_sessions || []).length) {
-        parts.push(
-          `<div style="margin-bottom:8px;"><strong>Nächste Sitzungen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.upcoming_sessions
-            .map((s) => {
-              const att = s.attendance_notes ? ` · <em>${escapeHtml(s.attendance_notes)}</em>` : "";
-              return `<li style="margin-bottom:4px;"><strong>${escapeHtml(s.session_date)} (${escapeHtml(s.start_time || "18:00")} Uhr):</strong> ${escapeHtml(s.title)} (${(s.attached_motions || []).length} Anträge)${att} <button type="button" class="btn-link" data-week-ratssaal="${s.id}" style="margin-left:6px;">Im Ratssaal →</button></li>`;
-            })
-            .join("")}</ul></div>`
-        );
-      }
+
       if ((d.due_motions || []).length) {
         parts.push(
-          `<div style="margin-bottom:8px;"><strong style="color:var(--danger-ink);">Fällige Wiedervorlagen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.due_motions
+          `<div class="week-sublist-title">Fällige Wiedervorlagen (${d.due_motions.length})</div>
+          <div class="week-spotlight-list">${d.due_motions
             .map(
-              (m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}${m.owner ? `, Zuständig: ${escapeHtml(m.owner)}` : ""}, Fällig: ${escapeHtml(m.followup_date)})</li>`
+              (m) => `<div class="week-item-row is-due">
+                <div>
+                  <span class="open-pill">${escapeHtml(m.status)}</span>
+                  <strong>${escapeHtml(m.title)}</strong>
+                  <span class="inline-muted-meta">${m.owner ? ` · ${escapeHtml(m.owner)}` : ""} · Wiedervorlage: ${escapeHtml(formatDateDe(m.followup_date))}</span>
+                </div>
+                <button type="button" class="btn-secondary btn-small" data-week-jump="tracker">Sachstand prüfen →</button>
+              </div>`
             )
-            .join("")}</ul></div>`
+            .join("")}</div>`
         );
       }
+
       if ((d.open_drafts || []).length) {
         parts.push(
-          `<div><strong>Offene Entwürfe &amp; Abstimmungen:</strong><ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">${d.open_drafts
+          `<div class="week-sublist-title">Offene Entwürfe &amp; Abstimmungen (${d.open_drafts.length})</div>
+          <div class="week-spotlight-list">${d.open_drafts
             .map(
-              (m) => `<li><span class="badge-subtle">${escapeHtml(m.status)}</span> <strong>${escapeHtml(m.title)}</strong>${m.owner ? ` · Zuständig: ${escapeHtml(m.owner)}` : ""}</li>`
+              (m) => `<div class="week-item-row">
+                <div>
+                  <span class="badge-subtle">${escapeHtml(m.status)}</span>
+                  <strong>${escapeHtml(m.title)}</strong>
+                  <span class="inline-muted-meta">${m.owner ? ` · Zuständig: ${escapeHtml(m.owner)}` : ""}</span>
+                </div>
+                <button type="button" class="btn-link" data-week-jump="tracker">Öffnen →</button>
+              </div>`
             )
-            .join("")}</ul></div>`
+            .join("")}</div>`
         );
       }
+
       body.innerHTML = parts.join("");
       body.querySelectorAll("[data-week-ratssaal]").forEach((rsBtn) => {
         rsBtn.addEventListener("click", () => {
@@ -4323,6 +4413,9 @@ async function init() {
           const sess = (d.upcoming_sessions || []).find((x) => Number(x.id) === sid);
           if (sess && typeof openRatssaalModal === "function") openRatssaalModal(sess);
         });
+      });
+      body.querySelectorAll("[data-week-jump]").forEach((jb) => {
+        jb.addEventListener("click", () => activateMode(jb.getAttribute("data-week-jump")));
       });
       card.classList.remove("hidden");
     } catch (_) {
@@ -4552,7 +4645,7 @@ async function init() {
       el("vorlageHeaderCard").innerHTML = `
         <h3>Prüfbericht: ${escapeHtml(m.title)} (${escapeHtml(m.city)})</h3>
         <div class="jurisdiction-meta">
-          <span class="j-tag">${m.page_count || 1} Seite(n) geprüft</span>
+          <span class="j-tag">${m.page_count || 1} ${(m.page_count || 1) === 1 ? "Seite" : "Seiten"} geprüft</span>
           <span class="j-tag">Rechtsrahmen: ${escapeHtml(m.law_short)}</span>
           <span class="j-tag">Risiko-Signale: ${(d.risk_flags || []).length}</span>
           <span class="j-tag">Haushaltskonten: ${(m.accounts_found || []).join(", ") || "keine erkannt"}</span>
@@ -4608,7 +4701,7 @@ async function init() {
           (b) => `<div class="audit-source-card">
             <div class="audit-source-head">
               <div><span class="open-pill">Haushalt</span> <strong>${escapeHtml(b.title)}</strong></div>
-              <span class="badge-subtle">${escapeHtml(b.date || b.level || "")}</span>
+              <span class="badge-subtle">${escapeHtml(formatDateDe(b.date || b.level || ""))}</span>
             </div>
             ${
               (b.accounts || []).length || (b.amounts || []).length
@@ -4631,7 +4724,7 @@ async function init() {
           (ar) => `<div class="audit-source-card">
             <div class="audit-source-head">
               <div><span class="badge-subtle">Früherer Beschluss / Unterlage</span> <strong>${escapeHtml(ar.title)}</strong></div>
-              <span class="badge-subtle">${escapeHtml(ar.date || "")}</span>
+              <span class="badge-subtle">${escapeHtml(formatDateDe(ar.date || ""))}</span>
             </div>
             <div class="audit-quote">${escapeHtml((ar.excerpt || "").slice(0, 280))}</div>
           </div>`
@@ -5386,7 +5479,7 @@ async function init() {
     activeRatssaalSession = s;
     if (el("ratssaalTitle")) el("ratssaalTitle").textContent = s.title || "Sitzung";
     if (el("ratssaalMeta")) {
-      el("ratssaalMeta").textContent = `${s.session_date || ""} · ${s.start_time || "18:00"} Uhr${s.location ? " · " + s.location : ""}${s.attendance_notes ? " · Vertretung: " + s.attendance_notes : ""}`;
+      el("ratssaalMeta").textContent = `${formatDateDe(s.session_date || "", true)} · ${s.start_time || "18:00"} Uhr${s.location ? " · " + s.location : ""}${s.attendance_notes ? " · Vertretung: " + s.attendance_notes : ""}`;
     }
     const items = s.agenda_items || [];
     const vClass = (pos) => {
@@ -5716,7 +5809,7 @@ async function init() {
           (t) => `<div class="task-item-row ${t.done ? "is-done" : ""}">
             <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;margin:0;">
               <input type="checkbox" data-task-toggle="${t.id}" ${t.done ? "checked" : ""} />
-              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span class="inline-muted-meta">bis ${escapeHtml(t.due_date)}</span>` : ""}</span>
+              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span class="inline-muted-meta">bis ${escapeHtml(formatDateDe(t.due_date))}</span>` : ""}</span>
             </label>
             <button type="button" class="btn-remove" data-task-del="${t.id}" title="Aufgabe löschen" aria-label="Aufgabe löschen">&times;</button>
           </div>`
@@ -5836,9 +5929,10 @@ async function init() {
 
   if (el("btnEmailDraft")) {
     el("btnEmailDraft").addEventListener("click", () => {
+      const docKey = state.activeDocTab || state.activeDoc || "pruefantrag";
       const txt = el("docEditor") && !el("docEditor").classList.contains("hidden")
         ? el("docEditor").value
-        : (state.currentResult?.documents?.[state.activeDoc] || "");
+        : (state.currentResult?.documents?.[docKey] || "");
       const topic = state.currentResult?.meta?.topic || el("topicInput")?.value.trim() || "Antrag der Fraktion";
       const faction = el("factionInput")?.value.trim() || "Fraktion";
       openMailClient({
@@ -5848,6 +5942,69 @@ async function init() {
       });
     });
   }
+
+  // --- 1-KLICK BEISPIELE IN „SCHREIBEN & PRÜFEN“ ---
+  const EXAMPLE_ANTRAEGE = {
+    tempo30: {
+      topic: "Sichere Querungshilfe & Tempo 30 vor der Grundschule West",
+      context: "Elternbeirat und Anwohnerschaft melden regelmäßig gefährliche Überholmanöver und fehlende Querungsmöglichkeiten zu Unterrichtsbeginn.",
+    },
+    toiletten: {
+      topic: "Verbindlicher Sanierungs- und Hygieneplan für die Schultoiletten an allen Grundschulen",
+      context: "Mehrere Schulpflegschaften berichten über defekte Sanitäranlagen und unklare Zuständigkeiten bei Reparaturen.",
+    },
+    brunnen: {
+      topic: "Trinkwasserbrunnen und Beschattung am Bahnhofsvorplatz sowie auf Spielplätzen",
+      context: "Prüfung technisch geeigneter Standorte unter Nutzung des Landesförderprogramms Klimaanpassung (bis zu 80 % Förderquote).",
+    },
+  };
+  document.querySelectorAll("[data-example-antrag]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const ex = EXAMPLE_ANTRAEGE[chip.getAttribute("data-example-antrag")];
+      if (!ex) return;
+      if (el("topicInput")) el("topicInput").value = ex.topic;
+      if (el("contextInput")) el("contextInput").value = ex.context;
+      if (el("btnGenerate")) el("btnGenerate").focus();
+    });
+  });
+
+  const EXAMPLE_VORLAGEN = {
+    kita: {
+      title: "Neubau Kita Süd – Kostenfortschreibung und Nachtragshaushalt",
+      ref: "DS 0223/2026",
+      text: "Beschlussvorschlag:\nDer Rat beschließt die überplanmäßige Mittelbereitstellung in Höhe von 420.000 EUR im Produktkonto 0601.785100 für den Neubau der 4-gruppigen Kita Süd. Die Vergabe soll bis zum 15.02.2027 erfolgen.\n\nSachverhalt & Finanzielle Auswirkungen:\nAufgrund gestiegener Baukosten für Dach- und Heizungstechnik erhöht sich das Gesamtvolumen von 3,40 Mio. EUR auf 3,82 Mio. EUR (+12,4 %). Die Deckung soll aus allgemeinen Rücklagen erfolgen. Laufende Folgekosten für Betrieb und Wartung ab 2027 werden nachgereicht. Alternativen zur Bauausführung wurden aufgrund des engen Zeitplans nicht gesondert ausgeschrieben.",
+    },
+    parken: {
+      title: "Anpassung der Parkgebührenordnung im Innenstadtbereich",
+      ref: "DS 0219/2026",
+      text: "Beschlussvorschlag:\nDie Gebühren in Parkzone I (Ortskern / Marktplatz) werden zum 01.04.2027 von 1,00 EUR auf 2,00 EUR je Stunde angehoben. Die bisherige kostenfreie Kurzzeitparkregelung (15 Minuten Brötchentaste) entfällt.\n\nFinanzielle Auswirkungen:\nDie Verwaltung rechnet mit Mehreinnahmen von rund 95.000 EUR jährlich im Produktkonto 1201.432100. Eine vorherige Anhörung des Einzelhandelsverbands und des Seniorenbeirats hat noch nicht stattgefunden.",
+    },
+  };
+  document.querySelectorAll("[data-example-vorlage]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const ex = EXAMPLE_VORLAGEN[chip.getAttribute("data-example-vorlage")];
+      if (!ex) return;
+      if (el("vorlageTitleInput")) el("vorlageTitleInput").value = ex.title;
+      if (el("vorlageRefInput")) el("vorlageRefInput").value = ex.ref;
+      if (el("vorlageTextInput")) el("vorlageTextInput").value = ex.text;
+      if (el("btnAnalyzeVorlage")) el("btnAnalyzeVorlage").focus();
+    });
+  });
+
+  const EXAMPLE_BUERGER = {
+    schulweg:
+      "Guten Tag, mein Name ist Petra Hoffmann aus der Nordstraße 18 (Tel. 0171 9988123, petra.hoffmann@example.de). Jeden Morgen gegen 7:45 Uhr rasen Autos an der Grundschule West vorbei, ohne dass die Kinder sicher über die Straße kommen. Hat der Stadtrat hierzu endlich etwas unternommen oder wann passiert etwas?",
+    baenke:
+      "Sehr geehrte Ratsfraktion, ich bin Karl-Heinz Becker aus der Marktstraße 4 (kh.becker@example.de). Wir älteren Bürgerinnen und Bürger verstehen nicht, warum am Marktplatz Sitzbänke abgebaut werden sollen und es im Sommer kaum Schatten oder Trinkwasser gibt. Wie steht Ihre Fraktion dazu?",
+  };
+  document.querySelectorAll("[data-example-buerger]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const txt = EXAMPLE_BUERGER[chip.getAttribute("data-example-buerger")];
+      if (!txt) return;
+      if (el("citizenInquiryInput")) el("citizenInquiryInput").value = txt;
+      if (el("btnDraftCitizen")) el("btnDraftCitizen").focus();
+    });
+  });
 
   if (el("btnEmailFollowup")) {
     el("btnEmailFollowup").addEventListener("click", () => {

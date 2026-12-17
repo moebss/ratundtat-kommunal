@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
-  <rect width="36" height="36" rx="8" fill="#1d4ed8"/>
+  <rect width="36" height="36" rx="8" fill="#1B3B5F"/>
   <!-- Stylized council semicircle (Rat) -->
-  <path d="M8.5 23.5A9.5 9.5 0 0 1 27.5 23.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M12.5 23.5A5.5 5.5 0 0 1 23.5 23.5" stroke="#bfdbfe" stroke-width="2.1" stroke-linecap="round"/>
-  <!-- Decisive action bar / gavel-check (Tat) -->
-  <path d="M15.2 26.2L17.4 28.4L22.2 23.4" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="18" cy="10.2" r="2.1" fill="#ffffff"/>
+  <path d="M8.5 23.5A9.5 9.5 0 0 1 27.5 23.5" stroke="#F4F2EC" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M12.5 23.5A5.5 5.5 0 0 1 23.5 23.5" stroke="#9EB6CE" stroke-width="2.1" stroke-linecap="round"/>
+  <!-- Decisive action check (Tat) -->
+  <path d="M15.2 26.4L17.5 28.6L22.4 23.5" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="18" cy="10.2" r="2.3" fill="#E0A946"/>
 </svg>

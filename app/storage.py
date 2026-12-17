@@ -1691,41 +1691,67 @@ def get_weekly_overview() -> Dict[str, Any]:
     except Exception:
         pass
 
+    def _fmt_de(iso_str: Any) -> str:
+        s = str(iso_str or "").strip()
+        if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+            return f"{s[8:10]}.{s[5:7]}.{s[0:4]}"
+        return s
+
     hints: List[Dict[str, str]] = []
     if urgent_deadlines:
         s0 = urgent_deadlines[0]
         d_rem = s0.get("days_until_deadline", 0)
-        when_txt = "heute" if d_rem == 0 else f"in {d_rem} Tag(en) ({s0.get('deadline_date')})"
+        tag_lbl = "Tag" if d_rem == 1 else "Tagen"
+        when_txt = "heute" if d_rem == 0 else f"in {d_rem} {tag_lbl} ({_fmt_de(s0.get('deadline_date'))})"
         hints.append({
+            "kind": "deadline",
             "level": "warn",
             "text": f"Antragsfrist für „{s0['title']}“ endet {when_txt}.",
             "target_mode": "kalender",
             "action_label": "Zu Sitzungen",
         })
     if expired_deadlines:
+        n_exp = len(expired_deadlines)
+        s_lbl = "anstehenden Sitzung" if n_exp == 1 else f"{n_exp} anstehenden Sitzungen"
         hints.append({
+            "kind": "expired_deadline",
             "level": "danger",
-            "text": f"Bei {len(expired_deadlines)} anstehenden Sitzung(en) ist die reguläre Antragsfrist abgelaufen (nur noch Anfrage oder Dringlichkeit nach Geschäftsordnung prüfen).",
+            "text": f"Bei {'einer ' + s_lbl if n_exp == 1 else s_lbl} ist die reguläre Antragsfrist abgelaufen (Anfrage oder Dringlichkeit nach Geschäftsordnung prüfen).",
             "target_mode": "kalender",
             "action_label": "Sitzung prüfen",
         })
     if due_motions:
+        n_due = len(due_motions)
+        due_txt = (
+            "1 Vorgang hat das Wiedervorlage-Datum erreicht — Sachstand bei der Verwaltung abfragen."
+            if n_due == 1
+            else f"{n_due} Vorgänge haben das Wiedervorlage-Datum erreicht — Sachstand bei der Verwaltung abfragen."
+        )
         hints.append({
+            "kind": "due_motion",
             "level": "danger",
-            "text": f"{len(due_motions)} Vorgang/Vorgänge haben das Wiedervorlage-Datum erreicht — Sachstand bei der Verwaltung abfragen.",
+            "text": due_txt,
             "target_mode": "tracker",
             "action_label": "Sachstand prüfen",
         })
     unassigned_open = [m for m in open_drafts if not (m.get("owner") or "").strip()]
     if unassigned_open:
+        n_un = len(unassigned_open)
+        un_txt = (
+            "1 offener Entwurf ohne zuständige Person — Zuständigkeit für die Fraktionssitzung festlegen."
+            if n_un == 1
+            else f"{n_un} offene Entwürfe ohne zuständige Person — Zuständigkeit für die Fraktionssitzung festlegen."
+        )
         hints.append({
+            "kind": "unassigned",
             "level": "info",
-            "text": f"{len(unassigned_open)} offener Entwurf ohne zuständige Person — Zuständigkeit für die Fraktionssitzung festlegen.",
+            "text": un_txt,
             "target_mode": "tracker",
             "action_label": "Zuweisen",
         })
     if checklist_summary["completed_count"] < 2:
         hints.append({
+            "kind": "setup_docs",
             "level": "info",
             "text": f"Unterlagen-Basis: {checklist_summary['completed_count']} von {checklist_summary['total_count']} Kerndokumenten hinterlegt (Haushaltsplan & Wahlprogramm verbessern alle Entwürfe).",
             "target_mode": "bibliothek",
@@ -1733,8 +1759,9 @@ def get_weekly_overview() -> Dict[str, Any]:
         })
     if not contacts:
         hints.append({
+            "kind": "setup_contacts",
             "level": "info",
-            "text": "Kontaktbuch ist noch leer — hinterlege Fraktionsmitglieder sowie wichtige Stellen (z. B. Ratsbüro, Kämmerei) für schnelle Vertretungen.",
+            "text": "Kontaktbuch ist noch leer — hinterlegen Sie Fraktionsmitglieder sowie wichtige Stellen (z. B. Ratsbüro, Kämmerei) für schnelle Vertretungen.",
             "target_mode": "kontakte",
             "action_label": "Kontakte anlegen",
         })

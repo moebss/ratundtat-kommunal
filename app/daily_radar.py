@@ -338,7 +338,7 @@ def fetch_local_news_items(
     note = (
         f"{len(top)} tagesaktuelle Meldungen aus {', '.join(feeds_ok)} geladen."
         if top
-        else "Aktuell konnten keine Live-Nachrichtenfeeds geladen werden (z. B. ohne Internetverbindung). Deine gespeicherten Themen & Bibliothek wurden normal ausgewertet."
+        else "Aktuell konnten keine Live-Nachrichten geladen werden (z. B. ohne Internetverbindung). Ihre gespeicherten Themen und Unterlagen wurden normal ausgewertet."
     )
     return {
         "items": top,

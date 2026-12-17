@@ -18,10 +18,11 @@ def main() -> None:
     html = html.replace('"/static/', '"./static/')
     demo_banner = (
         '<body>\n'
-        '  <div style="background:#1b3b5f;color:#ffffff;font-size:12.5px;padding:7px 16px;text-align:center;line-height:1.4;">'
-        '<strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in deinem Browser. '
-        'Für echte PDF-Haushaltspläne, Team-Sync &amp; EU-KI läuft RatUndTat auf einem deutschen Server. '
-        '<a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#dbeafe;text-decoration:underline;margin-left:6px;">GitHub &amp; Hosting-Infos →</a>'
+        '  <div id="ghDemoBanner" style="background:#1b3b5f;color:#ffffff;font-size:14px;padding:7px 16px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;text-align:center;line-height:1.4;">'
+        '<span><strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in Ihrem Browser. '
+        'Für echte PDF-Haushaltspläne, gemeinsamen Team-Zugang &amp; EU-KI läuft RatUndTat auf einem deutschen Server. '
+        '<a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#f4d58d;text-decoration:underline;margin-left:4px;">Infos &amp; Betrieb →</a></span>'
+        '<button type="button" onclick="this.parentElement.remove()" aria-label="Hinweis ausblenden" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:13px;line-height:1.3;">Ausblenden ×</button>'
         '</div>'
     )
     html = html.replace("<body>", demo_banner, 1)

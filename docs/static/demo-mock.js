@@ -380,8 +380,8 @@
       const dueM = motions.filter((m) => ["ueberfaellig", "bald_faellig"].includes(m.due_state));
       const openD = motions.filter((m) => ["Entwurf", "In Abstimmung", "Freigegeben"].includes(m.status));
       const hints = [];
-      if (dueM.length) hints.push({ level: "danger", text: `${dueM.length} Vorgang hat das Wiedervorlage-Datum erreicht — Sachstand bei der Verwaltung abfragen.`, target_mode: "tracker", action_label: "Sachstand prüfen" });
-      if (expiredDl.length) hints.push({ level: "warn", text: `Bei ${expiredDl.length} anstehenden Sitzung ist die reguläre Antragsfrist abgelaufen (Anfrage oder Dringlichkeit prüfen).`, target_mode: "kalender", action_label: "Sitzung prüfen" });
+      if (dueM.length) hints.push({ kind: "due_motion", level: "danger", text: `${dueM.length === 1 ? "1 Vorgang hat" : dueM.length + " Vorgänge haben"} das Wiedervorlage-Datum erreicht — Sachstand bei der Verwaltung abfragen.`, target_mode: "tracker", action_label: "Sachstand prüfen" });
+      if (expiredDl.length) hints.push({ kind: "expired_deadline", level: "warn", text: `Bei ${expiredDl.length === 1 ? "einer anstehenden Sitzung" : expiredDl.length + " anstehenden Sitzungen"} ist die reguläre Antragsfrist abgelaufen (Anfrage oder Dringlichkeit prüfen).`, target_mode: "kalender", action_label: "Sitzung prüfen" });
       return jsonResp({
         today: todayIso(),
         profile_summary: { city: st.profile.city, state_code: st.profile.state_code, council_type: st.profile.council_type, faction_name: st.profile.faction_name, motion_deadline_days: dlDays },
@@ -571,15 +571,15 @@
       const cites = [...dHits.map((d) => `${d.title}, S. ${d.page_no}`), ...mHits.map((m) => `Antrag: ${m.title} (${m.status})`)];
       let reply = "";
       if (/stichpunkt|rede|argument/i.test(low)) {
-        reply = "Hier sind 3 belegte Stichpunkte aus euren Unterlagen:\n• Haushaltsplan 2026 (S. 142): 480.000 EUR für Radwege & Schulwegsicherheit (80 % Landesförderung).\n• Wahlprogramm (S. 8): Tempo 30 vor allen Grundschulen & sanierte Schultoiletten.\n• Laufender Antrag: Querungshilfe & Tempo 30 Grundschule West (aktuell in Abstimmung).";
+        reply = "Hier sind 3 belegte Stichpunkte aus Ihren Unterlagen:\n• Haushaltsplan 2026 (S. 142): 480.000 EUR für Radwege & Schulwegsicherheit (80 % Landesförderung).\n• Wahlprogramm (S. 8): Tempo 30 vor allen Grundschulen & sanierte Schultoiletten.\n• Laufender Antrag: Querungshilfe & Tempo 30 Grundschule West (aktuell in Abstimmung).";
       } else if (mHits.length || dHits.length) {
         const pts = [
           ...dHits.slice(0, 2).map((d) => `• [${d.title}, S. ${d.page_no}]: ${d.excerpt.slice(0, 145)}`),
           ...mHits.slice(0, 2).map((m) => `• Eigener Antrag „${m.title}“ [${m.status}${m.owner ? " · " + m.owner : ""}]`),
         ];
-        reply = `Aus euren hinterlegten Unterlagen & Anträgen:\n${pts.join("\n")}\n\nDu kannst direkt nachfragen — z. B. „Mach daraus 3 Stichpunkte für meine Rede“.`;
+        reply = `Aus Ihren hinterlegten Unterlagen & Anträgen:\n${pts.join("\n")}\n\nSie können direkt nachfragen — z. B. „Erstellen Sie daraus 3 kurze Stichpunkte für meine Rede“.`;
       } else {
-        reply = `Zu „${msg}“ habe ich in den Demo-Unterlagen keinen direkten Treffer gefunden. Frag z. B. nach „Radweg“, „Haushalt“, „Schultoiletten“ oder „offene Anträge“.`;
+        reply = `Zu „${msg}“ wurde in den Demo-Unterlagen kein direkter Treffer gefunden. Fragen Sie z. B. nach „Radweg“, „Haushalt“, „Schultoiletten“ oder „offene Anträge“.`;
       }
       return jsonResp({ reply, citations: cites.slice(0, 5), total_hits: mHits.length + dHits.length, has_non_public: false, engine_used: "Fraktions-Chat (Interaktive Demo)" });
     }
@@ -604,7 +604,7 @@
         city: st.profile.city,
         total_hits: mHits.length + bHits.length + dHits.length + sHits.length + cHits.length,
         has_non_public: false,
-        engine_used: "Aus euren Unterlagen (Interaktive Demo)",
+        engine_used: "Aus Ihren Unterlagen (Interaktive Demo)",
         ai_answer: "",
         summary_bullets: bullets,
         budget_hits: bHits,

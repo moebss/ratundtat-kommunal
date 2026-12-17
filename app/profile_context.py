@@ -193,11 +193,20 @@ def match_schwerpunkte(ext: Dict[str, Any], topic_stems: set) -> List[Dict[str, 
     return [h[2] for h in hits]
 
 
+_GENERIC_MOD_STEMS = {
+    "erhöh", "erhoh", "senku", "senke", "abbau", "ausba",
+    "absch", "einfü", "einfu", "kürzu", "kurzu", "mehrk", "wenig", "keine",
+}
+
+
 def match_red_lines(ext: Dict[str, Any], topic_stems: set) -> List[str]:
     hit: List[str] = []
     for line in _lines(ext.get("rote_linien", "")):
         ls = stems(line)
         if not ls:
+            continue
+        ls_core = ls - _GENERIC_MOD_STEMS
+        if ls_core and not (topic_stems & ls_core):
             continue
         need = 2 if len(ls) >= 3 else 1
         if len(ls & topic_stems) >= need:
@@ -400,11 +409,15 @@ def scan_pages_for_profile(profile: Optional[Dict[str, Any]], pages: List[Dict[s
         ls = stems(line)
         if not ls:
             continue
+        ls_core = ls - _GENERIC_MOD_STEMS
         need = 2 if len(ls) >= 3 else 1
         found = False
         for p in pages:
             for sent in _sentences(str(p.get("text") or "")):
-                if len(stems(sent) & ls) >= need:
+                ss = stems(sent)
+                if ls_core and not (ss & ls_core):
+                    continue
+                if len(ss & ls) >= need:
                     result["red_lines"].append(
                         {"line": line, "page": int(p.get("page") or 1), "quote": sent[:360]}
                     )
