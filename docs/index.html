@@ -146,29 +146,50 @@
   <main id="mainContent">
   <datalist id="factionPeopleSuggestions"></datalist>
 
-  <!-- STARTSEITE DER FRAKTION: HEUTE (ANSTEHENDES, HINWEISE, NEWS & EINRICHTUNG) -->
-  <div class="workspace" id="mode-uebersicht">
+  <!-- STARTSEITE DER FRAKTION: HEUTE (RUHIGER 1-SPALTEN-FOKUS) -->
+  <div class="workspace workspace-single" id="mode-uebersicht">
     <div class="profile-tabs-header">
       <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen">
         <button type="button" class="active" data-switch-mode="uebersicht">Heute</button>
         <button type="button" data-switch-mode="radar">Themen-Radar &amp; Lokalpresse</button>
       </div>
     </div>
-    <section class="panel panel-input">
-      <div class="panel-header">
+
+    <section class="panel panel-focus">
+      <div class="panel-header" style="margin-bottom:14px;">
         <h2 id="homeFactionHeading">Heute in der Fraktion</h2>
         <span id="homeCityBadge" class="law-pill">Kerpen · Rat der Stadt</span>
       </div>
 
-      <div id="homeHintsSection" class="section-block" style="margin-bottom:14px;">
-        <h3 class="ui-subhead">Hinweise &amp; Handlungsbedarf</h3>
+      <!-- Ruhige Zahlenzeile statt schwerer KPI-Kacheln -->
+      <div class="home-kpi-row home-kpi-strip">
+        <button type="button" class="home-kpi-box" data-switch-mode="kalender">
+          <span class="home-kpi-num" id="homeKpiSessions">0</span>
+          <span class="home-kpi-lbl">Sitzungen</span>
+        </button>
+        <button type="button" class="home-kpi-box" data-switch-mode="kalender">
+          <span class="home-kpi-num" id="homeKpiDeadlines">0</span>
+          <span class="home-kpi-lbl">Fristen</span>
+        </button>
+        <button type="button" class="home-kpi-box" data-switch-mode="tracker">
+          <span class="home-kpi-num" id="homeKpiDrafts">0</span>
+          <span class="home-kpi-lbl">Entwürfe</span>
+        </button>
+        <button type="button" class="home-kpi-box" id="btnKpiOpenTasks">
+          <span class="home-kpi-num" id="homeKpiTasks">0</span>
+          <span class="home-kpi-lbl">Aufgaben</span>
+        </button>
+      </div>
+
+      <!-- BLOCK 1: DIESE WOCHE & HINWEISE -->
+      <div id="homeHintsSection" class="calm-section" style="margin-bottom:14px;">
         <div id="homeHintsList"></div>
       </div>
 
-      <div id="weeklyOverviewCard" class="jurisdiction-card" style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <h3 style="margin:0;">Was diese Woche ansteht</h3>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <div id="weeklyOverviewCard" class="calm-card" style="margin-bottom:20px;">
+        <div class="calm-card-head">
+          <h3>Was diese Woche ansteht</h3>
+          <div class="calm-card-links">
             <button type="button" id="btnWeekToCal" class="btn-link">Alle Sitzungen →</button>
             <button type="button" id="btnWeekToTracker" class="btn-link">Alle Anträge →</button>
           </div>
@@ -176,175 +197,165 @@
         <div id="weeklyOverviewBody" class="helper-text" style="margin:0;">Lade Übersicht …</div>
       </div>
 
-      <div class="home-kpi-row">
-        <button type="button" class="home-kpi-box" data-switch-mode="kalender">
-          <span class="home-kpi-num" id="homeKpiSessions">0</span>
-          <span class="home-kpi-lbl">Nächste Sitzungen</span>
-        </button>
-        <button type="button" class="home-kpi-box" data-switch-mode="kalender">
-          <span class="home-kpi-num" id="homeKpiDeadlines">0</span>
-          <span class="home-kpi-lbl">Laufende Fristen</span>
-        </button>
-        <button type="button" class="home-kpi-box" data-switch-mode="tracker">
-          <span class="home-kpi-num" id="homeKpiDrafts">0</span>
-          <span class="home-kpi-lbl">Offene Entwürfe</span>
-        </button>
-        <button type="button" class="home-kpi-box" id="btnKpiOpenTasks">
-          <span class="home-kpi-num" id="homeKpiTasks">0</span>
-          <span class="home-kpi-lbl">Offene Aufgaben</span>
-        </button>
+      <!-- BLOCK 2: OFFENE AUFGABEN (LISTE ZUERST, FORMULAR AUF KLICK) -->
+      <div id="homeTasksCard" class="calm-card" style="margin-bottom:20px;">
+        <div class="calm-card-head">
+          <h3 style="margin:0;">Offene Aufgaben</h3>
+          <span id="homeTasksBadge" class="count-pill">0 offen</span>
+        </div>
+        <div id="homeTasksList" class="sources-audit-list" style="margin-bottom:10px;"></div>
+        <details id="homeTaskAddDetails" class="action-drawer action-drawer-subtle">
+          <summary>+ Neue Aufgabe eintragen</summary>
+          <div class="task-quick-add" style="display:grid;grid-template-columns:1fr 130px 125px auto;gap:8px;margin-top:10px;">
+            <input id="homeTaskTitle" type="text" class="compact-control" placeholder="z. B. Vertretung beim Ratsbüro melden …" aria-label="Neue Aufgabe" />
+            <input id="homeTaskAssignee" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Wer? (optional)" aria-label="Zuständige Person" />
+            <input id="homeTaskDue" type="date" class="compact-control" aria-label="Fällig bis" />
+            <button type="button" id="btnAddHomeTask" class="btn-primary compact-control" style="width:auto;margin:0;">Eintragen</button>
+          </div>
+        </details>
       </div>
 
-      <div class="quick-task-cards" style="max-width:none;margin:0 0 16px;">
+      <!-- BLOCK 3: SCHNELL STARTEN -->
+      <div class="quick-task-cards quick-task-slim" style="max-width:none;margin:0 0 22px;">
         <button type="button" class="quick-task-card" id="btnQuickFocusTopic">
           <strong>+ Antrag / Anfrage</strong>
-          <span>Aus einem Thema vor Ort Prüfantrag, Anfrage, Beschluss &amp; Rede erstellen</span>
+          <span>Entwurf &amp; Rede erstellen</span>
         </button>
         <button type="button" class="quick-task-card" data-switch-mode="vorlage">
           <strong>Vorlage prüfen</strong>
-          <span>Verwaltungs-PDF auf Kosten, Risiken &amp; Ausschuss-Fragen prüfen</span>
+          <span>PDF auf Kosten &amp; Risiken prüfen</span>
         </button>
         <button type="button" class="quick-task-card" data-switch-mode="buerger">
           <strong>Bürgerantwort</strong>
-          <span>Personendaten schwärzen, Beschlüsse abgleichen &amp; Antwort entwerfen</span>
+          <span>Sachliche Antwort entwerfen</span>
         </button>
       </div>
 
-      <details id="quickSetupDetails" class="prof-group" style="margin-bottom:0;">
-        <summary><strong id="quickSetupSummaryLabel">Ersteinrichtung &amp; wichtige Unterlagen hinterlegen</strong></summary>
-        <div style="margin-top:12px;">
-          <p class="helper-text" style="margin-bottom:10px;">
-            Wählen Sie Ihre Stadt, Gemeinde oder Ihren Kreis aus — RatUndTat legt automatisch passende Gesetze, Förderportale, Regionalzeitungen und Haushalts-Vorlagen bereit.
-          </p>
-          <div class="field">
-            <label for="quickMuniSearch">Ihre Kommune oder Ihr Kreis (tippen zum Filtern)</label>
+      <!-- WEITERE WERKZEUGE (EINGEKLAPPT FÜR RUHIGEN ÜBERBLICK) -->
+      <div class="calm-drawers">
+        <details id="homeMemoryDetails" class="prof-group">
+          <summary><strong>Fraktions-Assistent</strong> <span class="helper-text">(Fragen zu Ihren Unterlagen &amp; Haushalt)</span></summary>
+          <div id="homeMemoryBox" style="margin-top:12px;">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+              <button type="button" id="btnClearMemoryChat" class="btn-link hidden">Verlauf leeren</button>
+            </div>
+            <div id="memoryChatThread" class="chat-thread hidden" aria-live="polite"></div>
+            <div id="memoryResultBox" class="hidden"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <button type="button" class="chat-starter-chip" data-chat-prompt="Was steht im Haushalt zu Radwegen oder Schulen?">Haushalt &amp; Radwege?</button>
+              <button type="button" class="chat-starter-chip" data-chat-prompt="Welche eigenen Anträge sind aktuell offen?">Offene Anträge?</button>
+              <button type="button" class="chat-starter-chip" data-chat-prompt="Erstellen Sie daraus 3 kurze Stichpunkte für meine Rede.">3 Rede-Stichpunkte</button>
+            </div>
             <div class="inline-form">
-              <div class="combo-wrap" style="flex:1;">
-                <input
-                  id="quickMuniSearch"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="Kommune oder Kreis suchen (z. B. Kerpen, Rhein-Erft-Kreis, München) …"
-                />
-                <div id="quickMuniDropdown" class="combo-list hidden" role="listbox" aria-label="Kommunen- und Kreisauswahl"></div>
-              </div>
-              <button type="button" id="btnUseLocation" class="btn-secondary" title="Schlägt anhand Ihres Standorts die passende Kommune vor">
-                Meinen Standort verwenden
-              </button>
-            </div>
-            <div id="geoSuggestionBox" class="geo-suggestion hidden"></div>
-            <div id="geoSoftHint" class="helper-text hidden" style="margin:5px 0 0;"></div>
-          </div>
-
-          <div class="form-grid-2" style="margin-top:8px;">
-            <div class="field" style="margin-bottom:0;">
-              <label for="quickPartySelect">Partei / Wählergemeinschaft (optional)</label>
-              <select id="quickPartySelect"></select>
-            </div>
-            <div class="field" style="margin-bottom:0;display:flex;align-items:flex-end;">
-              <button type="button" id="btnQuickAutoSetup" class="btn-primary" style="margin-top:0;">
-                Fraktion einrichten
-              </button>
+              <input id="memoryQueryInput" type="search" aria-label="Nachricht an den Fraktions-Assistenten" placeholder="Fragen Sie zu Ihren Unterlagen, Haushalt &amp; Anträgen …" />
+              <button type="button" id="btnAskMemory" class="btn-primary compact-control" style="width:auto;margin:0;">Senden</button>
             </div>
           </div>
-          <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
-            <summary>Optional: Internetseite Ihrer Stadt einlesen oder Muster-Fraktion laden</summary>
-            <div class="field" style="margin:8px 0 8px;">
-              <input id="quickCityWebUrl" type="url" aria-label="Optionale Internetseite Ihrer Stadt" placeholder="z. B. https://www.stadt-kerpen.de" />
-            </div>
-            <button type="button" id="btnLoadDemoShowcase" class="btn-secondary btn-small">
-              Muster-Fraktion (Beispieldaten für Demo) laden
-            </button>
-          </details>
-          <div id="quickSetupMsg" class="status-msg hidden" style="margin-top:8px;margin-bottom:0;"></div>
+        </details>
 
-          <div id="docChecklistCard" style="margin-top:16px;border-top:1px solid var(--border);">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <h3 class="ui-subhead">Ihre 6 wichtigsten Unterlagen (PDF-Checkliste)</h3>
-              <button type="button" id="btnToggleChecklist" class="btn-link">Ausblenden</button>
+        <details id="homeQuicklinksDetails" class="prof-group">
+          <summary><strong>Wichtige Links Ihrer Kommune</strong></summary>
+          <div id="homeQuicklinksWrap" style="margin-top:10px;">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+              <button type="button" id="btnToggleQuicklinkAdd" class="btn-link">+ Eigener Link</button>
             </div>
-            <div id="docChecklistBody">
-              <div class="completeness-box" style="margin-bottom:12px;">
-                <div class="completeness-head">
-                  <strong id="checklistProgressText">0 von 6 Dokumenttypen vorhanden</strong>
-                  <span id="checklistPercent" class="count-pill">0 %</span>
+            <div id="homeQuicklinksBar" class="quicklinks-bar"></div>
+            <div id="qlAddForm" class="ql-add-form hidden">
+              <input id="qlLabelInput" type="text" placeholder="Name (z. B. Fraktions-Ablage)" aria-label="Name des Links" />
+              <input id="qlUrlInput" type="url" placeholder="https://…" aria-label="Internetadresse des Links" />
+              <button type="button" id="btnAddQuicklink" class="btn-secondary btn-small">Speichern</button>
+            </div>
+          </div>
+        </details>
+
+        <details id="homeNewsDetails" class="prof-group">
+          <summary><strong>Aktuelles aus der Region</strong> <span class="helper-text">(Lokalpresse &amp; Themen-Impulse)</span></summary>
+          <div style="margin-top:10px;">
+            <div class="doc-actions" style="margin-bottom:10px;">
+              <button type="button" id="btnHomeRefreshNews" class="btn-secondary btn-small">Nachrichten aktualisieren</button>
+              <button type="button" class="btn-link" data-switch-mode="radar">Alle Quellen &amp; Zeitplan →</button>
+            </div>
+            <div id="homeNewsStatus" class="status-msg hidden" role="status" aria-live="polite"></div>
+            <div id="homeNewsList" class="sources-audit-list">
+              <div class="helper-text">Klicken Sie auf „Nachrichten aktualisieren“, um aktuelle Lokal- und Regionalmeldungen auszuwerten.</div>
+            </div>
+          </div>
+        </details>
+
+        <details id="quickSetupDetails" class="prof-group">
+          <summary><strong id="quickSetupSummaryLabel">Ersteinrichtung &amp; wichtige Unterlagen hinterlegen</strong></summary>
+          <div style="margin-top:12px;">
+            <p class="helper-text" style="margin-bottom:10px;">
+              Wählen Sie Ihre Stadt, Gemeinde oder Ihren Kreis aus — RatUndTat legt passende Gesetze, Regionalzeitungen und Vorlagen bereit.
+            </p>
+            <div class="field">
+              <label for="quickMuniSearch">Ihre Kommune oder Ihr Kreis (tippen zum Filtern)</label>
+              <div class="inline-form">
+                <div class="combo-wrap" style="flex:1;">
+                  <input
+                    id="quickMuniSearch"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Kommune oder Kreis suchen (z. B. Kerpen, Rhein-Erft-Kreis, München) …"
+                  />
+                  <div id="quickMuniDropdown" class="combo-list hidden" role="listbox" aria-label="Kommunen- und Kreisauswahl"></div>
                 </div>
-                <div class="progress"><div id="checklistProgressBar" class="progress-bar"></div></div>
+                <button type="button" id="btnUseLocation" class="btn-secondary" title="Schlägt anhand Ihres Standorts die passende Kommune vor">
+                  Meinen Standort verwenden
+                </button>
               </div>
-              <input id="checklistPdfInput" type="file" accept="application/pdf,.pdf" hidden />
-              <div id="checklistStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
-              <div id="docChecklistGrid" class="checklist-grid"></div>
+              <div id="geoSuggestionBox" class="geo-suggestion hidden"></div>
+              <div id="geoSoftHint" class="helper-text hidden" style="margin:5px 0 0;"></div>
+            </div>
+
+            <div class="form-grid-2" style="margin-top:8px;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="quickPartySelect">Partei / Wählergemeinschaft (optional)</label>
+                <select id="quickPartySelect"></select>
+              </div>
+              <div class="field" style="margin-bottom:0;display:flex;align-items:flex-end;">
+                <button type="button" id="btnQuickAutoSetup" class="btn-primary" style="margin-top:0;">
+                  Fraktion einrichten
+                </button>
+              </div>
+            </div>
+            <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
+              <summary>Optional: Internetseite Ihrer Stadt einlesen oder Muster-Fraktion laden</summary>
+              <div class="field" style="margin:8px 0 8px;">
+                <input id="quickCityWebUrl" type="url" aria-label="Optionale Internetseite Ihrer Stadt" placeholder="z. B. https://www.stadt-kerpen.de" />
+              </div>
+              <button type="button" id="btnLoadDemoShowcase" class="btn-secondary btn-small">
+                Muster-Fraktion (Beispieldaten für Demo) laden
+              </button>
+            </details>
+            <div id="quickSetupMsg" class="status-msg hidden" style="margin-top:8px;margin-bottom:0;"></div>
+
+            <div id="docChecklistCard" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <h3 class="ui-subhead">Ihre 6 wichtigsten Unterlagen (PDF-Checkliste)</h3>
+                <button type="button" id="btnToggleChecklist" class="btn-link">Ausblenden</button>
+              </div>
+              <div id="docChecklistBody">
+                <div class="completeness-box" style="margin-bottom:12px;">
+                  <div class="completeness-head">
+                    <strong id="checklistProgressText">0 von 6 Dokumenttypen vorhanden</strong>
+                    <span id="checklistPercent" class="count-pill">0 %</span>
+                  </div>
+                  <div class="progress"><div id="checklistProgressBar" class="progress-bar"></div></div>
+                </div>
+                <input id="checklistPdfInput" type="file" accept="application/pdf,.pdf" hidden />
+                <div id="checklistStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
+                <div id="docChecklistGrid" class="checklist-grid"></div>
+              </div>
             </div>
           </div>
-        </div>
-      </details>
-    </section>
+        </details>
 
-    <section class="panel panel-output">
-      <div id="homeTasksCard" class="jurisdiction-card" style="margin-bottom:18px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <h2 class="ui-subhead">Offene Aufgaben der Fraktion</h2>
-          <span id="homeTasksBadge" class="count-pill">0 offen</span>
-        </div>
-        <div class="task-quick-add" style="display:grid;grid-template-columns:1fr 130px 125px auto;gap:6px;margin-bottom:10px;">
-          <input id="homeTaskTitle" type="text" class="compact-control" placeholder="z. B. Vertretung beim Ratsbüro melden, Elternbeirat anrufen …" aria-label="Neue Aufgabe" />
-          <input id="homeTaskAssignee" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Wer? (optional)" aria-label="Zuständige Person" />
-          <input id="homeTaskDue" type="date" class="compact-control" aria-label="Fällig bis" />
-          <button type="button" id="btnAddHomeTask" class="btn-secondary btn-small compact-control">+ Eintragen</button>
-        </div>
-        <div id="homeTasksList" class="sources-audit-list"></div>
+        <details class="prof-group" style="margin-bottom:0;">
+          <summary>Kurz erklärt: Was bedeutet „Wirkungskreis“, „Pflichtaufgabe“ oder „Prüfantrag“?</summary>
+          <div id="civicGlossaryBox" class="sources-audit-list" style="margin-top:8px;"></div>
+        </details>
       </div>
-
-      <div id="homeMemoryBox" class="jurisdiction-card" style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong class="ui-subhead">Fraktions-Assistent (Fragen zu Ihren Unterlagen)</strong>
-          <button type="button" id="btnClearMemoryChat" class="btn-link hidden">Verlauf leeren</button>
-        </div>
-        <div id="memoryChatThread" class="chat-thread hidden" aria-live="polite"></div>
-        <div id="memoryResultBox" class="hidden"></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <button type="button" class="chat-starter-chip" data-chat-prompt="Was steht im Haushalt zu Radwegen oder Schulen?">Haushalt &amp; Radwege?</button>
-          <button type="button" class="chat-starter-chip" data-chat-prompt="Welche eigenen Anträge sind aktuell offen?">Offene Anträge?</button>
-          <button type="button" class="chat-starter-chip" data-chat-prompt="Erstellen Sie daraus 3 kurze Stichpunkte für meine Rede.">3 Rede-Stichpunkte</button>
-        </div>
-        <div class="inline-form">
-          <input id="memoryQueryInput" type="search" aria-label="Nachricht an den Fraktions-Assistenten" placeholder="Fragen Sie zu Ihren Unterlagen, Haushalt &amp; Anträgen …" />
-          <button type="button" id="btnAskMemory" class="btn-primary compact-control" style="width:auto;margin:0;">Senden</button>
-        </div>
-      </div>
-
-      <div id="homeQuicklinksWrap" style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong class="ui-subhead">Wichtige Links Ihrer Kommune</strong>
-          <button type="button" id="btnToggleQuicklinkAdd" class="btn-link">+ Eigener Link</button>
-        </div>
-        <div id="homeQuicklinksBar" class="quicklinks-bar"></div>
-        <div id="qlAddForm" class="ql-add-form hidden">
-          <input id="qlLabelInput" type="text" placeholder="Name (z. B. Fraktions-Ablage)" aria-label="Name des Links" />
-          <input id="qlUrlInput" type="url" placeholder="https://…" aria-label="Internetadresse des Links" />
-          <button type="button" id="btnAddQuicklink" class="btn-secondary btn-small">Speichern</button>
-        </div>
-      </div>
-
-      <div class="section-title-row" style="margin-bottom:10px;">
-        <div>
-          <h2 style="margin:0;">Aktuelles aus der Region &amp; Themen-Impulse</h2>
-          <span class="helper-text" style="margin:2px 0 0;display:block;">Lokalpresse, regionale Meldungen &amp; passende Antragsideen für Ihre Kommune</span>
-        </div>
-        <div class="doc-actions">
-          <button type="button" id="btnHomeRefreshNews" class="btn-secondary btn-small">Nachrichten aktualisieren</button>
-          <button type="button" class="btn-link" data-switch-mode="radar">Quellen &amp; Zeitplan →</button>
-        </div>
-      </div>
-      <div id="homeNewsStatus" class="status-msg hidden" role="status" aria-live="polite"></div>
-      <div id="homeNewsList" class="sources-audit-list">
-        <div class="helper-text">Klicken Sie oben auf „Nachrichten aktualisieren“, um aktuelle Lokal- und Regionalmeldungen auszuwerten und direkt als Antrag aufzugreifen.</div>
-      </div>
-
-      <details class="prof-group" style="margin-top:18px;">
-        <summary>Kurz erklärt: Was bedeutet „Wirkungskreis“, „Pflichtaufgabe“ oder „Prüfantrag“?</summary>
-        <div id="civicGlossaryBox" class="sources-audit-list" style="margin-top:8px;"></div>
-      </details>
     </section>
   </div><!-- /#mode-uebersicht -->
 
@@ -760,76 +771,77 @@
     </section>
   </div><!-- /workspace -->
 
-  <!-- MODE 10: SITZUNGSKALENDER & GOOGLE/ICS-SYNC -->
-  <div class="workspace hidden" id="mode-kalender">
-    <section class="panel panel-input">
-      <div class="panel-header">
+  <!-- MODE 10: SITZUNGSKALENDER (1-SPALTEN-FOKUS: KALENDER ZUERST, FORMULARE AUF KLICK) -->
+  <div class="workspace workspace-single hidden" id="mode-kalender">
+    <section class="panel panel-focus">
+      <div class="panel-header" style="margin-bottom:12px;">
         <h2>Sitzungskalender</h2>
-        <span class="law-pill">Ausschüsse &amp; Fristen</span>
+        <span id="calSessionCountBadge" class="count-pill">0 Sitzungen</span>
       </div>
-      <p class="helper-text">
-        Tragen Sie Rats- und Ausschusssitzungen ein oder übernehmen Sie Ihren Kalender aus der Stadt oder Google. Anträge können Sie einfach auf die gewünschte Sitzung ziehen — die Antragsfrist wird automatisch berechnet.
-      </p>
 
-      <div class="field">
-        <label for="calTitle">Gremium / Ausschuss *</label>
-        <input id="calTitle" type="text" placeholder="z. B. Rat der Stadt, Bauausschuss, Schulausschuss …" />
+      <div id="calNextSessionBar" class="calm-card hidden" style="margin-bottom:16px;"></div>
+
+      <!-- Aktionen sauber eingeklappt statt permanenter linker Formularwand -->
+      <div class="calm-drawers" style="margin-bottom:16px;">
+        <details id="calAddSessionDetails" class="action-drawer">
+          <summary><strong>+ Neue Sitzung eintragen</strong></summary>
+          <div style="margin-top:12px;">
+            <div class="field">
+              <label for="calTitle">Gremium / Ausschuss *</label>
+              <input id="calTitle" type="text" placeholder="z. B. Rat der Stadt, Bauausschuss, Schulausschuss …" />
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="calDate">Sitzungsdatum *</label>
+                <input id="calDate" type="date" />
+              </div>
+              <div class="field">
+                <label for="calTime">Uhrzeit</label>
+                <input id="calTime" type="text" value="18:00" placeholder="18:00" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="calLocation">Ort / Sitzungssaal (optional)</label>
+              <input id="calLocation" type="text" placeholder="z. B. Rathaus, Großer Sitzungssaal" />
+            </div>
+            <div id="calStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
+            <button type="button" id="btnAddCalSession" class="btn-primary compact-control" style="width:auto;margin:0;">Sitzung speichern</button>
+          </div>
+        </details>
+
+        <details id="calAssignPoolDetails" class="action-drawer">
+          <summary><strong>Offene Anträge zuordnen</strong> <span id="calUnassignedBadge" class="count-pill" style="margin-left:6px;">0 offen</span></summary>
+          <div style="margin-top:10px;">
+            <p class="helper-text" style="margin-bottom:8px;">
+              Ziehen Sie einen Antrag auf eine Sitzung im Kalender oder wählen Sie die Sitzung direkt aus.
+            </p>
+            <div id="calMotionPool" class="sources-audit-list"></div>
+          </div>
+        </details>
+
+        <details id="calImportDetails" class="action-drawer">
+          <summary>Termine aus Ratsportal oder Kalender übernehmen</summary>
+          <div style="margin-top:10px;">
+            <div style="margin-bottom:10px;">
+              <button type="button" id="btnImportOparlSessions" class="btn-secondary btn-small">
+                Sitzungen direkt aus dem Ratsportal laden
+              </button>
+            </div>
+            <label class="dropzone dropzone-compact" for="calIcsFile" style="margin-bottom:8px;">
+              <input id="calIcsFile" type="file" accept=".ics,text/calendar" hidden />
+              <strong>Kalenderdatei (.ics) übernehmen</strong>
+              <span>Aus Google Kalender, Outlook oder dem Ratsportal Ihrer Stadt</span>
+            </label>
+            <div class="inline-form" style="margin-bottom:10px;">
+              <input id="calIcsUrl" type="url" aria-label="Kalender-Adresse (.ics)" placeholder="Oder .ics-Adresse aus Google Kalender oder dem Ratsportal einfügen …" />
+              <button type="button" id="btnImportIcsUrl" class="btn-secondary btn-small">Übernehmen</button>
+            </div>
+            <a href="/api/calendar/export.ics" class="btn-secondary btn-small" style="display:inline-block;text-decoration:none;">
+              Kompletten Kalender inkl. Antragsfristen (.ics) herunterladen
+            </a>
+          </div>
+        </details>
       </div>
-      <div class="form-grid-2">
-        <div class="field">
-          <label for="calDate">Sitzungsdatum *</label>
-          <input id="calDate" type="date" />
-        </div>
-        <div class="field">
-          <label for="calTime">Uhrzeit</label>
-          <input id="calTime" type="text" value="18:00" placeholder="18:00" />
-        </div>
-      </div>
-      <div class="field">
-        <label for="calLocation">Ort / Sitzungssaal (optional)</label>
-        <input id="calLocation" type="text" placeholder="z. B. Rathaus, Großer Sitzungssaal" />
-      </div>
-      <div id="calStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
-      <button type="button" id="btnAddCalSession" class="btn-primary">Sitzung speichern</button>
-
-      <hr class="divider" />
-
-      <div class="panel-header" style="margin-bottom:8px;">
-        <h2 class="ui-subhead">Offene Anträge zuordnen</h2>
-        <span id="calUnassignedBadge" class="count-pill">0 offen</span>
-      </div>
-      <p class="helper-text" style="margin-bottom:8px;">
-        Ziehen Sie einen Antrag direkt auf eine Sitzung im Kalender — oder wählen Sie die passende Sitzung im Auswahlfeld.
-      </p>
-      <div id="calMotionPool" class="sources-audit-list"></div>
-
-      <details class="prof-group" style="margin-top:14px;">
-        <summary>Termine aus Ratsportal oder Kalender übernehmen</summary>
-        <p class="helper-text" style="margin:8px 0;">
-          Übernimmt anstehende Sitzungen samt Tagesordnung direkt aus dem Ratsportal Ihrer Stadt oder aus Google Kalender / Outlook.
-        </p>
-        <div style="margin-bottom:10px;">
-          <button type="button" id="btnImportOparlSessions" class="btn-secondary btn-small">
-            Sitzungen direkt aus dem Ratsportal laden
-          </button>
-        </div>
-        <label class="dropzone dropzone-compact" for="calIcsFile" style="margin-bottom:8px;">
-          <input id="calIcsFile" type="file" accept=".ics,text/calendar" hidden />
-          <strong>Kalenderdatei (.ics) übernehmen</strong>
-          <span>Aus Google Kalender, Outlook oder dem Ratsportal Ihrer Stadt</span>
-        </label>
-        <div class="inline-form" style="margin-bottom:10px;">
-          <input id="calIcsUrl" type="url" aria-label="Kalender-Adresse (.ics)" placeholder="Oder .ics-Adresse aus Google Kalender oder dem Ratsportal einfügen …" />
-          <button type="button" id="btnImportIcsUrl" class="btn-secondary btn-small">Übernehmen</button>
-        </div>
-        <a href="/api/calendar/export.ics" class="btn-secondary btn-small" style="display:inline-block;text-decoration:none;">
-          Kompletten Kalender inkl. Antragsfristen (.ics) herunterladen
-        </a>
-      </details>
-    </section>
-
-    <section class="panel panel-output">
-      <div id="calNextSessionBar" class="jurisdiction-card hidden" style="margin-bottom:14px;"></div>
 
       <div class="section-title-row" style="margin-bottom:12px;">
         <div class="cal-nav-row">
@@ -841,7 +853,6 @@
         <div class="cal-legend">
           <span><i class="cal-dot cal-dot-session"></i> Sitzung</span>
           <span><i class="cal-dot cal-dot-deadline"></i> Antragsfrist</span>
-          <span id="calSessionCountBadge" class="count-pill">0 Sitzungen</span>
         </div>
       </div>
 
@@ -850,16 +861,16 @@
       <hr class="divider" />
 
       <div class="section-title-row" style="margin-bottom:10px;">
-        <h2 class="ui-subhead">Sitzungsdetails &amp; zugeordnete Anträge</h2>
-        <span class="helper-text" style="margin:0;">Klicken Sie auf einen Tag im Kalender, um ein Datum vorzuwählen</span>
+        <h3 class="ui-subhead" style="margin:0;">Sitzungsdetails &amp; zugeordnete Anträge</h3>
+        <span class="helper-text" style="margin:0;">Tag anklicken, um eine Sitzung anzulegen</span>
       </div>
       <div id="calSessionList" class="sources-audit-list"></div>
     </section>
   </div><!-- /workspace -->
 
   <!-- MODE 4: BESCHLUSS-TRACKER (CONTROLLING & WIEDERVORLAGE) -->
-  <div class="workspace hidden" id="mode-tracker" style="grid-template-columns:1fr;">
-    <section class="panel panel-output">
+  <div class="workspace workspace-single hidden" id="mode-tracker">
+    <section class="panel panel-focus">
       <div class="section-title-row" style="margin-bottom:10px;">
         <div>
           <h2 style="margin:0;">Unsere Anträge &amp; Wiedervorlagen</h2>
@@ -1196,108 +1207,15 @@
     </section>
   </div><!-- /workspace -->
 
-  <!-- MODE 7: UNTERLAGEN (INKL. KATEGORIEN & EINGEBUNDENER HAUSHALTS-SUCHE) -->
-  <div class="workspace hidden" id="mode-bibliothek">
-    <section class="panel panel-input">
-      <div class="panel-header">
+  <!-- MODE 7: UNTERLAGEN (1-SPALTEN-FOKUS: SUCHE & LISTE ZUERST, HOCHLADEN AUF KLICK) -->
+  <div class="workspace workspace-single hidden" id="mode-bibliothek">
+    <section class="panel panel-focus">
+      <div class="panel-header" style="margin-bottom:10px;">
         <h2>Unterlagen &amp; Haushalt</h2>
         <span id="libCountBadge" class="count-pill">0 Dokumente</span>
       </div>
-      <p class="helper-text">
-        Alle Unterlagen Ihrer Fraktion an einem Ort: Haushaltspläne, Wahlprogramm, Satzungen, Vorlagen und Beschlüsse — automatisch miteinander verknüpft.
-      </p>
-      <div class="field">
-        <label for="libSearch">Volltextsuche über alle Unterlagen</label>
-        <input id="libSearch" type="text" placeholder="z. B. Radweg, Grundschule, Produktkonto, DS 0118 …" />
-      </div>
-      <details class="prof-group" style="margin-bottom:10px;">
-        <summary>Detailfilter (Dokumenttyp, Ebene &amp; Umfang)</summary>
-        <div class="form-grid-2" style="margin-top:8px;">
-          <div class="field">
-            <label for="libType">Dokumenttyp</label>
-            <select id="libType">
-              <option value="">Alle Typen</option>
-              <option value="manifesto_pdf">Wahlprogramm / Koalitionsvertrag</option>
-              <option value="satzung_pdf">Hauptsatzung &amp; Geschäftsordnung</option>
-              <option value="konzept_pdf">Fachkonzept / Kommunaler Plan</option>
-              <option value="vorlage_pdf">Sitzungsvorlage / Tagesordnung</option>
-              <option value="beschluss_pdf">Ratsbeschluss / Eigener Antrag</option>
-              <option value="archive_pdf">Haushalt / Sonstiges PDF</option>
-              <option value="ris_html">Webseite / Ratsvorlage</option>
-              <option value="oparl_archive">Ratsinformationssystem</option>
-              <option value="bund_dip">Bundestags-Drucksache</option>
-              <option value="base_source">Basisquelle (Amt/Recht/Förderung)</option>
-              <option value="media_source">Zeitung / Regionalmedium</option>
-              <option value="demo_archive">Beispieldaten</option>
-            </select>
-          </div>
-          <label class="checkbox-row" style="margin-top:24px;">
-            <input id="libOnlyBudgets" type="checkbox" />
-            <span>Nur <strong>Haushalte</strong></span>
-          </label>
-        </div>
-        <div class="form-grid-2">
-          <div class="field" style="margin-bottom:0;">
-            <label for="libLevel">Ebene</label>
-            <select id="libLevel">
-              <option value="">Alle 4 Ebenen</option>
-              <option value="kommune">Kommune</option>
-              <option value="kreis">Kreis</option>
-              <option value="land">Land</option>
-              <option value="bund">Bund</option>
-            </select>
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <label for="libScope">Umfang</label>
-            <select id="libScope">
-              <option value="all">Alle Kommunen &amp; Ebenen</option>
-              <option value="city">Nur aktuelle Kommune</option>
-            </select>
-          </div>
-        </div>
-      </details>
-      <hr class="divider" />
-      <div class="field">
-        <label for="libUploadCategory">Neue Unterlage hinzufügen (Kategorie)</label>
-        <select id="libUploadCategory">
-          <option value="haushalt">Haushaltsplan &amp; Stellenplan (komplett, alle Seiten)</option>
-          <option value="wahlprogramm">Wahlprogramm / Koalitionsvertrag</option>
-          <option value="geschaeftsordnung">Hauptsatzung &amp; Geschäftsordnung</option>
-          <option value="fachkonzept">Fachkonzept / Kommunaler Plan</option>
-          <option value="sitzungsvorlage">Sitzungsvorlage / Tagesordnung</option>
-          <option value="beschluss">Ratsbeschluss / Eigener Antrag</option>
-          <option value="sonstiges">Sonstiges PDF-Dokument</option>
-        </select>
-      </div>
-      <div id="libUploadBudgetMeta" class="form-grid-2">
-        <div class="field">
-          <label for="libUploadLevel">Ebene</label>
-          <select id="libUploadLevel">
-            <option value="kommune">Kommune</option>
-            <option value="kreis">Landkreis</option>
-            <option value="land">Bundesland</option>
-            <option value="bund">Bund</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="libUploadYear">Haushaltsjahr</label>
-          <input id="libUploadYear" type="text" value="2026" />
-        </div>
-      </div>
-      <label class="dropzone dropzone-compact" for="libPdfInput">
-        <input id="libPdfInput" type="file" accept="application/pdf,.pdf" multiple hidden />
-        <strong>PDF-Dateien in die Unterlagen hochladen (mehrere möglich)</strong>
-        <span>Wird vollständig eingelesen &amp; automatisch nach Kategorie einsortiert</span>
-      </label>
-      <div class="inline-form" style="margin-top:8px;">
-        <input id="libUrlInput" type="url" aria-label="Internetadresse zu den Unterlagen hinzufügen" placeholder="Link (Webseite oder PDF) hinzufügen …" />
-        <button type="button" id="btnLibAddUrl" class="btn-secondary">Hinzufügen</button>
-      </div>
-      <div id="libStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-    </section>
 
-    <section class="panel panel-output">
-      <div class="cat-pills-bar" id="libCategoryPills" role="tablist" aria-label="Unterlagen nach Kategorie filtern">
+      <div class="cat-pills-bar" id="libCategoryPills" role="tablist" aria-label="Unterlagen nach Kategorie filtern" style="margin-bottom:10px;">
         <button type="button" class="cat-pill active" data-lib-cat="all">Alle</button>
         <button type="button" class="cat-pill" data-lib-cat="haushalt">Haushalt &amp; Finanzen</button>
         <button type="button" class="cat-pill" data-lib-cat="wahlprogramm">Wahlprogramm</button>
@@ -1307,12 +1225,105 @@
         <button type="button" class="cat-pill" data-lib-cat="portale">Presse &amp; Portale</button>
       </div>
 
+      <div class="field" style="margin-bottom:12px;">
+        <input id="libSearch" type="search" aria-label="Volltextsuche über alle Unterlagen" placeholder="Unterlagen durchsuchen (z. B. Radweg, Grundschule, Produktkonto, DS 0118 …)" />
+      </div>
+
+      <div class="calm-drawers" style="margin-bottom:14px;">
+        <details id="libUploadDetails" class="action-drawer">
+          <summary><strong>+ Unterlage hochladen</strong> <span class="helper-text">(PDF oder Link hinzufügen)</span></summary>
+          <div style="margin-top:12px;">
+            <div class="field">
+              <label for="libUploadCategory">Kategorie</label>
+              <select id="libUploadCategory">
+                <option value="haushalt">Haushaltsplan &amp; Stellenplan (komplett, alle Seiten)</option>
+                <option value="wahlprogramm">Wahlprogramm / Koalitionsvertrag</option>
+                <option value="geschaeftsordnung">Hauptsatzung &amp; Geschäftsordnung</option>
+                <option value="fachkonzept">Fachkonzept / Kommunaler Plan</option>
+                <option value="sitzungsvorlage">Sitzungsvorlage / Tagesordnung</option>
+                <option value="beschluss">Ratsbeschluss / Eigener Antrag</option>
+                <option value="sonstiges">Sonstiges PDF-Dokument</option>
+              </select>
+            </div>
+            <div id="libUploadBudgetMeta" class="form-grid-2">
+              <div class="field">
+                <label for="libUploadLevel">Ebene</label>
+                <select id="libUploadLevel">
+                  <option value="kommune">Kommune</option>
+                  <option value="kreis">Landkreis</option>
+                  <option value="land">Bundesland</option>
+                  <option value="bund">Bund</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="libUploadYear">Haushaltsjahr</label>
+                <input id="libUploadYear" type="text" value="2026" />
+              </div>
+            </div>
+            <label class="dropzone dropzone-compact" for="libPdfInput">
+              <input id="libPdfInput" type="file" accept="application/pdf,.pdf" multiple hidden />
+              <strong>PDF-Dateien in die Unterlagen hochladen (mehrere möglich)</strong>
+              <span>Wird vollständig eingelesen &amp; automatisch einsortiert</span>
+            </label>
+            <div class="inline-form" style="margin-top:8px;">
+              <input id="libUrlInput" type="url" aria-label="Internetadresse zu den Unterlagen hinzufügen" placeholder="Oder Link (Webseite oder PDF) hinzufügen …" />
+              <button type="button" id="btnLibAddUrl" class="btn-secondary">Hinzufügen</button>
+            </div>
+            <div id="libStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+          </div>
+        </details>
+
+        <details id="libFilterDetails" class="action-drawer">
+          <summary>Erweiterte Filter (Dokumenttyp, Ebene &amp; Umfang)</summary>
+          <div class="form-grid-2" style="margin-top:10px;">
+            <div class="field">
+              <label for="libType">Dokumenttyp</label>
+              <select id="libType">
+                <option value="">Alle Typen</option>
+                <option value="manifesto_pdf">Wahlprogramm / Koalitionsvertrag</option>
+                <option value="satzung_pdf">Hauptsatzung &amp; Geschäftsordnung</option>
+                <option value="konzept_pdf">Fachkonzept / Kommunaler Plan</option>
+                <option value="vorlage_pdf">Sitzungsvorlage / Tagesordnung</option>
+                <option value="beschluss_pdf">Ratsbeschluss / Eigener Antrag</option>
+                <option value="archive_pdf">Haushalt / Sonstiges PDF</option>
+                <option value="ris_html">Webseite / Ratsvorlage</option>
+                <option value="oparl_archive">Ratsinformationssystem</option>
+                <option value="bund_dip">Bundestags-Drucksache</option>
+                <option value="base_source">Basisquelle (Amt/Recht/Förderung)</option>
+                <option value="media_source">Zeitung / Regionalmedium</option>
+                <option value="demo_archive">Beispieldaten</option>
+              </select>
+            </div>
+            <label class="checkbox-row" style="margin-top:24px;">
+              <input id="libOnlyBudgets" type="checkbox" />
+              <span>Nur <strong>Haushalte</strong></span>
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <div class="field" style="margin-bottom:0;">
+              <label for="libLevel">Ebene</label>
+              <select id="libLevel">
+                <option value="">Alle 4 Ebenen</option>
+                <option value="kommune">Kommune</option>
+                <option value="kreis">Kreis</option>
+                <option value="land">Land</option>
+                <option value="bund">Bund</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="libScope">Umfang</label>
+              <select id="libScope">
+                <option value="all">Alle Kommunen &amp; Ebenen</option>
+                <option value="city">Nur aktuelle Kommune</option>
+              </select>
+            </div>
+          </div>
+        </details>
+      </div>
+
       <!-- EINGEBUNDENE HAUSHALTSSTELLEN- & PRODUKTKONTEN-SUCHE -->
-      <div id="libBudgetSearchBox" class="jurisdiction-card hidden" style="margin-bottom:14px;">
-        <h3 class="ui-subhead">Haushaltsstellen, Produktkonten &amp; Euro-Ansätze durchsuchen</h3>
-        <p class="helper-text" style="margin:0 0 8px;">
-          Sucht gezielt in allen hinterlegten Haushaltsplänen nach Produktkonten, Beträgen und Seitenzahlen — Treffer lassen sich per Klick als Deckungsquelle in Ihren Antrag übernehmen.
-        </p>
+      <div id="libBudgetSearchBox" class="calm-card hidden" style="margin-bottom:14px;">
+        <h3 class="ui-subhead" style="margin:0 0 8px;">Haushaltsstellen &amp; Produktkonten durchsuchen</h3>
         <div class="inline-form">
           <input id="libBudgetQueryInput" type="text" placeholder="Stichwort im Haushalt (z. B. Stadtgrün, Radweg, Grundschule, Feuerwehr) …" aria-label="Stichwort im Haushalt suchen" />
           <button type="button" id="btnLibBudgetSearch" class="btn-primary compact-control" style="width:auto;margin:0;">Haushaltsstellen suchen</button>
@@ -1331,8 +1342,8 @@
     </section>
   </div><!-- /workspace -->
 
-  <!-- MODE 11: KONTAKTE (FRAKTION, SACHKUNDIGE, VERWALTUNG & PRESSE/VEREINE) -->
-  <div class="workspace hidden" id="mode-kontakte">
+  <!-- MODE 11: KONTAKTE (1-SPALTEN-FOKUS: VERZEICHNIS ZUERST, FORMULAR AUF KLICK) -->
+  <div class="workspace workspace-single hidden" id="mode-kontakte">
     <div class="profile-tabs-header">
       <div class="inline-mode-switch" role="tablist" aria-label="Fraktionsbereich wählen">
         <button type="button" data-switch-mode="profil">Fraktionsprofil &amp; Übergabe</button>
@@ -1340,200 +1351,188 @@
         <button type="button" data-switch-mode="settings">Konto &amp; Einstellungen</button>
       </div>
     </div>
-    <section class="panel panel-input">
-      <div class="panel-header">
-        <h2 id="contactFormHeading">Kontakt hinterlegen</h2>
-        <span class="law-pill">Fraktion &amp; Rathaus</span>
-      </div>
-      <p class="helper-text">
-        Hinterlegen Sie Ratsmitglieder, sachkundige Bürgerinnen und Bürger sowie Ansprechpartner in Verwaltung, Ratsbüro, Fachämtern oder Lokalpresse. Fraktionsmitglieder werden bei Zuständigkeiten &amp; Vertretungen automatisch vorgeschlagen.
-      </p>
-      <div class="field">
-        <label for="cntName">Name oder Dienststelle *</label>
-        <input id="cntName" type="text" placeholder="z. B. Lisa Schneider oder Ratsbüro / Sitzungsdienst" />
-      </div>
-      <div class="form-grid-2">
-        <div class="field">
-          <label for="cntCategory">Bereich</label>
-          <select id="cntCategory">
-            <option value="fraktion">Fraktion &amp; Ratsmitglieder</option>
-            <option value="sachkundig">Sachkundige Bürger/innen</option>
-            <option value="verwaltung">Verwaltung &amp; Fachämter</option>
-            <option value="presse_vereine">Presse, Vereine &amp; Verbände</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="cntRole">Funktion / Fachamt</label>
-          <input id="cntRole" type="text" placeholder="z. B. Stellv. Vorsitz / Tiefbauamt" />
-        </div>
-      </div>
-      <div class="field">
-        <label for="cntCommittee">Ausschuss / Zuständigkeit (optional)</label>
-        <input id="cntCommittee" type="text" placeholder="z. B. Verkehrsausschuss, Straßenbeleuchtung" />
-      </div>
-      <div class="form-grid-2">
-        <div class="field">
-          <label for="cntPhone">Telefon / Mobil</label>
-          <input id="cntPhone" type="tel" placeholder="z. B. 0171 1234567" />
-        </div>
-        <div class="field">
-          <label for="cntEmail">E-Mail-Adresse</label>
-          <input id="cntEmail" type="email" placeholder="name@beispiel.de" />
-        </div>
-      </div>
-      <div class="field">
-        <label for="cntNotes">Notizen / Vertretungs-Info (optional)</label>
-        <textarea id="cntNotes" rows="2" placeholder="z. B. Vertritt Max M. im Bauausschuss; telefonisch ab 16:30 Uhr erreichbar"></textarea>
-      </div>
-      <div id="cntStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button type="button" id="btnSaveContact" class="btn-primary" style="margin-top:0;">Kontakt speichern</button>
-        <button type="button" id="btnCancelContactEdit" class="btn-secondary hidden">Abbrechen</button>
-      </div>
-    </section>
-
-    <section class="panel panel-output">
-      <div class="section-title-row" style="margin-bottom:10px;">
+    <section class="panel panel-focus">
+      <div class="panel-header" style="margin-bottom:10px;">
         <h2>Kontaktbuch</h2>
         <span id="cntCountBadge" class="count-pill">0 Kontakte</span>
       </div>
-      <div class="cat-pills-bar" id="cntCategoryPills" role="tablist" aria-label="Kontakte nach Bereich filtern">
+
+      <div class="cat-pills-bar" id="cntCategoryPills" role="tablist" aria-label="Kontakte nach Bereich filtern" style="margin-bottom:10px;">
         <button type="button" class="cat-pill active" data-cnt-cat="">Alle</button>
         <button type="button" class="cat-pill" data-cnt-cat="fraktion">Fraktion &amp; Rat</button>
         <button type="button" class="cat-pill" data-cnt-cat="sachkundig">Sachkundige</button>
         <button type="button" class="cat-pill" data-cnt-cat="verwaltung">Verwaltung &amp; Ämter</button>
         <button type="button" class="cat-pill" data-cnt-cat="presse_vereine">Presse &amp; Vereine</button>
       </div>
+
       <div class="field" style="margin-bottom:12px;">
         <input id="cntSearchInput" type="search" aria-label="Kontakte durchsuchen" placeholder="Name, Amt, Ausschuss, Telefon oder Stichwort suchen …" />
       </div>
+
+      <details id="contactFormDetails" class="action-drawer" style="margin-bottom:16px;">
+        <summary><strong id="contactFormHeading">+ Neuen Kontakt eintragen</strong></summary>
+        <div style="margin-top:12px;">
+          <div class="field">
+            <label for="cntName">Name oder Dienststelle *</label>
+            <input id="cntName" type="text" placeholder="z. B. Lisa Schneider oder Ratsbüro / Sitzungsdienst" />
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="cntCategory">Bereich</label>
+              <select id="cntCategory">
+                <option value="fraktion">Fraktion &amp; Ratsmitglieder</option>
+                <option value="sachkundig">Sachkundige Bürger/innen</option>
+                <option value="verwaltung">Verwaltung &amp; Fachämter</option>
+                <option value="presse_vereine">Presse, Vereine &amp; Verbände</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cntRole">Funktion / Fachamt</label>
+              <input id="cntRole" type="text" placeholder="z. B. Stellv. Vorsitz / Tiefbauamt" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cntCommittee">Ausschuss / Zuständigkeit (optional)</label>
+            <input id="cntCommittee" type="text" placeholder="z. B. Verkehrsausschuss, Straßenbeleuchtung" />
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="cntPhone">Telefon / Mobil</label>
+              <input id="cntPhone" type="tel" placeholder="z. B. 0171 1234567" />
+            </div>
+            <div class="field">
+              <label for="cntEmail">E-Mail-Adresse</label>
+              <input id="cntEmail" type="email" placeholder="name@beispiel.de" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cntNotes">Notizen / Vertretungs-Info (optional)</label>
+            <textarea id="cntNotes" rows="2" placeholder="z. B. Vertritt Max M. im Bauausschuss; telefonisch ab 16:30 Uhr erreichbar"></textarea>
+          </div>
+          <div id="cntStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" id="btnSaveContact" class="btn-primary compact-control" style="width:auto;margin:0;">Kontakt speichern</button>
+            <button type="button" id="btnCancelContactEdit" class="btn-secondary hidden">Abbrechen</button>
+          </div>
+        </div>
+      </details>
+
       <div id="cntList" class="sources-audit-list"></div>
     </section>
   </div><!-- /#mode-kontakte -->
 
-  <!-- MODE 8: TAGES-RADAR & AKTUELLE THEMEN -->
-  <div class="workspace hidden" id="mode-radar">
+  <!-- MODE 8: TAGES-RADAR & AKTUELLE THEMEN (1-SPALTEN-FOKUS) -->
+  <div class="workspace workspace-single hidden" id="mode-radar">
     <div class="profile-tabs-header">
       <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen">
         <button type="button" data-switch-mode="uebersicht">Heute</button>
         <button type="button" class="active" data-switch-mode="radar">Themen-Radar &amp; Lokalpresse</button>
       </div>
     </div>
-    <section class="panel panel-input">
-      <div class="panel-header">
-        <h2>Themen-Radar &amp; Lokalpresse</h2>
-        <span class="law-pill">Lokalpresse &amp; Themen</span>
+
+    <section class="panel panel-focus">
+      <div class="section-title-row" style="margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;">Themen-Radar &amp; Lokalpresse</h2>
+          <span class="helper-text" style="margin:2px 0 0;display:block;">Aktuelle Meldungen aus Ihrer Region mit passenden Antragsideen</span>
+        </div>
+        <div class="doc-actions">
+          <button type="button" id="btnRunRadarNow" class="btn-primary compact-control" style="width:auto;margin:0;">
+            Tages-Übersicht erstellen
+          </button>
+          <select id="radarHistorySelect" class="select-compact" aria-label="Frühere Übersichten">
+            <option value="">Frühere Übersichten (0)</option>
+          </select>
+          <button type="button" id="btnDownloadRadarDocx" class="btn-secondary btn-small btn-docx">Word (.docx)</button>
+          <button type="button" id="btnSendRadarWebhook" class="btn-link">In Chat senden</button>
+        </div>
       </div>
-      <p class="helper-text">
-        Liest tagesaktuelle Meldungen aus Lokal- und Regionalnachrichten für Ihre Kommune, gleicht sie mit Ihren Unterlagen und den Haushalten ab und schlägt konkrete Anträge vor.
-      </p>
 
-      <label class="checkbox-row" style="margin:6px 0 12px;">
-        <input id="radarIncludeNews" type="checkbox" checked />
-        <span><strong>Tagesaktuelle Lokal- &amp; Regionalnachrichten</strong> automatisch auswerten</span>
-      </label>
-
-      <div class="field">
-        <label for="radarTopics">Eigene Schwerpunktthemen (optional, kommagetrennt)</label>
-        <textarea id="radarTopics" rows="2" placeholder="Leer = Schwerpunkte aus Ihrem Profil (z. B. Radwege, Grundschulen, Hitzeschutz)"></textarea>
-      </div>
-
-      <button type="button" id="btnRunRadarNow" class="btn-primary" style="margin-bottom:14px;">
-        Tages-Übersicht jetzt erstellen
-      </button>
       <div id="radarStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+      <div id="radarBriefingEmpty" class="helper-text" style="margin-bottom:14px;">Noch keine Übersicht geladen. Klicken Sie oben auf „Tages-Übersicht erstellen“, um aktuelle Meldungen aus Ihrer Region auszuwerten.</div>
+      <div id="radarBriefingCards" class="sources-audit-list" style="margin-bottom:18px;"></div>
 
-      <details class="prof-group" style="margin-bottom:10px;">
-        <summary>Zeitplan &amp; eigene Nachrichten-Quelle (optional)</summary>
-        <div class="form-grid-2" style="margin-top:8px;">
-          <label class="checkbox-row" style="margin-top:8px;">
-            <input id="radarEnabled" type="checkbox" />
-            <span><strong>Täglich automatisch</strong></span>
-          </label>
-          <div class="field">
-            <label for="radarTime">Uhrzeit (HH:MM)</label>
-            <input id="radarTime" type="text" value="07:30" placeholder="07:30" />
+      <div class="calm-drawers">
+        <details class="action-drawer">
+          <summary><strong>Themen, Zeitplan &amp; eigene Nachrichten-Quelle</strong></summary>
+          <div style="margin-top:12px;">
+            <label class="checkbox-row" style="margin:0 0 10px;">
+              <input id="radarIncludeNews" type="checkbox" checked />
+              <span><strong>Tagesaktuelle Lokal- &amp; Regionalnachrichten</strong> automatisch auswerten</span>
+            </label>
+            <div class="field">
+              <label for="radarTopics">Eigene Schwerpunktthemen (optional, kommagetrennt)</label>
+              <textarea id="radarTopics" rows="2" placeholder="Leer = Schwerpunkte aus Ihrem Profil (z. B. Radwege, Grundschulen, Hitzeschutz)"></textarea>
+            </div>
+            <div class="form-grid-2">
+              <label class="checkbox-row" style="margin-top:8px;">
+                <input id="radarEnabled" type="checkbox" />
+                <span><strong>Täglich automatisch</strong></span>
+              </label>
+              <div class="field">
+                <label for="radarTime">Uhrzeit (HH:MM)</label>
+                <input id="radarTime" type="text" value="07:30" placeholder="07:30" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="radarCustomRssUrl">Eigene Nachrichten-Adresse (RSS) Ihrer Lokalzeitung (optional)</label>
+              <input id="radarCustomRssUrl" type="url" placeholder="https://… (z. B. Feed-Adresse der Lokalredaktion)" />
+            </div>
+            <label class="checkbox-row" style="margin:4px 0 10px;">
+              <input id="radarSyncLive" type="checkbox" />
+              <span>Zusätzlich <strong>aktuelle Ratsvorlagen</strong> aus verknüpften Portalen abrufen</span>
+            </label>
+            <div class="doc-actions">
+              <button type="button" id="btnSaveRadar" class="btn-secondary btn-small">Zeitplan &amp; Quellen speichern</button>
+              <button type="button" id="btnRadarToBudget" class="btn-link">Zu Unterlagen &amp; Haushalt →</button>
+            </div>
           </div>
-        </div>
-        <div class="field">
-          <label for="radarCustomRssUrl">Eigene Nachrichten-Adresse (RSS) Ihrer Lokalzeitung (optional)</label>
-          <input id="radarCustomRssUrl" type="url" placeholder="https://… (z. B. Feed-Adresse der Lokalredaktion)" />
-        </div>
-        <label class="checkbox-row" style="margin:4px 0 8px;">
-          <input id="radarSyncLive" type="checkbox" />
-          <span>Zusätzlich <strong>aktuelle Ratsvorlagen</strong> aus verknüpften Portalen abrufen</span>
-        </label>
-        <button type="button" id="btnSaveRadar" class="btn-secondary btn-small">Zeitplan &amp; Quellen speichern</button>
-      </details>
+        </details>
 
-      <details class="prof-group" style="margin-bottom:10px;">
-        <summary>Automatische Nachricht an Ihren Fraktions-Chat (Slack, Discord, Teams, E-Mail)</summary>
-        <p class="helper-text" style="margin:8px 0;">
-          Wählen Sie Ihren Dienst aus — so landet die tägliche Übersicht morgens automatisch im Fraktions-Chat oder im Postfach:
-        </p>
-        <div class="source-tabs" style="margin-bottom:8px;">
-          <button type="button" class="stab active" data-hook-tpl="slack">Slack</button>
-          <button type="button" class="stab" data-hook-tpl="discord">Discord</button>
-          <button type="button" class="stab" data-hook-tpl="teams">Teams / Chat</button>
-          <button type="button" class="stab" data-hook-tpl="n8n">E-Mail / Weiterleitung</button>
-        </div>
-        <div id="hookHelpText" class="helper-text jurisdiction-card">
-          <strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ Ihren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse unten einfügen und testen.
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label for="radarWebhookUrl">Empfangs-Adresse für Nachrichten <span id="radarWebhookStatus" class="helper-text"></span></label>
-          <div class="inline-form">
-            <input id="radarWebhookUrl" type="password" placeholder="Empfangs-Adresse hier einfügen …" autocomplete="off" />
-            <button type="button" id="btnTestWebhook" class="btn-secondary btn-small">Test senden</button>
+        <details class="action-drawer">
+          <summary>Automatische Nachricht an Ihren Fraktions-Chat (Slack, Discord, Teams, E-Mail)</summary>
+          <div style="margin-top:10px;">
+            <div class="source-tabs" style="margin-bottom:8px;">
+              <button type="button" class="stab active" data-hook-tpl="slack">Slack</button>
+              <button type="button" class="stab" data-hook-tpl="discord">Discord</button>
+              <button type="button" class="stab" data-hook-tpl="teams">Teams / Chat</button>
+              <button type="button" class="stab" data-hook-tpl="n8n">E-Mail / Weiterleitung</button>
+            </div>
+            <div id="hookHelpText" class="helper-text jurisdiction-card">
+              <strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ Ihren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse unten einfügen und testen.
+            </div>
+            <div class="field" style="margin-top:8px;">
+              <label for="radarWebhookUrl">Empfangs-Adresse für Nachrichten <span id="radarWebhookStatus" class="helper-text"></span></label>
+              <div class="inline-form">
+                <input id="radarWebhookUrl" type="password" placeholder="Empfangs-Adresse hier einfügen …" autocomplete="off" />
+                <button type="button" id="btnTestWebhook" class="btn-secondary btn-small">Test senden</button>
+              </div>
+            </div>
           </div>
-        </div>
-      </details>
+        </details>
 
-      <details class="prof-group" style="margin-bottom:10px;">
-        <summary>Weitere Quellen: Ratsinfosystem &amp; Bundestag (optional)</summary>
-        <div class="field" style="margin-top:8px;">
-          <label for="radarOparlUrl">Internetadresse des Ratsinformationssystems (optional)</label>
-          <input id="radarOparlUrl" type="url" placeholder="z. B. Adresse Ihres öffentlichen Ratsportals" />
-        </div>
-        <div class="field">
-          <label for="radarRisHtmlUrl">Übersichtsseite für Ratsvorlagen (optional)</label>
-          <input id="radarRisHtmlUrl" type="url" placeholder="Link zur Vorlagen-Übersicht Ihrer Stadt" />
-        </div>
-        <div class="field">
-          <label for="radarDipKey">Zugangsschlüssel für Bundestags-Drucksachen (optional) <span id="radarDipStatus" class="helper-text"></span></label>
-          <input id="radarDipKey" type="password" placeholder="Optionaler Zugangsschlüssel des Bundestags" autocomplete="off" />
-        </div>
-      </details>
-
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span class="helper-text" style="margin:0;">Haushaltspläne hinterlegen?</span>
-        <button type="button" id="btnRadarToBudget" class="btn-link">Zu Unterlagen &amp; Haushalt →</button>
+        <details class="action-drawer">
+          <summary>Weitere Quellen: Ratsinfosystem, Bundestag &amp; 4 Ebenen (optional)</summary>
+          <div style="margin-top:10px;">
+            <div class="field">
+              <label for="radarOparlUrl">Internetadresse des Ratsinformationssystems (optional)</label>
+              <input id="radarOparlUrl" type="url" placeholder="z. B. Adresse Ihres öffentlichen Ratsportals" />
+            </div>
+            <div class="field">
+              <label for="radarRisHtmlUrl">Übersichtsseite für Ratsvorlagen (optional)</label>
+              <input id="radarRisHtmlUrl" type="url" placeholder="Link zur Vorlagen-Übersicht Ihrer Stadt" />
+            </div>
+            <div class="field">
+              <label for="radarDipKey">Zugangsschlüssel für Bundestags-Drucksachen (optional) <span id="radarDipStatus" class="helper-text"></span></label>
+              <input id="radarDipKey" type="password" placeholder="Optionaler Zugangsschlüssel des Bundestags" autocomplete="off" />
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin:8px 0;">
+              <button type="button" id="btnSeed4Levels" class="btn-link">Beispiel-Haushalte (4 Ebenen) laden</button>
+            </div>
+            <div id="levelsGrid" class="ideas-grid"></div>
+          </div>
+        </details>
       </div>
-    </section>
-
-    <section class="panel panel-output">
-      <div class="section-block">
-        <div class="section-title-row">
-          <h2>Tagesaktuelle Themen &amp; Antragsideen</h2>
-          <div class="doc-actions">
-            <select id="radarHistorySelect" class="select-compact" aria-label="Frühere Übersichten">
-              <option value="">Frühere Übersichten (0)</option>
-            </select>
-            <button type="button" id="btnSendRadarWebhook" class="btn-secondary btn-small">In Fraktions-Chat senden</button>
-            <button type="button" id="btnDownloadRadarDocx" class="btn-secondary btn-small btn-docx">Als Word-Dokument</button>
-          </div>
-        </div>
-        <div id="radarBriefingEmpty" class="helper-text">Noch keine Übersicht geladen. Klicken Sie auf „Tages-Übersicht jetzt erstellen“, um aktuelle Meldungen aus Ihrer Region auszuwerten.</div>
-        <div id="radarBriefingCards" class="sources-audit-list"></div>
-      </div>
-
-      <details class="prof-group" style="margin-top:16px;">
-        <summary>Zuständigkeit &amp; hinterlegte Haushalte auf 4 Ebenen (Kommune, Kreis, Land, Bund)</summary>
-        <div style="display:flex;justify-content:flex-end;margin:8px 0;">
-          <button type="button" id="btnSeed4Levels" class="btn-link">Beispiel-Haushalte (4 Ebenen) laden</button>
-        </div>
-        <div id="levelsGrid" class="ideas-grid"></div>
-      </details>
     </section>
   </div><!-- /workspace -->
 

@@ -2361,7 +2361,7 @@ async function init() {
                 </div>`
               )
               .join("")
-          : `<div class="helper-text">Keine Haushaltsstellen zu „${escapeHtml(q)}“ gefunden. Laden Sie links einen Haushaltsplan als PDF hoch oder wählen Sie ein anderes Stichwort.</div>`;
+          : `<div class="helper-text">Keine Haushaltsstellen zu „${escapeHtml(q)}“ gefunden. Laden Sie oben über „+ Unterlage hochladen“ einen Haushaltsplan als PDF hoch oder wählen Sie ein anderes Stichwort.</div>`;
         box.querySelectorAll("[data-lib-budget-use]").forEach((ubtn) => {
           ubtn.addEventListener("click", () => {
             const hit = hits[Number(ubtn.getAttribute("data-lib-budget-use"))];
@@ -2415,7 +2415,7 @@ async function init() {
         : cachedLibItems.filter((it) => classifyLibItemCategory(it) === activeLibCategory);
     el("libCountBadge").textContent = `${items.length} Dokument${items.length === 1 ? "" : "e"}`;
     if (!items.length) {
-      el("libList").innerHTML = `<div class="helper-text">Noch keine Unterlagen in dieser Kategorie. Laden Sie links ein PDF hoch oder fügen Sie einen Link hinzu.</div>`;
+      el("libList").innerHTML = `<div class="helper-text">Noch keine Unterlagen in dieser Kategorie. Klicken Sie oben auf „+ Unterlage hochladen“, um ein PDF oder einen Link hinzuzufügen.</div>`;
       return;
     }
     el("libList").innerHTML = items
@@ -2853,8 +2853,12 @@ async function init() {
       const pickDay = () => {
         const iso = cell.getAttribute("data-cal-day");
         if (el("calDate") && iso) {
+          if (el("calAddSessionDetails")) el("calAddSessionDetails").open = true;
           el("calDate").value = iso;
-          if (el("calTitle")) el("calTitle").focus();
+          if (el("calTitle")) {
+            el("calTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+            el("calTitle").focus();
+          }
         }
       };
       cell.addEventListener("click", (ev) => {
@@ -3444,6 +3448,7 @@ async function init() {
           const sess = sessions.find((x) => Number(x.id) === sid);
           if (!sess) return;
           editingCalSessionId = sid;
+          if (el("calAddSessionDetails")) el("calAddSessionDetails").open = true;
           el("calTitle").value = sess.title || "";
           el("calDate").value = sess.session_date || "";
           el("calTime").value = sess.start_time || "18:00";
@@ -5224,7 +5229,7 @@ async function init() {
     }
 
     if (!cachedContacts.length) {
-      box.innerHTML = `<div class="helper-text">Noch keine Kontakte hinterlegt. Hinterlegen Sie links Ihre Ratsmitglieder, sachkundigen Bürgerinnen und Bürger sowie wichtige Stellen im Rathaus (z. B. Ratsbüro, Kämmerei, Tiefbauamt).</div>`;
+      box.innerHTML = `<div class="helper-text">Noch keine Kontakte hinterlegt. Klicken Sie oben auf „+ Neuen Kontakt eintragen“, um Ratsmitglieder, sachkundige Bürgerinnen und Bürger sowie wichtige Stellen im Rathaus (z. B. Ratsbüro, Kämmerei, Tiefbauamt) zu speichern.</div>`;
       return;
     }
     if (!filtered.length) {
@@ -5268,6 +5273,7 @@ async function init() {
         const c = cachedContacts.find((x) => Number(x.id) === cid);
         if (!c) return;
         editingContactId = cid;
+        if (el("contactFormDetails")) el("contactFormDetails").open = true;
         el("cntName").value = c.name || "";
         el("cntCategory").value = c.category || "fraktion";
         el("cntRole").value = c.role_or_department || "";
@@ -5278,6 +5284,7 @@ async function init() {
         if (el("contactFormHeading")) el("contactFormHeading").textContent = "Kontakt bearbeiten";
         if (el("btnSaveContact")) el("btnSaveContact").textContent = "Änderungen speichern";
         if (el("btnCancelContactEdit")) el("btnCancelContactEdit").classList.remove("hidden");
+        el("cntName").scrollIntoView({ behavior: "smooth", block: "center" });
         el("cntName").focus();
       });
     });
@@ -5300,7 +5307,7 @@ async function init() {
     if (el("cntPhone")) el("cntPhone").value = "";
     if (el("cntEmail")) el("cntEmail").value = "";
     if (el("cntNotes")) el("cntNotes").value = "";
-    if (el("contactFormHeading")) el("contactFormHeading").textContent = "Kontakt hinterlegen";
+    if (el("contactFormHeading")) el("contactFormHeading").textContent = "+ Neuen Kontakt eintragen";
     if (el("btnSaveContact")) el("btnSaveContact").textContent = "Kontakt speichern";
     if (el("btnCancelContactEdit")) el("btnCancelContactEdit").classList.add("hidden");
   }
@@ -5764,6 +5771,7 @@ async function init() {
   }
   if (el("btnKpiOpenTasks")) {
     el("btnKpiOpenTasks").addEventListener("click", () => {
+      if (el("homeTaskAddDetails")) el("homeTaskAddDetails").open = true;
       if (el("homeTasksCard")) el("homeTasksCard").scrollIntoView({ behavior: "smooth", block: "center" });
       if (el("homeTaskTitle")) el("homeTaskTitle").focus();
     });
