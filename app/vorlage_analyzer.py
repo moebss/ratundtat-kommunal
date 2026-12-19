@@ -223,7 +223,8 @@ def analyze_vorlage(payload: Dict[str, Any]) -> Dict[str, Any]:
     query_tokens = {
         w.lower()
         for w in re.findall(r"[A-Za-zÄÖÜäöüß0-9]{4,}", f"{vorlage_title} {vorlage_ref}")
-        if w.lower() not in {"stadt", "gemeinde", "antrag", "vorlage", "beschluss", "verwaltung", "ausschuss", "drucksache", "neubau", "prüfung"}
+        if not w.isdigit()
+        and w.lower() not in {"stadt", "gemeinde", "antrag", "vorlage", "beschluss", "verwaltung", "ausschuss", "drucksache", "neubau", "prüfung", "sitzung", "kosten"}
     }
     related_motions: List[Dict[str, Any]] = []
     if query_tokens:

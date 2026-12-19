@@ -1945,6 +1945,40 @@ async function init() {
     });
   }
 
+  if (el("btnHomeQuickDraft")) {
+    const runQuickDraftFromHome = () => {
+      const qVal = (el("homeQuickTopicInput")?.value || "").trim();
+      activateMode("antrag");
+      if (qVal && el("topicInput")) {
+        el("topicInput").value = qVal;
+        el("homeQuickTopicInput").value = "";
+        if (el("btnGenerate")) el("btnGenerate").click();
+      } else if (el("topicInput")) {
+        el("topicInput").focus();
+      }
+    };
+    el("btnHomeQuickDraft").addEventListener("click", runQuickDraftFromHome);
+    if (el("homeQuickTopicInput")) {
+      el("homeQuickTopicInput").addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          runQuickDraftFromHome();
+        }
+      });
+    }
+  }
+
+  if (el("btnQuickCityJump")) {
+    el("btnQuickCityJump").addEventListener("click", () => {
+      const det = el("quickSetupDetails");
+      if (det) {
+        det.open = true;
+        det.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (el("quickMuniSearch")) setTimeout(() => el("quickMuniSearch").focus(), 120);
+      }
+    });
+  }
+
   // --- Mode 8: Tages-Radar & 4-Ebenen-Monitor ---
   let currentRadarBriefing = null;
 
@@ -4258,7 +4292,7 @@ async function init() {
       const ps = d.profile_summary || {};
       const cnts = d.counts || {};
       if (el("homeFactionHeading") && ps.faction_name) {
-        el("homeFactionHeading").textContent = `${ps.faction_name} · Heute`;
+        el("homeFactionHeading").textContent = ps.faction_name;
       }
       if (el("homeCityBadge") && ps.city) {
         el("homeCityBadge").textContent = `${ps.city} · ${ps.council_type || "Rat"}`;
@@ -4350,7 +4384,7 @@ async function init() {
             const metaBits = [];
             if (s.location) metaBits.push(escapeHtml(s.location));
             if (topCount) metaBits.push(`${topCount} ${topCount === 1 ? "TOP" : "TOPs"}`);
-            metaBits.push(`${motCount} ${motCount === 1 ? "eigener Antrag" : "eigene Anträge"}`);
+            if (motCount > 0) metaBits.push(`${motCount} ${motCount === 1 ? "eigener Antrag" : "eigene Anträge"}`);
             if (s.attendance_notes) metaBits.push(escapeHtml(s.attendance_notes));
             const btnCls = idx === 0 ? "btn-primary btn-small" : "btn-secondary btn-small";
             const btnLbl = topCount ? `Spickzettel öffnen (${topCount} TOPs)` : "Im Ratssaal →";
@@ -4643,13 +4677,12 @@ async function init() {
         ? `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> Nur lokal ausgewertet — keine Daten an externe Cloud-KI gesendet.</div>`
         : `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> ${escapeHtml(engStr)}</div>`;
       el("vorlageHeaderCard").innerHTML = `
-        <h3>Prüfbericht: ${escapeHtml(m.title)} (${escapeHtml(m.city)})</h3>
+        <h3>${escapeHtml(m.title)} (${escapeHtml(m.city)})</h3>
         <div class="jurisdiction-meta">
           <span class="j-tag">${m.page_count || 1} ${(m.page_count || 1) === 1 ? "Seite" : "Seiten"} geprüft</span>
-          <span class="j-tag">Rechtsrahmen: ${escapeHtml(m.law_short)}</span>
-          <span class="j-tag">Risiko-Signale: ${(d.risk_flags || []).length}</span>
-          <span class="j-tag">Haushaltskonten: ${(m.accounts_found || []).join(", ") || "keine erkannt"}</span>
-          ${m.engine_used ? `<span class="j-tag">${escapeHtml(m.engine_used)}</span>` : ""}
+          <span class="j-tag">${escapeHtml(m.law_short)}</span>
+          <span class="j-tag">${(d.risk_flags || []).length} ${(d.risk_flags || []).length === 1 ? "Prüfpunkt" : "Prüfpunkte"}</span>
+          ${(m.accounts_found || []).length ? `<span class="j-tag">Produktkonto: ${escapeHtml((m.accounts_found || []).join(", "))}</span>` : ""}
         </div>${originBanner}`;
 
       el("vorlageRisks").innerHTML = (d.risk_flags || []).length
