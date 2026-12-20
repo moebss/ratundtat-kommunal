@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="./static/styles.css" />
 </head>
 <body>
-  <div id="ghDemoBanner" style="background:#1b3b5f;color:#ffffff;font-size:14px;padding:7px 16px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;text-align:center;line-height:1.4;"><span><strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in Ihrem Browser. Für echte PDF-Haushaltspläne, gemeinsamen Team-Zugang &amp; EU-KI läuft RatUndTat auf einem deutschen Server. <a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#f4d58d;text-decoration:underline;margin-left:4px;">Infos &amp; Betrieb →</a></span><button type="button" onclick="this.parentElement.remove()" aria-label="Hinweis ausblenden" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:13px;line-height:1.3;">Ausblenden ×</button></div>
+  <div id="ghDemoBanner" style="background:#1b3b5f;color:#ffffff;font-size:14px;padding:7px 16px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;text-align:center;line-height:1.4;"><span><strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in Ihrem Browser. Für echte PDF-Haushaltspläne, gemeinsamen Team-Zugang &amp; EU-KI läuft RatUndTat auf einem deutschen Server. <a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#f4d58d;text-decoration:underline;margin-left:4px;">Infos &amp; Betrieb →</a></span><button type="button" onclick="window.__resetRatUndTatDemo && window.__resetRatUndTatDemo()" style="background:rgba(244,213,141,0.18);border:1px solid rgba(244,213,141,0.55);color:#fff7e0;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:13px;font-weight:600;line-height:1.3;">Demo zurücksetzen ↺</button><button type="button" onclick="this.parentElement.remove()" aria-label="Hinweis ausblenden" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:6px;padding:3px 9px;cursor:pointer;font-size:13px;line-height:1.3;">Ausblenden ×</button></div>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
   <div id="landingGate" class="landing-gate">
     <div class="landing-inner">
@@ -229,7 +229,7 @@
       </div>
     </div>
 
-    <!-- 2. DIREKT-EINSTIEG: 1-ZEILEN-SCHNELLSTART + 3 VISUELLE AKTIONSKARTEN MIT ICONS -->
+    <!-- 2. DIREKT-EINSTIEG: 1-ZEILEN-SCHNELLSTART + KOMPAKTE DIREKT-AKTIONEN -->
     <section class="home-composer-card" aria-label="Schnellstart für neue Vorgänge">
       <div class="home-composer-bar">
         <div class="home-composer-input-wrap">
@@ -237,43 +237,50 @@
           <input
             id="homeQuickTopicInput"
             type="text"
-            placeholder="Neues Thema vor Ort direkt als Antrag starten — z. B. Tempo 30 vor Grundschule, defekte Schultoiletten …"
+            placeholder="Thema eingeben &amp; direkt auf Briefpapier ausarbeiten — z. B. Tempo 30 vor Grundschule …"
             aria-label="Thema für schnellen Antragsentwurf"
           />
         </div>
         <button type="button" id="btnHomeQuickDraft" class="btn-primary home-composer-btn">
-          Antrag entwerfen →
+          Sofort entwerfen →
         </button>
       </div>
 
-      <div class="quick-task-cards home-action-tiles">
-        <button type="button" class="quick-task-card home-tile" id="btnQuickFocusTopic">
+      <div class="home-quick-chips-row">
+        <span class="example-chips-label">1-Klick-Start:</span>
+        <button type="button" class="example-chip" data-home-quick-topic="Sichere Querungshilfe &amp; Tempo 30 vor der Grundschule">Tempo 30 vor Grundschule</button>
+        <button type="button" class="example-chip" data-home-quick-topic="Sanierungsplan für Schultoiletten an allen Grundschulen">Schultoiletten sanieren</button>
+        <button type="button" class="example-chip" data-home-quick-topic="Trinkwasserbrunnen am Bahnhof und im Stadtpark">Trinkwasserbrunnen</button>
+      </div>
+
+      <div class="quick-task-cards home-action-tiles home-action-tiles--compact">
+        <button type="button" class="quick-task-card home-tile home-tile--compact" id="btnQuickFocusTopic">
           <span class="home-tile-icon home-tile-icon--navy" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
           </span>
           <span class="home-tile-text">
-            <strong>Antrag, Anfrage &amp; Rede</strong>
-            <span>Aus einem Thema vor Ort unterschriftsreif auf Briefpapier ausarbeiten</span>
+            <strong>Antrag mit eigenen Quellen</strong>
+            <span>PDF, Link oder Ratsvorlage beifügen</span>
           </span>
         </button>
 
-        <button type="button" class="quick-task-card home-tile" data-switch-mode="vorlage">
+        <button type="button" class="quick-task-card home-tile home-tile--compact" data-switch-mode="vorlage">
           <span class="home-tile-icon home-tile-icon--amber" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="12"/><line x1="11" y1="15" x2="11.01" y2="15"/></svg>
           </span>
           <span class="home-tile-text">
             <strong>Verwaltungsvorlage prüfen</strong>
-            <span>PDF auf Folgekosten, Risiken &amp; 5 Ausschuss-Fragen gegenlesen</span>
+            <span>Folgekosten, Risiken &amp; 5 Fragen</span>
           </span>
         </button>
 
-        <button type="button" class="quick-task-card home-tile" data-switch-mode="buerger">
+        <button type="button" class="quick-task-card home-tile home-tile--compact" data-switch-mode="buerger">
           <span class="home-tile-icon home-tile-icon--sage" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           </span>
           <span class="home-tile-text">
             <strong>Bürgeranfrage beantworten</strong>
-            <span>Personendaten automatisch schwärzen &amp; sachliche Antwort erstellen</span>
+            <span>Daten schwärzen &amp; Antwort erstellen</span>
           </span>
         </button>
       </div>
@@ -1308,7 +1315,7 @@
           <span class="votum-pill votum-pill--zustimmung">NÖ-Schutz technisch aktiv</span>
         </div>
         <p class="helper-text">
-          Nichtöffentliche Unterlagen (§ 30 GO) werden technisch niemals an externe Cloud-KI gesendet. Lade hier das kompakte 1-Seiten-Infoblatt für eure nächste Fraktionssitzung herunter.
+          Nichtöffentliche Unterlagen (§ 30 GO) werden technisch niemals an externe Cloud-KI gesendet. Laden Sie hier das kompakte 1-Seiten-Infoblatt für Ihre nächste Fraktionssitzung herunter.
         </p>
         <a href="/api/info/vorstand-infoblatt.docx" class="btn-secondary btn-small btn-docx" style="display:inline-block;text-decoration:none;">
           Infoblatt für Fraktionsvorstand (.docx) herunterladen
@@ -1802,7 +1809,7 @@
       <details class="prof-group" style="margin-top:12px;">
         <summary>Weitere Einstellungen: Gemeinsamer Online-Zugang für das ganze Team (optional)</summary>
         <p class="helper-text" style="margin-bottom:8px;">
-          Standardmäßig bleiben alle Daten sicher auf diesem Rechner. Wenn eure ganze Fraktion gemeinsam über das Internet arbeiten soll, kann eure IT-Betreuung hier eine geschützte Cloud-Datenbank verbinden.
+          Standardmäßig bleiben alle Daten sicher auf diesem Rechner. Wenn Ihre gesamte Fraktion gemeinsam über das Internet arbeiten soll, kann Ihre IT-Betreuung hier eine geschützte Cloud-Datenbank verbinden.
         </p>
         <div class="form-grid-2">
           <div class="field">
@@ -1880,22 +1887,22 @@
   </div> <!-- /#appShell -->
 
   <!-- IM RATSSAAL – ABSTIMMUNGS-SPICKZETTEL MODAL -->
-  <div id="ratssaalOverlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ratssaalTitle">
-    <div class="tutorial-modal" style="max-width:780px;max-height:88vh;display:flex;flex-direction:column;">
-      <div class="tutorial-modal-head">
-        <span class="cite-pill">Im Ratssaal · Abstimmungs-Spickzettel</span>
-        <button type="button" id="btnCloseRatssaal" class="btn-link" aria-label="Spickzettel schließen">Schließen ×</button>
+  <div id="ratssaalOverlay" class="tutorial-overlay ratssaal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ratssaalTitle">
+    <div class="tutorial-modal ratssaal-sheet">
+      <div class="tutorial-modal-head ratssaal-sheet-head">
+        <span class="cite-pill">Im Ratssaal · Spickzettel</span>
+        <div class="ratssaal-head-actions">
+          <button type="button" id="btnEmailRatssaal" class="btn-link" title="Rundmail mit TOPs &amp; Fraktionsvotum an alle Fraktionsmitglieder im Kontaktbuch">Mailen</button>
+          <button type="button" id="btnPrintRatssaal" class="btn-link">Drucken</button>
+          <button type="button" id="btnCloseRatssaal" class="btn-link" aria-label="Spickzettel schließen">Schließen ×</button>
+        </div>
       </div>
       <h2 id="ratssaalTitle" style="margin:6px 0 2px;">Sitzung</h2>
       <div id="ratssaalMeta" class="helper-text" style="margin:0 0 10px;"></div>
-      <div id="ratssaalBody" style="overflow-y:auto;flex:1;"></div>
-      <div class="tutorial-modal-foot" style="margin-top:12px;">
-        <button type="button" id="btnRatssaalSaveResults" class="btn-primary compact-control" style="width:auto;margin:0;">Abstimmungsergebnisse speichern</button>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" id="btnEmailRatssaal" class="btn-secondary btn-small" title="Rundmail mit TOPs &amp; Fraktionsvotum an alle Fraktionsmitglieder im Kontaktbuch">An Fraktion mailen</button>
-          <button type="button" id="btnPrintRatssaal" class="btn-secondary btn-small">Drucken</button>
-          <button type="button" id="btnCloseRatssaalFoot" class="btn-secondary btn-small">Schließen</button>
-        </div>
+      <div id="ratssaalBody" class="ratssaal-scroll-body"></div>
+      <div class="tutorial-modal-foot ratssaal-sheet-foot">
+        <button type="button" id="btnRatssaalSaveResults" class="btn-primary compact-control" style="width:auto;margin:0;">Ergebnisse speichern &amp; schließen</button>
+        <button type="button" id="btnCloseRatssaalFoot" class="btn-secondary btn-small">Schließen</button>
       </div>
     </div>
   </div>

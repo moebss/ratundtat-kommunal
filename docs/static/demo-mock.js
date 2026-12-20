@@ -241,15 +241,226 @@
     });
   }
 
-  function downloadTextDoc(filename, text) {
-    return new Response(text, {
+  function xmlEsc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
+
+  const CRC32_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32Bytes(u8) {
+    let c = 0xffffffff;
+    for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function buildStoredZip(entries) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    for (const ent of entries) {
+      const nameBytes = enc.encode(ent.name);
+      const dataBytes = typeof ent.data === "string" ? enc.encode(ent.data) : ent.data;
+      const crc = crc32Bytes(dataBytes);
+      const lfh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lfh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8 flag
+      lv.setUint16(8, 0, true); // STORE
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0x21, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, dataBytes.length, true);
+      lv.setUint32(22, dataBytes.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lfh.set(nameBytes, 30);
+      parts.push(lfh, dataBytes);
+
+      const cdh = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(cdh.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x21, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, dataBytes.length, true);
+      cv.setUint32(24, dataBytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cdh.set(nameBytes, 46);
+      central.push(cdh);
+      offset += lfh.length + dataBytes.length;
+    }
+    const cdSize = central.reduce((a, b) => a + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    const total = offset + cdSize + 22;
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const p of [...parts, ...central, eocd]) {
+      out.set(p, pos);
+      pos += p.length;
+    }
+    return out;
+  }
+
+  function renderRunsXml(line, baseSizeHalfPt = 22, colorHex = "162231") {
+    const chunks = String(line || "").split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
+    if (!chunks.length) return `<w:r><w:t></w:t></w:r>`;
+    return chunks
+      .map((ch) => {
+        const isBold = ch.startsWith("**") && ch.endsWith("**") && ch.length > 4;
+        const txt = isBold ? ch.slice(2, -2) : ch;
+        return `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>${isBold ? "<w:b/>" : ""}<w:color w:val="${colorHex}"/><w:sz w:val="${baseSizeHalfPt}"/></w:rPr><w:t xml:space="preserve">${xmlEsc(txt)}</w:t></w:r>`;
+      })
+      .join("");
+  }
+
+  function buildRealDocxResponse(filename, markdownText, meta, profile) {
+    const prof = profile || {};
+    const faction = (meta && meta.faction_name) || prof.faction_name || "Ratsfraktion Musterstadt";
+    const city = (meta && meta.city) || prof.city || "Kerpen";
+    const council = (meta && meta.council_type) || prof.council_type || "Rat der Stadt";
+    const addr = prof.letterhead_address || `${council} ${city}`;
+    const signatory = prof.signatory_name || faction;
+    const dateDe = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+    const paras = [];
+    // Fraktions-Briefkopf (Navy + Gold-Linie)
+    paras.push(
+      `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>` +
+        `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="1B3B5F"/><w:sz w:val="28"/></w:rPr><w:t>${xmlEsc(faction.toUpperCase())}</w:t></w:r></w:p>`
+    );
+    paras.push(
+      `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="6" w:color="E0A946"/></w:pBdr><w:spacing w:before="0" w:after="180"/></w:pPr>` +
+        `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="526071"/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${xmlEsc(`${council} ${city} · ${addr}`)}</w:t></w:r></w:p>`
+    );
+    paras.push(
+      `<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:before="40" w:after="200"/></w:pPr>` +
+        `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="526071"/><w:sz w:val="20"/></w:rPr><w:t>${xmlEsc(`${city}, den ${dateDe}`)}</w:t></w:r></w:p>`
+    );
+
+    const lines = String(markdownText || "").split(/\r?\n/);
+    for (const raw of lines) {
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        paras.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="80"/></w:pPr></w:p>`);
+        continue;
+      }
+      if (trimmed.startsWith("# ")) {
+        const h1 = trimmed.replace(/^#\s+/, "");
+        paras.push(
+          `<w:p><w:pPr><w:spacing w:before="120" w:after="160"/></w:pPr>` +
+            `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="1B3B5F"/><w:sz w:val="32"/></w:rPr><w:t>${xmlEsc(h1)}</w:t></w:r></w:p>`
+        );
+      } else if (trimmed.startsWith("## ") || trimmed.startsWith("### ")) {
+        const h2 = trimmed.replace(/^#{2,3}\s+/, "");
+        paras.push(
+          `<w:p><w:pPr><w:spacing w:before="180" w:after="80"/></w:pPr>` +
+            `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="1B3B5F"/><w:sz w:val="25"/></w:rPr><w:t>${xmlEsc(h2)}</w:t></w:r></w:p>`
+        );
+      } else if (/^([-*•]|\d+\.)\s+/.test(trimmed)) {
+        const prefixMatch = trimmed.match(/^([-*•]|\d+\.)\s+/);
+        const bullet = /^\d+\./.test(prefixMatch[1]) ? `${prefixMatch[1]} ` : "• ";
+        const rest = trimmed.slice(prefixMatch[0].length);
+        paras.push(
+          `<w:p><w:pPr><w:ind w:left="360"/><w:spacing w:before="40" w:after="80"/></w:pPr>` +
+            `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="1B3B5F"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${xmlEsc(bullet)}</w:t></w:r>` +
+            `${renderRunsXml(rest, 22, "162231")}</w:p>`
+        );
+      } else {
+        const cleanLine = trimmed.replace(/^\*([^*]+)\*$/, "$1");
+        paras.push(
+          `<w:p><w:pPr><w:spacing w:before="40" w:after="120" w:line="300" w:lineRule="auto"/></w:pPr>${renderRunsXml(cleanLine, 22, "162231")}</w:p>`
+        );
+      }
+    }
+
+    if (signatory && !String(markdownText || "").includes(signatory)) {
+      paras.push(
+        `<w:p><w:pPr><w:spacing w:before="320" w:after="40"/></w:pPr>` +
+          `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="526071"/><w:sz w:val="20"/></w:rPr><w:t>Mit freundlichen Grüßen</w:t></w:r></w:p>`
+      );
+      paras.push(
+        `<w:p><w:pPr><w:spacing w:before="160" w:after="60"/></w:pPr>` +
+          `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="162231"/><w:sz w:val="22"/></w:rPr><w:t>${xmlEsc(signatory)}</w:t></w:r></w:p>`
+      );
+    }
+
+    const docXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>` +
+      paras.join("") +
+      `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417"/></w:sectPr>` +
+      `</w:body></w:document>`;
+
+    const contentTypesXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+      `<Default Extension="xml" ContentType="application/xml"/>` +
+      `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
+      `</Types>`;
+
+    const relsXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>` +
+      `</Relationships>`;
+
+    const zipBytes = buildStoredZip([
+      { name: "[Content_Types].xml", data: contentTypesXml },
+      { name: "_rels/.rels", data: relsXml },
+      { name: "word/document.xml", data: docXml },
+    ]);
+
+    return new Response(zipBytes, {
       status: 200,
       headers: {
-        "Content-Type": "application/msword; charset=utf-8",
+        "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "Content-Disposition": `attachment; filename="${filename}"`,
       },
     });
   }
+
+  window.__resetRatUndTatDemo = function () {
+    try {
+      const fresh = defaultState();
+      saveState(fresh);
+      localStorage.removeItem("ratspilot_draft_autosave_v1");
+      localStorage.removeItem("ratundtat_tour_seen");
+      sessionStorage.setItem("ratspilot_guest", "1");
+    } catch (_) {}
+    window.location.reload();
+  };
 
   const BUNDESLAENDER = [
     { code: "NW", name: "Nordrhein-Westfalen", law_short: "GO NRW" },
@@ -696,7 +907,9 @@
     if (path === "/api/radar/run") return jsonResp(st.briefing);
     if (path === "/api/radar/config") return jsonResp({ enabled: false, run_time: "07:30", topics: [], include_news: true });
     if (path === "/api/storage/stats") return jsonResp({ total_mb: 0.2, dossiers_count: 0, motions_count: st.motions.length, sessions_count: st.sessions.length });
-    if (path === "/api/export/docx") return downloadTextDoc("RatUndTat-Entwurf.doc", body.markdown_text || "Entwurf");
+    if (path === "/api/export/docx") {
+      return buildRealDocxResponse("RatUndTat-Entwurf.docx", body.markdown_text || "Entwurf", body.meta || {}, st.profile);
+    }
 
     return jsonResp({ ok: true, items: [], count: 0 });
   };

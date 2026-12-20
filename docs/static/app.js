@@ -212,13 +212,22 @@ function escapeHtml(str) {
 
 function renderRichTextWithBadges(text) {
   let html = escapeHtml(text);
-  // Highlight [Q1], [Q2] as clickable citation pills
+  const srcList = (state.currentResult && Array.isArray(state.currentResult.sources)) ? state.currentResult.sources : [];
+  // Highlight [Q1], [Q2] as clickable citation pills with instant source tooltip
   html = html.replace(/\[(Q\d+)\]/g, (_, qid) => {
-    return `<a href="#src-${qid}" class="cite-pill" data-qid="${qid}" title="Zur Belegstelle ${qid} springen">[${qid}]</a>`;
+    const src = srcList.find((s) => s.id === qid);
+    let tip = `Zur Belegstelle ${qid} im Quellenverzeichnis springen`;
+    if (src) {
+      const label = src.citation_label || src.title || qid;
+      const snippet = src.primary_quote ? ` — „${String(src.primary_quote).slice(0, 120)}${String(src.primary_quote).length > 120 ? "…" : ""}“` : "";
+      tip = `${qid} · ${label}${snippet} (Klicken für Vollzitat)`;
+    }
+    return `<a href="#src-${qid}" class="cite-pill doc-cite-pill" data-qid="${qid}" title="${escapeHtml(tip)}">[${qid}]</a>`;
   });
-  // Highlight [OFFEN: ...] markers
-  html = html.replace(/\[OFFEN:([^\]]+)\]/g, (_, inner) => {
-    return `<span class="open-pill">[OFFEN:${inner}]</span>`;
+  // Highlight [OFFEN] and [OFFEN: ...] markers as clear review badges
+  html = html.replace(/\[OFFEN(?::([^\]]+))?\]/g, (_, inner) => {
+    const label = inner ? `[OFFEN:${inner}]` : `[OFFEN]`;
+    return `<span class="open-pill doc-open-pill" title="Prüfpunkt: Vor Einreichung im Ratsbüro Zahlen oder Frist kurz prüfen">${label}</span>`;
   });
   return html;
 }
@@ -661,9 +670,14 @@ function bindCitationJumpLinks() {
       const target = document.getElementById(`src-${qid}`);
       if (target) {
         ev.preventDefault();
+        let det = target.closest("details");
+        while (det) {
+          det.open = true;
+          det = det.parentElement ? det.parentElement.closest("details") : null;
+        }
         target.scrollIntoView({ behavior: "smooth", block: "center" });
         target.classList.add("highlight");
-        setTimeout(() => target.classList.remove("highlight"), 1800);
+        setTimeout(() => target.classList.remove("highlight"), 2200);
       }
     });
   });
@@ -1946,16 +1960,30 @@ async function init() {
   }
 
   if (el("btnHomeQuickDraft")) {
+    const startImmediateDraftFromTopic = (topicText) => {
+      const qVal = (topicText || "").trim();
+      if (!qVal) {
+        if (el("homeQuickTopicInput")) {
+          el("homeQuickTopicInput").focus();
+          el("homeQuickTopicInput").setAttribute("placeholder", "Bitte hier kurz Ihr Thema eingeben (oder unten einen 1-Klick-Start wählen) …");
+        }
+        return;
+      }
+      activateMode("antrag");
+      if (el("topicInput")) el("topicInput").value = qVal;
+      if (el("contextInput")) el("contextInput").value = "";
+      if (el("homeQuickTopicInput")) el("homeQuickTopicInput").value = "";
+      if (el("btnGenerate")) {
+        el("btnGenerate").click();
+        setTimeout(() => {
+          const stage = document.querySelector("#mode-antrag .panel-paper-stage");
+          if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
+    };
     const runQuickDraftFromHome = () => {
       const qVal = (el("homeQuickTopicInput")?.value || "").trim();
-      activateMode("antrag");
-      if (qVal && el("topicInput")) {
-        el("topicInput").value = qVal;
-        el("homeQuickTopicInput").value = "";
-        if (el("btnGenerate")) el("btnGenerate").click();
-      } else if (el("topicInput")) {
-        el("topicInput").focus();
-      }
+      startImmediateDraftFromTopic(qVal);
     };
     el("btnHomeQuickDraft").addEventListener("click", runQuickDraftFromHome);
     if (el("homeQuickTopicInput")) {
@@ -1966,6 +1994,11 @@ async function init() {
         }
       });
     }
+    document.querySelectorAll("[data-home-quick-topic]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        startImmediateDraftFromTopic(chip.getAttribute("data-home-quick-topic") || "");
+      });
+    });
   }
 
   if (el("btnQuickCityJump")) {
@@ -3160,29 +3193,45 @@ async function init() {
       const buildAgendaRowHtml = (ag = {}) => {
         const positions = ["Offen", "Zustimmung", "Änderungsantrag", "Ablehnung", "Enthaltung"];
         const curPos = positions.includes(ag.position) ? ag.position : "Offen";
-        const resBadge = ag.result
-          ? `<span class="badge-subtle">Ergebnis: ${escapeHtml(ag.result)}</span>`
-          : "";
-        return `<div class="cal-agenda-row" data-ag-result="${escapeHtml(ag.result || "")}" style="border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:var(--surface);">
-          <div class="cal-agenda-grid-main" style="display:grid;grid-template-columns:76px 1fr 145px 26px;gap:6px;align-items:center;">
-            <input type="text" class="compact-control" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="font-weight:600;" aria-label="TOP-Nummer" />
-            <input type="text" class="compact-control" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" aria-label="Tagesordnungspunkt" />
-            <select data-ag-field="position" class="select-compact compact-control" aria-label="Haltung der Fraktion">
-              ${positions.map((p) => `<option value="${p}" ${p === curPos ? "selected" : ""}>${p}</option>`).join("")}
-            </select>
-            <button type="button" class="btn-remove" data-ag-remove title="TOP entfernen" aria-label="TOP entfernen">&times;</button>
+        const isOpen = !String(ag.title || "").trim();
+        const metaParts = [
+          ag.speaker ? ag.speaker : "",
+          ag.ref ? ag.ref : "",
+          ag.result ? `Ergebnis: ${ag.result}` : "",
+        ].filter(Boolean);
+        return `<details class="cal-agenda-row cal-top-accordion" data-ag-result="${escapeHtml(ag.result || "")}"${isOpen ? " open" : ""}>
+          <summary class="cal-top-summary">
+            <div class="cal-top-summary-main">
+              <span class="cal-top-num" data-ag-sum-top>${escapeHtml(ag.top || "TOP")}</span>
+              <span class="no-badge${ag.is_non_public ? "" : " hidden"}" data-ag-sum-no>NÖ</span>
+              <strong class="cal-top-title" data-ag-sum-title>${escapeHtml(ag.title || "Neuer Tagesordnungspunkt …")}</strong>
+              <span class="cal-top-meta" data-ag-sum-meta>${escapeHtml(metaParts.join(" · "))}</span>
+            </div>
+            <div class="cal-top-summary-right">
+              <span class="votum-pill ${votumClass(curPos)}" data-ag-sum-votum>${escapeHtml(curPos)}</span>
+              <span class="cal-top-edit-hint">Bearbeiten ▾</span>
+            </div>
+          </summary>
+          <div class="cal-top-editor">
+            <div class="cal-agenda-grid-main" style="display:grid;grid-template-columns:76px 1fr 155px 32px;gap:6px;align-items:center;">
+              <input type="text" class="compact-control" data-ag-field="top" value="${escapeHtml(ag.top || "")}" placeholder="TOP 1" style="font-weight:600;" aria-label="TOP-Nummer" />
+              <input type="text" class="compact-control" data-ag-field="title" value="${escapeHtml(ag.title || "")}" placeholder="Thema / Verwaltungsvorlage …" aria-label="Tagesordnungspunkt" />
+              <select data-ag-field="position" class="select-compact compact-control" aria-label="Haltung der Fraktion">
+                ${positions.map((p) => `<option value="${p}" ${p === curPos ? "selected" : ""}>${p}</option>`).join("")}
+              </select>
+              <button type="button" class="btn-remove" data-ag-remove title="TOP entfernen" aria-label="TOP entfernen">&times;</button>
+            </div>
+            <div class="cal-agenda-subgrid">
+              <input type="text" class="compact-control" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" aria-label="Redner oder Rednerin" />
+              <input type="text" class="compact-control" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" aria-label="Drucksachen-Nummer" />
+              <input type="text" class="compact-control" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" aria-label="Kernpunkte" />
+              <label class="checkbox-row" style="margin:0;color:var(--danger-ink);white-space:nowrap;" title="Nichtöffentlicher Teil">
+                <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
+              </label>
+              <button type="button" class="btn-link" data-ag-check-vorlage style="white-space:nowrap;">Vorlage prüfen →</button>
+            </div>
           </div>
-          <div class="cal-agenda-subgrid">
-            <input type="text" class="compact-control" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" aria-label="Redner oder Rednerin" />
-            <input type="text" class="compact-control" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" aria-label="Drucksachen-Nummer" />
-            <input type="text" class="compact-control" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" aria-label="Kernpunkte" />
-            <label class="checkbox-row" style="margin:0;color:var(--danger-ink);white-space:nowrap;" title="Nichtöffentlicher Teil">
-              <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
-            </label>
-            <button type="button" class="btn-link" data-ag-check-vorlage style="white-space:nowrap;">Vorlage prüfen →</button>
-          </div>
-          ${resBadge ? `<div style="margin-top:4px;">${resBadge}</div>` : ""}
-        </div>`;
+        </details>`;
       };
 
       const sortedSessions = [...sessions].sort((a, b) => {
@@ -3251,7 +3300,7 @@ async function init() {
               ${attendanceSummary}
               ${votumQuickStrip}
               <div class="cal-attached-list">${attachedHtml}</div>
-              <details class="prof-group" style="margin-top:10px;margin-bottom:4px;">
+              <details class="prof-group" style="margin-top:10px;margin-bottom:4px;"${idx === 0 && agendaItems.length ? " open" : ""}>
                 <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
                 <div style="margin-top:8px;">
                   <div class="field" style="margin-bottom:10px;">
@@ -3342,6 +3391,34 @@ async function init() {
       });
 
       const bindAgendaRowActions = (root) => {
+        root.querySelectorAll(".cal-agenda-row").forEach((row) => {
+          const syncRowSummary = () => {
+            const topVal = (row.querySelector('[data-ag-field="top"]')?.value || "").trim() || "TOP";
+            const titleVal = (row.querySelector('[data-ag-field="title"]')?.value || "").trim() || "Neuer Tagesordnungspunkt …";
+            const posVal = row.querySelector('[data-ag-field="position"]')?.value || "Offen";
+            const spkVal = (row.querySelector('[data-ag-field="speaker"]')?.value || "").trim();
+            const refVal = (row.querySelector('[data-ag-field="ref"]')?.value || "").trim();
+            const noVal = !!row.querySelector('[data-ag-field="is_non_public"]')?.checked;
+            const resVal = row.getAttribute("data-ag-result") || "";
+            const sumTop = row.querySelector("[data-ag-sum-top]");
+            const sumTitle = row.querySelector("[data-ag-sum-title]");
+            const sumMeta = row.querySelector("[data-ag-sum-meta]");
+            const sumNo = row.querySelector("[data-ag-sum-no]");
+            const sumVotum = row.querySelector("[data-ag-sum-votum]");
+            if (sumTop) sumTop.textContent = topVal;
+            if (sumTitle) sumTitle.textContent = titleVal;
+            if (sumMeta) sumMeta.textContent = [spkVal, refVal, resVal ? `Ergebnis: ${resVal}` : ""].filter(Boolean).join(" · ");
+            if (sumNo) sumNo.classList.toggle("hidden", !noVal);
+            if (sumVotum) {
+              sumVotum.textContent = posVal;
+              sumVotum.className = `votum-pill ${votumClass(posVal)}`;
+            }
+          };
+          row.querySelectorAll("[data-ag-field]").forEach((fld) => {
+            fld.oninput = syncRowSummary;
+            fld.onchange = syncRowSummary;
+          });
+        });
         root.querySelectorAll("[data-ag-remove]").forEach((rm) => {
           rm.onclick = () => {
             const row = rm.closest(".cal-agenda-row");
@@ -5281,8 +5358,8 @@ async function init() {
       title: "Impressum (Vorlage vor Live-Schaltung ausfüllen)",
       html: `<p><strong>Angaben gemäß § 5 DDG:</strong></p>
              <p>[Name / Firma des Betreibers]<br/>[Straße &amp; Hausnummer]<br/>[PLZ &amp; Ort]</p>
-             <p><strong>Kontakt:</strong> E-Mail: [kontakt@deine-domain.de]</p>
-             <p class="helper-text">Hinweis: Bitte vor öffentlichem Produktstart deine vollständigen Betreiberangaben eintragen.</p>`,
+             <p><strong>Kontakt:</strong> E-Mail: [kontakt@ihre-domain.de]</p>
+             <p class="helper-text">Hinweis: Bitte vor öffentlichem Produktstart Ihre vollständigen Betreiberangaben eintragen.</p>`,
     },
     datenschutz: {
       title: "Datenschutz (DSGVO)",
@@ -5676,9 +5753,16 @@ async function init() {
 
   // --- IM RATSSAAL – ABSTIMMUNGS-SPICKZETTEL MODAL ---
   let activeRatssaalSession = null;
+  let ratssaalDirty = false;
   function closeRatssaalModal() {
     if (el("ratssaalOverlay")) el("ratssaalOverlay").classList.add("hidden");
+    const wasDirty = ratssaalDirty;
     activeRatssaalSession = null;
+    ratssaalDirty = false;
+    if (wasDirty) {
+      refreshCalendarView();
+      if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+    }
   }
   function openRatssaalModal(s) {
     if (!el("ratssaalOverlay") || !s) return;
@@ -5700,6 +5784,7 @@ async function init() {
       if (!items.length) {
         el("ratssaalBody").innerHTML = `<div class="helper-text">Noch keine Tagesordnungspunkte hinterlegt. Öffnen Sie „Tagesordnung (TOPs)“ an der Sitzung und lesen Sie die Einladung als Text oder PDF ein.</div>`;
       } else {
+        const quickChips = ["Beschlossen", "Abgelehnt", "Vertagt"];
         el("ratssaalBody").innerHTML = items
           .map((ag, idx) => {
             const curRes = results.includes(ag.result || "") ? (ag.result || "") : "";
@@ -5717,15 +5802,70 @@ async function init() {
                 ${ag.speaker ? `<strong>Redner/in:</strong> ${escapeHtml(ag.speaker)}` : `<span style="color:var(--ink-muted);">Kein/e Redner/in festgelegt</span>`}
                 ${ag.notes ? `<div style="margin-top:4px;padding:6px 8px;background:var(--surface-subtle);border-radius:4px;">${escapeHtml(ag.notes)}</div>` : ""}
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
-                <button type="button" class="btn-link" data-rs-check-vorlage="${idx}">Vorlage prüfen →</button>
-                <select data-rs-result="${idx}" class="select-compact compact-control" style="max-width:170px;" aria-label="Abstimmungsergebnis">
-                  ${results.map((rv) => `<option value="${rv}" ${rv === curRes ? "selected" : ""}>${rv || "Ergebnis festhalten …"}</option>`).join("")}
-                </select>
+              <div class="ratssaal-result-bar">
+                <div class="ratssaal-quick-chips" role="group" aria-label="Schnellwahl Abstimmungsergebnis">
+                  ${quickChips
+                    .map(
+                      (qc) =>
+                        `<button type="button" class="rs-chip${curRes === qc ? " is-active" : ""}" data-rs-chip="${idx}" data-rs-val="${qc}">${qc}</button>`
+                    )
+                    .join("")}
+                </div>
+                <div class="ratssaal-result-more">
+                  <select data-rs-result="${idx}" class="select-compact compact-control rs-result-select" aria-label="Abstimmungsergebnis">
+                    ${results.map((rv) => `<option value="${rv}" ${rv === curRes ? "selected" : ""}>${rv || "Weiteres Ergebnis …"}</option>`).join("")}
+                  </select>
+                  <button type="button" class="btn-link" data-rs-check-vorlage="${idx}">Vorlage →</button>
+                </div>
               </div>
             </div>`;
           })
           .join("");
+
+        const persistRatssaalDraftQuietly = async () => {
+          if (!activeRatssaalSession) return;
+          ratssaalDirty = true;
+          const updated = (activeRatssaalSession.agenda_items || []).map((ag, i) => {
+            const sel = el("ratssaalBody")?.querySelector(`[data-rs-result="${i}"]`);
+            return { ...ag, result: sel ? sel.value : (ag.result || "") };
+          });
+          activeRatssaalSession.agenda_items = updated;
+          try {
+            await fetch(`/api/calendar/sessions/${activeRatssaalSession.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ agenda_items: updated }),
+            });
+          } catch (_) {}
+        };
+
+        const syncChipsForIdx = (idx, val) => {
+          el("ratssaalBody")
+            .querySelectorAll(`[data-rs-chip="${idx}"]`)
+            .forEach((b) => b.classList.toggle("is-active", b.getAttribute("data-rs-val") === val));
+        };
+
+        el("ratssaalBody").querySelectorAll("[data-rs-chip]").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const idx = chip.getAttribute("data-rs-chip");
+            const clickedVal = chip.getAttribute("data-rs-val") || "";
+            const sel = el("ratssaalBody").querySelector(`[data-rs-result="${idx}"]`);
+            if (!sel) return;
+            const nextVal = sel.value === clickedVal ? "" : clickedVal;
+            sel.value = nextVal;
+            syncChipsForIdx(idx, nextVal);
+            persistRatssaalDraftQuietly();
+          });
+        });
+
+        el("ratssaalBody").querySelectorAll("[data-rs-result]").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            const idx = sel.getAttribute("data-rs-result");
+            syncChipsForIdx(idx, sel.value);
+            persistRatssaalDraftQuietly();
+          });
+        });
+
         el("ratssaalBody").querySelectorAll("[data-rs-check-vorlage]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const idx = Number(btn.getAttribute("data-rs-check-vorlage"));

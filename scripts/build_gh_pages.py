@@ -22,7 +22,8 @@ def main() -> None:
         '<span><strong>Interaktive Browser-Demo</strong> · Alle Änderungen bleiben lokal in Ihrem Browser. '
         'Für echte PDF-Haushaltspläne, gemeinsamen Team-Zugang &amp; EU-KI läuft RatUndTat auf einem deutschen Server. '
         '<a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#f4d58d;text-decoration:underline;margin-left:4px;">Infos &amp; Betrieb →</a></span>'
-        '<button type="button" onclick="this.parentElement.remove()" aria-label="Hinweis ausblenden" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:13px;line-height:1.3;">Ausblenden ×</button>'
+        '<button type="button" onclick="window.__resetRatUndTatDemo && window.__resetRatUndTatDemo()" style="background:rgba(244,213,141,0.18);border:1px solid rgba(244,213,141,0.55);color:#fff7e0;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:13px;font-weight:600;line-height:1.3;">Demo zurücksetzen ↺</button>'
+        '<button type="button" onclick="this.parentElement.remove()" aria-label="Hinweis ausblenden" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:6px;padding:3px 9px;cursor:pointer;font-size:13px;line-height:1.3;">Ausblenden ×</button>'
         '</div>'
     )
     html = html.replace("<body>", demo_banner, 1)
