@@ -2963,8 +2963,7 @@ async function init() {
         const sid = btn.getAttribute("data-cal-jump");
         const card = document.getElementById(`cal-session-${sid}`);
         if (card) {
-          const det = card.querySelector("details");
-          if (det) det.open = true;
+          if (card.tagName === "DETAILS") card.open = true;
           card.scrollIntoView({ behavior: "smooth", block: "center" });
           card.classList.add("drop-active");
           setTimeout(() => card.classList.remove("drop-active"), 1400);
@@ -3140,6 +3139,7 @@ async function init() {
             jmpBtn.addEventListener("click", () => {
               const card = document.getElementById(`cal-session-${upcoming.id}`);
               if (card) {
+                if (card.tagName === "DETAILS") card.open = true;
                 const det = card.querySelector("details");
                 if (det) det.open = true;
                 card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -3193,7 +3193,7 @@ async function init() {
       });
 
       el("calSessionList").innerHTML = sortedSessions
-        .map((s) => {
+        .map((s, idx) => {
           const attached = s.attached_motions || [];
           const agendaItems = s.agenda_items || [];
           const attachedHtml = attached.length
@@ -3225,60 +3225,72 @@ async function init() {
           const initialRowsHtml = (agendaItems.length ? agendaItems : [{ top: "TOP 1", title: "", position: "Offen", speaker: "", ref: "", is_non_public: false, notes: "", result: "" }])
             .map((ag) => buildAgendaRowHtml(ag))
             .join("");
+          const countSummary = [
+            agendaItems.length ? `${agendaItems.length} TOP${agendaItems.length === 1 ? "" : "s"}` : "",
+            attached.length ? `${attached.length} ${attached.length === 1 ? "Antrag" : "Anträge"}` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
 
-          return `<div id="cal-session-${s.id}" class="audit-source-card cal-session-card" data-drop-session="${s.id}">
-            <div class="audit-source-head">
-              <div>
-                <strong>${escapeHtml(s.title)}</strong>
-                <span class="badge-subtle">${escapeHtml(formatDateDe(s.session_date, true))} · ${escapeHtml(s.start_time || "18:00")} Uhr</span>
+          return `<details id="cal-session-${s.id}" class="cal-session-accordion cal-session-card" data-drop-session="${s.id}"${idx === 0 ? " open" : ""}>
+            <summary class="cal-session-summary">
+              <div class="cal-session-summary-main">
+                <span class="cal-session-date-pill">${escapeHtml(formatDateDe(s.session_date, true))} · ${escapeHtml(s.start_time || "18:00")} Uhr</span>
+                <strong class="cal-session-title">${escapeHtml(s.title)}</strong>
+                ${countSummary ? `<span class="cal-session-counts">${countSummary}</span>` : ""}
               </div>
-              ${dlBadge(s)}
-            </div>
-            <div class="inline-muted-meta" style="margin-bottom:6px;">
-              ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
-            </div>
-            ${attendanceSummary}
-            ${votumQuickStrip}
-            <div class="cal-attached-list">${attachedHtml}</div>
-            <details class="prof-group" style="margin-top:10px;margin-bottom:4px;">
-              <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
-              <div style="margin-top:8px;">
-                <div class="field" style="margin-bottom:10px;">
-                  <label>Teilnahme &amp; Vertretung bei Ausfall</label>
-                  <input type="text" data-cal-attendance="${s.id}" value="${escapeHtml(s.attendance_notes || "")}" placeholder="z. B. Ausfall: Max M. → Vertretung durch Lisa S. (Unterlagen übergeben)" />
-                </div>
-                <details style="margin-bottom:10px;padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;">
-                  <summary class="ui-subhead" style="cursor:pointer;margin:0;">Tagesordnung schnell einlesen (Einladung als Text oder PDF)</summary>
-                  <div style="margin-top:8px;">
-                    <textarea data-cal-import-text="${s.id}" rows="4" placeholder="Tagesordnung aus E-Mail oder Ratsportal hier einfügen (z. B. TOP 1 Haushalt 2026 DS 012/2026 …)" style="width:100%;margin-bottom:6px;"></textarea>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                      <button type="button" class="btn-secondary btn-small" data-cal-import-text-btn="${s.id}">Text als TOPs übernehmen</button>
-                      <label class="btn-secondary btn-small" style="cursor:pointer;margin:0;">
-                        Einladungs-PDF einlesen
-                        <input type="file" accept="application/pdf,.pdf" data-cal-import-pdf="${s.id}" hidden />
-                      </label>
-                    </div>
+              <div class="cal-session-summary-right">
+                ${dlBadge(s)}
+                <span class="cal-session-chevron" aria-hidden="true">▾</span>
+              </div>
+            </summary>
+            <div class="cal-session-body">
+              <div class="inline-muted-meta" style="margin-bottom:6px;">
+                ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
+              </div>
+              ${attendanceSummary}
+              ${votumQuickStrip}
+              <div class="cal-attached-list">${attachedHtml}</div>
+              <details class="prof-group" style="margin-top:10px;margin-bottom:4px;">
+                <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
+                <div style="margin-top:8px;">
+                  <div class="field" style="margin-bottom:10px;">
+                    <label>Teilnahme &amp; Vertretung bei Ausfall</label>
+                    <input type="text" data-cal-attendance="${s.id}" value="${escapeHtml(s.attendance_notes || "")}" placeholder="z. B. Ausfall: Max M. → Vertretung durch Lisa S. (Unterlagen übergeben)" />
                   </div>
-                </details>
-                <div class="ui-subhead" style="margin-bottom:6px;">Tagesordnungspunkte, Fraktionsvotum, Redner/in &amp; Kernpunkte</div>
-                <div data-cal-agenda-box="${s.id}">${initialRowsHtml}</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                  <button type="button" class="btn-secondary btn-small" data-cal-add-top="${s.id}">+ TOP hinzufügen</button>
-                  <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-save-prep="${s.id}">Sitzungsmappe speichern</button>
+                  <details style="margin-bottom:10px;padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;">
+                    <summary class="ui-subhead" style="cursor:pointer;margin:0;">Tagesordnung schnell einlesen (Einladung als Text oder PDF)</summary>
+                    <div style="margin-top:8px;">
+                      <textarea data-cal-import-text="${s.id}" rows="4" placeholder="Tagesordnung aus E-Mail oder Ratsportal hier einfügen (z. B. TOP 1 Haushalt 2026 DS 012/2026 …)" style="width:100%;margin-bottom:6px;"></textarea>
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <button type="button" class="btn-secondary btn-small" data-cal-import-text-btn="${s.id}">Text als TOPs übernehmen</button>
+                        <label class="btn-secondary btn-small" style="cursor:pointer;margin:0;">
+                          Einladungs-PDF einlesen
+                          <input type="file" accept="application/pdf,.pdf" data-cal-import-pdf="${s.id}" hidden />
+                        </label>
+                      </div>
+                    </div>
+                  </details>
+                  <div class="ui-subhead" style="margin-bottom:6px;">Tagesordnungspunkte, Fraktionsvotum, Redner/in &amp; Kernpunkte</div>
+                  <div data-cal-agenda-box="${s.id}">${initialRowsHtml}</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                    <button type="button" class="btn-secondary btn-small" data-cal-add-top="${s.id}">+ TOP hinzufügen</button>
+                    <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-save-prep="${s.id}">Sitzungsmappe speichern</button>
+                  </div>
                 </div>
+              </details>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+                <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
+                <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
+                <button type="button" class="btn-secondary btn-small btn-docx" data-cal-protokoll="${s.id}">Fraktionsprotokoll (.docx)</button>
+                <a href="${escapeHtml(s.google_calendar_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-small" style="text-decoration:none;">
+                  In Google Kalender ↗
+                </a>
+                <button type="button" class="btn-secondary btn-small" data-edit-session="${s.id}">Termin ändern</button>
+                <button type="button" class="btn-link" data-del-session="${s.id}" style="color:var(--danger-ink);">Sitzung löschen</button>
               </div>
-            </details>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
-              <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
-              <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
-              <button type="button" class="btn-secondary btn-small btn-docx" data-cal-protokoll="${s.id}">Fraktionsprotokoll (.docx)</button>
-              <a href="${escapeHtml(s.google_calendar_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-small" style="text-decoration:none;">
-                In Google Kalender ↗
-              </a>
-              <button type="button" class="btn-secondary btn-small" data-edit-session="${s.id}">Termin ändern</button>
-              <button type="button" class="btn-link" data-del-session="${s.id}" style="color:var(--danger-ink);">Sitzung löschen</button>
             </div>
-          </div>`;
+          </details>`;
         })
         .join("");
 
@@ -3774,6 +3786,14 @@ async function init() {
         it.followup_date ? `WV: ${escapeHtml(formatDateDe(it.followup_date))}` : "",
       ].filter(Boolean);
 
+      const nextStage = ["Entwurf", "In Abstimmung", "Freigegeben"].includes(it.status)
+        ? { status: "Eingereicht", label: "Einreichen →", title: "Antrag als eingereicht markieren und in „Im Rat & Ausschuss“ verschieben" }
+        : ["Eingereicht", "Im Ausschuss"].includes(it.status)
+          ? { status: "Beschlossen", label: "Beschlossen →", title: "Antrag als beschlossen markieren und in „Beschlossen & Wiedervorlage“ verschieben" }
+          : it.status === "Beschlossen"
+            ? { status: "Umgesetzt", label: "✓ Umgesetzt", title: "Beschluss als umgesetzt abschließen" }
+            : null;
+
       return `<article class="tr-motion-card ${it.due_state === "ueberfaellig" ? "is-overdue" : ""}">
         <div class="tr-card-top">
           <span class="badge-subtle">${escapeHtml(it.motion_type)}</span>
@@ -3781,6 +3801,13 @@ async function init() {
         </div>
         <strong class="tr-card-title">${escapeHtml(it.title)}</strong>
         <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} Komm.` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
+        ${
+          nextStage
+            ? `<div class="tr-card-advance-row">
+                <button type="button" class="btn-advance-stage" data-tr-advance="${it.id}" data-next-status="${escapeHtml(nextStage.status)}" title="${escapeHtml(nextStage.title)}">${escapeHtml(nextStage.label)}</button>
+              </div>`
+            : ""
+        }
         <div class="tr-card-actions">
           <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="flex:1 1 130px;min-width:0;">
             ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
@@ -3931,6 +3958,23 @@ async function init() {
       });
     });
 
+    el("trackerList").querySelectorAll("[data-tr-advance]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-tr-advance");
+        const nextStatus = btn.getAttribute("data-next-status");
+        if (!id || !nextStatus) return;
+        withBusyButton(btn, "Verschiebe …", async () => {
+          await fetch(`/api/tracker/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: nextStatus }),
+          });
+          await refreshTrackerList();
+          if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+        });
+      });
+    });
+
     el("trackerList").querySelectorAll("[data-tr-status]").forEach((sel) => {
       sel.addEventListener("change", async () => {
         const id = sel.getAttribute("data-tr-status");
@@ -3940,6 +3984,7 @@ async function init() {
           body: JSON.stringify({ status: sel.value }),
         });
         refreshTrackerList();
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
       });
     });
 
@@ -5053,51 +5098,108 @@ async function init() {
     });
   }
 
-  // --- Interaktive 4-Schritte-Kurzanleitung (Gast-Demo & jederzeit über Navbar) ---
+  // --- Interaktiver, bebilderter 3-Schritte-Rundgang (Demo-Start & jederzeit über Hilfe) ---
   const TUTORIAL_STEPS = [
     {
-      title: "1. Kommune & Partei in 1 Minute einrichten",
-      body: `<p>Wählen Sie auf der Startseite <strong>Heute</strong> einfach Ihre <strong>Stadt, Gemeinde oder Ihren Kreis</strong> (oder nutzen Sie „Meinen Standort verwenden“) sowie optional Ihre Partei oder Wählergemeinschaft.</p>
+      title: "1. Ihr Arbeitstisch „Heute“",
+      visual: `<svg viewBox="0 0 420 148" width="100%" height="148" role="img" aria-label="Vorschau Arbeitstisch Heute">
+        <rect x="0" y="0" width="420" height="148" rx="10" fill="#f3f0e8"/>
+        <rect x="16" y="14" width="388" height="36" rx="8" fill="#ffffff" stroke="#d9d4c7"/>
+        <rect x="28" y="25" width="236" height="14" rx="4" fill="#eef2f6"/>
+        <text x="36" y="35" font-family="sans-serif" font-size="9" fill="#5b6778">Neues Thema vor Ort als Antrag starten …</text>
+        <rect x="276" y="21" width="116" height="22" rx="6" fill="#1b3b5f"/>
+        <text x="292" y="35" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">Antrag entwerfen →</text>
+        <rect x="16" y="60" width="224" height="74" rx="8" fill="#ffffff" stroke="#d9d4c7"/>
+        <rect x="28" y="70" width="98" height="14" rx="4" fill="#1b3b5f"/>
+        <text x="34" y="80" font-family="sans-serif" font-size="8" font-weight="700" fill="#ffffff">Mi. · 18:00 Uhr</text>
+        <text x="28" y="99" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#162231">Bau- &amp; Verkehrsausschuss</text>
+        <rect x="28" y="108" width="104" height="16" rx="5" fill="#fef5e6" stroke="#e0a946"/>
+        <text x="35" y="119" font-family="sans-serif" font-size="8" font-weight="600" fill="#8b5a00">Antragsfrist im Blick</text>
+        <rect x="142" y="108" width="86" height="16" rx="5" fill="#1b3b5f"/>
+        <text x="155" y="119" font-family="sans-serif" font-size="8" font-weight="600" fill="#ffffff">Spickzettel →</text>
+        <rect x="252" y="60" width="152" height="74" rx="8" fill="#ffffff" stroke="#d9d4c7"/>
+        <text x="264" y="76" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#162231">Offene Aufgaben</text>
+        <rect x="264" y="84" width="10" height="10" rx="2" fill="none" stroke="#1b3b5f" stroke-width="1.4"/>
+        <rect x="280" y="86" width="110" height="6" rx="3" fill="#dce3ec"/>
+        <rect x="264" y="102" width="10" height="10" rx="2" fill="none" stroke="#1b3b5f" stroke-width="1.4"/>
+        <rect x="280" y="104" width="92" height="6" rx="3" fill="#dce3ec"/>
+        <rect x="264" y="120" width="10" height="10" rx="2" fill="#2c6e49"/>
+        <rect x="280" y="122" width="76" height="6" rx="3" fill="#d5e8dc"/>
+      </svg>`,
+      body: `<p>Auf der Startseite <strong>Heute</strong> sehen Sie sofort, was diese Woche wichtig ist: nächste Sitzungen, laufende Antragsfristen und offene Aufgaben Ihrer Fraktion.</p>
              <ul>
-               <li>RatUndTat erkennt automatisch die passende <strong>Gemeinde- oder Kreisordnung</strong> Ihres Bundeslandes.</li>
-               <li>Mit einem Klick auf <strong>„Fraktion einrichten“</strong> werden Förderportale, Statistikämter und Regionalzeitungen automatisch in Ihren <strong>Unterlagen</strong> hinterlegt.</li>
+               <li><strong>Direkt starten:</strong> Geben Sie oben ein Thema vor Ort ein (z. B. <em>Tempo 30 vor der Grundschule</em>) und erstellen Sie mit einem Klick einen Antragsentwurf.</li>
+               <li><strong>Schrift anpassen:</strong> Mit <strong>A+</strong> oben rechts vergrößern Sie die Schrift jederzeit noch weiter.</li>
              </ul>`,
       jumpLabel: "",
       jumpMode: "",
     },
     {
-      title: "2. Ihre wichtigsten Dokumente hinterlegen",
-      body: `<p>Direkt unter der Einrichtung führt Sie die <strong>Dokumenten-Checkliste</strong> durch die 6 wichtigsten Unterlagen einer Fraktion:</p>
+      title: "2. Vorlagen prüfen & Anträge schreiben",
+      visual: `<svg viewBox="0 0 420 148" width="100%" height="148" role="img" aria-label="Vorschau Briefpapier und Quellenprüfung">
+        <rect x="0" y="0" width="420" height="148" rx="10" fill="#f3f0e8"/>
+        <rect x="28" y="12" width="238" height="124" rx="6" fill="#ffffff" stroke="#d9d4c7"/>
+        <rect x="28" y="12" width="238" height="6" rx="3" fill="#1b3b5f"/>
+        <text x="42" y="34" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#1b3b5f">RATSFRAKTION MUSTERSTADT · ANTRAG</text>
+        <line x1="42" y1="40" x2="250" y2="40" stroke="#e0a946" stroke-width="1.5"/>
+        <text x="42" y="56" font-family="serif" font-size="11.5" font-weight="700" fill="#162231">Sichere Querungshilfe Grundschule</text>
+        <rect x="42" y="65" width="196" height="7" rx="3" fill="#e6ebf1"/>
+        <rect x="42" y="78" width="160" height="7" rx="3" fill="#e6ebf1"/>
+        <rect x="208" y="75" width="32" height="13" rx="4" fill="#e6eff8" stroke="#1b3b5f" stroke-width="0.8"/>
+        <text x="215" y="84.5" font-family="sans-serif" font-size="8" font-weight="700" fill="#1b3b5f">[Q1]</text>
+        <rect x="42" y="92" width="182" height="7" rx="3" fill="#e6ebf1"/>
+        <rect x="42" y="110" width="96" height="18" rx="5" fill="#1b3b5f"/>
+        <text x="53" y="122" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#ffffff">Als Word (.docx)</text>
+        <rect x="280" y="24" width="122" height="100" rx="8" fill="#ffffff" stroke="#d9d4c7"/>
+        <text x="292" y="42" font-family="sans-serif" font-size="9" font-weight="700" fill="#1b3b5f">Quellen-Check</text>
+        <rect x="292" y="50" width="98" height="20" rx="5" fill="#eef6f1"/>
+        <text x="298" y="63" font-family="sans-serif" font-size="8" font-weight="600" fill="#1f5c3a">✓ Haushalt S. 142</text>
+        <rect x="292" y="76" width="98" height="20" rx="5" fill="#fef5e6"/>
+        <text x="298" y="89" font-family="sans-serif" font-size="8" font-weight="600" fill="#8b5a00">5 Ausschuss-Fragen</text>
+        <rect x="292" y="102" width="98" height="14" rx="4" fill="#f3f0e8"/>
+        <text x="298" y="112" font-family="sans-serif" font-size="7.5" fill="#5b6778">Keine erfundenen Fakten</text>
+      </svg>`,
+      body: `<p>Unter <strong>Schreiben &amp; Prüfen</strong> arbeiten Sie direkt auf dem Briefpapier Ihrer Fraktion — mit klaren Quellenangaben <code>[Q1]</code> aus Ihren eigenen Unterlagen.</p>
              <ul>
-               <li><strong>Haushaltsplan &amp; Stellenplan</strong> (komplettes PDF mit allen Seiten!)</li>
-               <li><strong>Wahlprogramm / Koalitionsvertrag</strong> &amp; <strong>Hauptsatzung / Geschäftsordnung</strong></li>
-               <li><strong>Fachkonzepte</strong> (Schule, Klima, Verkehr), <strong>Sitzungsvorlagen</strong> &amp; frühere <strong>Beschlüsse</strong></li>
-             </ul>
-             <p style="margin-top:8px;">Alle Dokumente verknüpfen sich automatisch miteinander und werden bei jedem Antrag mitgedacht.</p>`,
-      jumpLabel: "Zu Unterlagen & Haushalt",
-      jumpMode: "bibliothek",
+               <li><strong>Eigener Antrag:</strong> Prüfantrag, Anfrage, Beschlussantrag &amp; 2-Minuten-Rede direkt als Word-Datei (<code>.docx</code>).</li>
+               <li><strong>Verwaltungsvorlage prüfen:</strong> PDF hochladen und sofort Folgekosten, Risiken und 5 Ausschuss-Rückfragen erhalten.</li>
+             </ul>`,
+      jumpLabel: "Zu Schreiben & Prüfen",
+      jumpMode: "antrag",
     },
     {
-      title: "3. Schreiben & Prüfen sowie Themen-Radar",
-      body: `<p>Für die tägliche Arbeit vor der Sitzung haben Sie alles an einem Ort:</p>
+      title: "3. Im Rat & Ausschuss dranbleiben",
+      visual: `<svg viewBox="0 0 420 148" width="100%" height="148" role="img" aria-label="Vorschau Kanban-Board und Sitzungen">
+        <rect x="0" y="0" width="420" height="148" rx="10" fill="#f3f0e8"/>
+        <rect x="14" y="16" width="122" height="116" rx="8" fill="#ffffff" stroke="#d9d4c7"/>
+        <circle cx="26" cy="30" r="4" fill="#d97706"/>
+        <text x="35" y="33" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#162231">In Vorbereitung</text>
+        <rect x="22" y="44" width="106" height="58" rx="6" fill="#faf8f3" stroke="#dfd8c8"/>
+        <text x="29" y="59" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#162231">Tempo 30 Schule</text>
+        <rect x="29" y="76" width="76" height="18" rx="5" fill="#1b3b5f"/>
+        <text x="38" y="88" font-family="sans-serif" font-size="8" font-weight="700" fill="#ffffff">Einreichen →</text>
+        <rect x="149" y="16" width="122" height="116" rx="8" fill="#ffffff" stroke="#d9d4c7"/>
+        <circle cx="161" cy="30" r="4" fill="#1b3b5f"/>
+        <text x="170" y="33" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#162231">Im Rat &amp; Ausschuss</text>
+        <rect x="157" y="44" width="106" height="58" rx="6" fill="#faf8f3" stroke="#dfd8c8"/>
+        <text x="164" y="59" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#162231">Trinkbrunnen</text>
+        <rect x="164" y="76" width="84" height="18" rx="5" fill="#e6eff8" stroke="#1b3b5f" stroke-width="0.8"/>
+        <text x="171" y="88" font-family="sans-serif" font-size="8" font-weight="700" fill="#1b3b5f">Beschlossen →</text>
+        <rect x="284" y="16" width="122" height="116" rx="8" fill="#ffffff" stroke="#d9d4c7"/>
+        <circle cx="296" cy="30" r="4" fill="#2c6e49"/>
+        <text x="305" y="33" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#162231">Beschlossen</text>
+        <rect x="292" y="44" width="106" height="58" rx="6" fill="#eef6f1" stroke="#b9dec7"/>
+        <text x="299" y="59" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#1f5c3a">Schultoiletten</text>
+        <text x="299" y="75" font-family="sans-serif" font-size="7.5" fill="#1f5c3a">Wiedervorlage aktiv</text>
+        <text x="299" y="92" font-family="sans-serif" font-size="8" font-weight="700" fill="#1f5c3a">✓ Umgesetzt</text>
+      </svg>`,
+      body: `<p>Behalten Sie alle Vorgänge vom Entwurf bis zur Umsetzung im Griff — auch direkt in der Sitzung am Tablet oder Handy:</p>
              <ul>
-               <li><strong>Schreiben &amp; Prüfen:</strong> Thema eingeben → fertiger Prüfantrag, Anfrage, Beschlussantrag &amp; 2-Min-Rede als Word-Dokument (.docx) mit Briefkopf und festen Quellen <code>[Q1]</code>.</li>
-               <li><strong>Verwaltungsvorlage prüfen:</strong> PDF hochladen → prüft Kosten, Fristen, Risiken und erstellt 5 Ausschuss-Rückfragen plus Änderungsantrag.</li>
-               <li><strong>Themen-Radar &amp; Lokalpresse:</strong> Wertet tagesaktuelle Lokal- &amp; Regionalnachrichten aus und macht daraus konkrete Antragsideen.</li>
+               <li><strong>Unsere Anträge:</strong> Schieben Sie jeden Antrag mit einem Klick in die nächste Spalte (<em>Einreichen → Beschlossen → Umgesetzt</em>).</li>
+               <li><strong>Sitzungen:</strong> Klappen Sie Sitzungen per Klick auf und öffnen Sie den <strong>Spickzettel</strong> mit allen Voten und Rednern.</li>
              </ul>`,
-      jumpLabel: "Zum Themen-Radar & Lokalpresse",
-      jumpMode: "radar",
-    },
-    {
-      title: "4. Sitzungen, Unsere Anträge & Fraktion",
-      body: `<p>Über die Bereiche <strong>Sitzungen</strong>, <strong>Unsere Anträge</strong> und <strong>Fraktion &amp; Kontakte</strong> organisieren Sie Ihre laufende Ratsarbeit:</p>
-             <ul>
-               <li><strong>Sitzungen:</strong> Rats- und Ausschusssitzungen im Monatskalender eintragen (oder als Kalenderdatei <code>.ics</code> aus Google Kalender oder dem Ratsportal übernehmen).</li>
-               <li><strong>Antragsfristen automatisch im Blick:</strong> Jede Sitzung zeigt direkt die Einreichungsfrist laut Geschäftsordnung.</li>
-               <li><strong>Einfaches Zuordnen:</strong> Offene Anträge einfach mit der Maus auf den passenden Sitzungstag ziehen (oder per Auswahlfeld zuordnen) und unter <strong>Unsere Anträge</strong> gemeinsam weiterbearbeiten.</li>
-             </ul>`,
-      jumpLabel: "Zu Sitzungen",
-      jumpMode: "kalender",
+      jumpLabel: "Zu Unsere Anträge",
+      jumpMode: "tracker",
     },
   ];
 
@@ -5106,11 +5208,17 @@ async function init() {
   function renderTutorialStep() {
     const step = TUTORIAL_STEPS[tutStepIdx] || TUTORIAL_STEPS[0];
     if (el("tutStepBadge")) el("tutStepBadge").textContent = `Schritt ${tutStepIdx + 1} von ${TUTORIAL_STEPS.length}`;
+    if (el("tutDots")) {
+      el("tutDots").innerHTML = TUTORIAL_STEPS.map(
+        (_, i) => `<span class="tutorial-dot${i === tutStepIdx ? " is-active" : ""}"></span>`
+      ).join("");
+    }
+    if (el("tutVisual")) el("tutVisual").innerHTML = step.visual || "";
     if (el("tutTitle")) el("tutTitle").textContent = step.title;
     if (el("tutBody")) el("tutBody").innerHTML = step.body;
     if (el("btnTutPrev")) el("btnTutPrev").classList.toggle("hidden", tutStepIdx === 0);
     if (el("btnTutNext")) {
-      el("btnTutNext").textContent = tutStepIdx === TUTORIAL_STEPS.length - 1 ? "Fertig & loslegen" : "Weiter";
+      el("btnTutNext").textContent = tutStepIdx === TUTORIAL_STEPS.length - 1 ? "Fertig & loslegen" : "Weiter →";
     }
     if (el("btnTutJump")) {
       el("btnTutJump").textContent = step.jumpLabel || "";

@@ -51,11 +51,11 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --fs-xs: 0.9375rem;           /* 15px – Mindestgröße für Badges/Meta-Labels */
-  --fs-sm: 0.9375rem;           /* 15px – Hilfstexte, Labels, Tabs, Sekundärtexte */
-  --fs-md: 1rem;                /* 16px – Kompakte Button-/Karten-Texte Desktop */
-  --fs-body: 1.0625rem;         /* 17px – Standard Fließtext, Inputs, Primärbuttons (für 45–75 Jahre) */
-  --fs-lg: 1.25rem;             /* 20px – Panel-Überschriften */
-  --fs-xl: 1.4375rem;           /* 23px – Dokument-/Modal-Titel */
+  --fs-sm: 1rem;                /* 16px – Hilfstexte, Labels, Tabs, Sekundärtexte */
+  --fs-md: 1.0625rem;           /* 17px – Kompakte Button-/Karten-Texte Desktop */
+  --fs-body: 1.125rem;          /* 18px – Standard Fließtext, Inputs, Primärbuttons (für 45–75 Jahre) */
+  --fs-lg: 1.3125rem;           /* 21px – Panel-Überschriften */
+  --fs-xl: 1.5rem;              /* 24px – Dokument-/Modal-Titel */
   --lh-body: 1.6;
   --lh-tight: 1.35;
 
@@ -103,12 +103,12 @@ body {
 
 /* Skaliert über A+-Schalter alle Komponenten konsistent mit */
 body.font-large {
-  --fs-xs: 1rem;                /* 16px */
-  --fs-sm: 1.0625rem;           /* 17px */
-  --fs-md: 1.125rem;            /* 18px */
-  --fs-body: 1.1875rem;         /* 19px */
-  --fs-lg: 1.375rem;            /* 22px */
-  --fs-xl: 1.5625rem;           /* 25px */
+  --fs-xs: 1.0625rem;           /* 17px */
+  --fs-sm: 1.125rem;            /* 18px */
+  --fs-md: 1.1875rem;           /* 19px */
+  --fs-body: 1.25rem;           /* 20px */
+  --fs-lg: 1.4375rem;           /* 23px */
+  --fs-xl: 1.625rem;            /* 26px */
   font-size: var(--fs-body);
 }
 
@@ -3457,26 +3457,33 @@ h2,
 /* --- Topbar Navigation Icons --- */
 @media (min-width: 1120px) {
   .topbar-inner.navbar-main {
-    padding: 10px 24px;
-    gap: 12px;
+    padding: 9px 18px;
+    gap: 10px;
     flex-wrap: nowrap;
   }
   .navbar-links {
     flex-wrap: nowrap;
-    gap: 3px;
+    gap: 2px;
   }
   .navbar-links .group-btn {
-    padding: 7px 10px;
+    padding: 6px 9px;
+    font-size: 0.96rem;
     white-space: nowrap;
   }
   .topbar-actions {
     flex-wrap: nowrap;
     flex-shrink: 0;
+    gap: 6px;
+  }
+  .topbar-actions .btn,
+  .topbar-actions .profile-pill-btn {
+    padding: 6px 11px;
+    font-size: 0.95rem;
   }
 
-  /* Im A+-Modus (Große Schrift) bleibt die Topbar auch bei 1280 px einzeilig ohne Überlauf */
+  /* Im A+-Modus (Große Schrift 20px) bleibt die Topbar auch bei 1280 px einzeilig ohne Überlauf */
   body.font-large .topbar-inner.navbar-main {
-    padding: 8px 16px;
+    padding: 8px 14px;
     gap: 8px;
   }
   body.font-large .navbar-links {
@@ -3484,7 +3491,7 @@ h2,
   }
   body.font-large .navbar-links .group-btn {
     padding: 6px 8px;
-    font-size: 0.97rem;
+    font-size: 0.96rem;
     gap: 4px;
   }
   body.font-large .topbar-actions {
@@ -4661,6 +4668,188 @@ h2,
   .cnt-reach-chip,
   .tr-dossier-drawer > summary {
     min-height: 44px;
+  }
+}
+
+/* --- Kompakte ausklappbare Sitzungszeilen (Sitzungen) --- */
+.cal-session-accordion {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-subtle);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cal-session-accordion[open] {
+  border-color: rgba(27, 59, 95, 0.28);
+  box-shadow: var(--shadow-elevated);
+}
+
+.cal-session-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  min-height: 48px;
+  background: var(--surface);
+  transition: background 0.14s ease;
+}
+
+.cal-session-summary::-webkit-details-marker {
+  display: none;
+}
+
+.cal-session-summary:hover {
+  background: var(--surface-hover);
+}
+
+.cal-session-summary-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.cal-session-date-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-session-title {
+  font-size: var(--fs-md);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.cal-session-counts {
+  font-size: var(--fs-xs);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.cal-session-summary-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cal-session-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--accent);
+  font-size: 0.95rem;
+  transition: transform 0.18s ease;
+  transform: rotate(-90deg);
+}
+
+.cal-session-accordion[open] > .cal-session-summary .cal-session-chevron {
+  transform: rotate(0deg);
+}
+
+.cal-session-body {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* --- Kanban 1-Klick-Weiterschaltung (Unsere Anträge) --- */
+.tr-card-advance-row {
+  margin: 8px 0 6px;
+}
+
+.btn-advance-stage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(27, 59, 95, 0.22);
+  background: linear-gradient(180deg, #f3f7fb 0%, #e8f0f8 100%);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.btn-advance-stage:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* --- Bebilderter 3-Schritte-Rundgang (Tutorial Modal) --- */
+.tutorial-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tutorial-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: width 0.18s ease, background 0.18s ease;
+}
+
+.tutorial-dot.is-active {
+  width: 22px;
+  background: var(--accent);
+}
+
+.tutorial-visual {
+  margin-top: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #f3f0e8;
+  line-height: 0;
+}
+
+.tutorial-visual svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 164px;
+}
+
+@media (max-width: 720px) {
+  .btn-advance-stage {
+    min-height: 44px;
+  }
+  .cal-session-summary {
+    padding: 12px;
+  }
+  .tutorial-modal {
+    max-width: calc(100vw - 24px);
+    padding: 16px;
   }
 }
 

@@ -1919,16 +1919,20 @@
   <div id="tutorialOverlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
     <div class="tutorial-modal">
       <div class="tutorial-modal-head">
-        <span id="tutStepBadge" class="cite-pill">Schritt 1 von 4</span>
-        <button type="button" id="btnCloseTutorial" class="btn-link" aria-label="Kurzanleitung schließen">Schließen ×</button>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="tutStepBadge" class="cite-pill">Schritt 1 von 3</span>
+          <div id="tutDots" class="tutorial-dots" aria-hidden="true"></div>
+        </div>
+        <button type="button" id="btnCloseTutorial" class="btn-link" aria-label="Rundgang schließen">Überspringen ×</button>
       </div>
-      <h2 id="tutTitle" style="margin:8px 0 8px;">Willkommen bei RatUndTat</h2>
+      <div id="tutVisual" class="tutorial-visual" aria-hidden="true"></div>
+      <h2 id="tutTitle" style="margin:12px 0 8px;">Willkommen bei RatUndTat</h2>
       <div id="tutBody" class="tutorial-modal-body"></div>
       <div class="tutorial-modal-foot">
         <button type="button" id="btnTutPrev" class="btn-secondary btn-small">Zurück</button>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
           <button type="button" id="btnTutJump" class="btn-link"></button>
-          <button type="button" id="btnTutNext" class="btn-primary compact-control" style="width:auto;margin:0;">Weiter</button>
+          <button type="button" id="btnTutNext" class="btn-primary compact-control" style="width:auto;margin:0;">Weiter →</button>
         </div>
       </div>
     </div>
