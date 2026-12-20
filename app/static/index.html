@@ -902,138 +902,145 @@
     </section>
   </div><!-- /workspace -->
 
-  <!-- MODE 10: SITZUNGSKALENDER (1-SPALTEN-FOKUS: KALENDER ZUERST, FORMULARE AUF KLICK) -->
-  <div class="workspace workspace-single hidden" id="mode-kalender">
-    <section class="panel panel-focus">
-      <div class="panel-header" style="margin-bottom:12px;">
-        <h2>Sitzungskalender</h2>
-        <span id="calSessionCountBadge" class="count-pill">0 Sitzungen</span>
-      </div>
-
-      <div id="calNextSessionBar" class="calm-card hidden" style="margin-bottom:16px;"></div>
-
-      <!-- Aktionen sauber in einer kompakten Zeile statt 3 gestapelter Balken -->
-      <div class="calm-drawers calm-drawers-inline" style="margin-bottom:16px;">
-        <details id="calAddSessionDetails" class="action-drawer">
-          <summary><strong>+ Neue Sitzung eintragen</strong></summary>
-          <div style="margin-top:12px;">
-            <div class="field">
-              <label for="calTitle">Gremium / Ausschuss *</label>
-              <input id="calTitle" type="text" placeholder="z. B. Rat der Stadt, Bauausschuss, Schulausschuss …" />
-            </div>
-            <div class="form-grid-2">
-              <div class="field">
-                <label for="calDate">Sitzungsdatum *</label>
-                <input id="calDate" type="date" />
-              </div>
-              <div class="field">
-                <label for="calTime">Uhrzeit</label>
-                <input id="calTime" type="text" value="18:00" placeholder="18:00" />
-              </div>
-            </div>
-            <div class="field">
-              <label for="calLocation">Ort / Sitzungssaal (optional)</label>
-              <input id="calLocation" type="text" placeholder="z. B. Rathaus, Großer Sitzungssaal" />
-            </div>
-            <div id="calStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
-            <button type="button" id="btnAddCalSession" class="btn-primary compact-control" style="width:auto;margin:0;">Sitzung speichern</button>
-          </div>
-        </details>
-
-        <details id="calAssignPoolDetails" class="action-drawer">
-          <summary><strong>Anträge zuordnen</strong> <span id="calUnassignedBadge" class="count-pill" style="margin-left:auto;">0 offen</span></summary>
-          <div style="margin-top:10px;">
-            <p class="helper-text" style="margin-bottom:8px;">
-              Ziehen Sie einen Antrag auf eine Sitzung im Kalender oder wählen Sie die Sitzung direkt aus.
-            </p>
-            <div id="calMotionPool" class="sources-audit-list"></div>
-          </div>
-        </details>
-
-        <details id="calImportDetails" class="action-drawer">
-          <summary><strong>Kalender / Ratsportal übernehmen</strong></summary>
-          <div style="margin-top:10px;">
-            <div style="margin-bottom:10px;">
-              <button type="button" id="btnImportOparlSessions" class="btn-secondary btn-small">
-                Sitzungen direkt aus dem Ratsportal laden
-              </button>
-            </div>
-            <label class="dropzone dropzone-compact" for="calIcsFile" style="margin-bottom:8px;">
-              <input id="calIcsFile" type="file" accept=".ics,text/calendar" hidden />
-              <strong>Kalenderdatei (.ics) übernehmen</strong>
-              <span>Aus Google Kalender, Outlook oder dem Ratsportal Ihrer Stadt</span>
-            </label>
-            <div class="inline-form" style="margin-bottom:10px;">
-              <input id="calIcsUrl" type="url" aria-label="Kalender-Adresse (.ics)" placeholder="Oder .ics-Adresse aus Google Kalender oder dem Ratsportal einfügen …" />
-              <button type="button" id="btnImportIcsUrl" class="btn-secondary btn-small">Übernehmen</button>
-            </div>
-            <a href="/api/calendar/export.ics" class="btn-secondary btn-small" style="display:inline-block;text-decoration:none;">
-              Kompletten Kalender inkl. Antragsfristen (.ics) herunterladen
-            </a>
-          </div>
-        </details>
-      </div>
-
-      <div class="section-title-row" style="margin-bottom:12px;">
-        <div class="cal-nav-row">
-          <button type="button" id="btnCalPrevMonth" class="btn-secondary btn-small" aria-label="Vorheriger Monat">‹</button>
-          <h2 id="calMonthLabel" style="margin:0;min-width:165px;text-align:center;">Monat</h2>
-          <button type="button" id="btnCalNextMonth" class="btn-secondary btn-small" aria-label="Nächster Monat">›</button>
-          <button type="button" id="btnCalToday" class="btn-secondary btn-small" style="margin-left:4px;">Heute</button>
+  <!-- MODE 10: SITZUNGSKALENDER (2-SPALTEN-SPLIT: MONATSKALENDER LINKS · SITZUNGSDETAILS & TOPS RECHTS) -->
+  <div class="workspace workspace-wide hidden" id="mode-kalender">
+    <div class="cal-split-shell">
+      <div class="cal-split-top">
+        <div class="home-top-title">
+          <h2 style="margin:0;">Sitzungskalender</h2>
+          <span id="calSessionCountBadge" class="count-pill">0 Sitzungen</span>
         </div>
-        <div class="cal-legend">
-          <span><i class="cal-dot cal-dot-session"></i> Sitzung</span>
-          <span><i class="cal-dot cal-dot-deadline"></i> Antragsfrist</span>
+        <div class="calm-drawers calm-drawers-inline" style="flex:1 1 560px;margin:0;">
+          <details id="calAddSessionDetails" class="action-drawer">
+            <summary><strong>+ Neue Sitzung eintragen</strong></summary>
+            <div style="margin-top:12px;">
+              <div class="field">
+                <label for="calTitle">Gremium / Ausschuss *</label>
+                <input id="calTitle" type="text" placeholder="z. B. Rat der Stadt, Bauausschuss, Schulausschuss …" />
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="calDate">Sitzungsdatum *</label>
+                  <input id="calDate" type="date" />
+                </div>
+                <div class="field">
+                  <label for="calTime">Uhrzeit</label>
+                  <input id="calTime" type="text" value="18:00" placeholder="18:00" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="calLocation">Ort / Sitzungssaal (optional)</label>
+                <input id="calLocation" type="text" placeholder="z. B. Rathaus, Großer Sitzungssaal" />
+              </div>
+              <div id="calStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
+              <button type="button" id="btnAddCalSession" class="btn-primary compact-control" style="width:auto;margin:0;">Sitzung speichern</button>
+            </div>
+          </details>
+
+          <details id="calAssignPoolDetails" class="action-drawer">
+            <summary><strong>Anträge zuordnen</strong> <span id="calUnassignedBadge" class="count-pill" style="margin-left:auto;">0 offen</span></summary>
+            <div style="margin-top:10px;">
+              <p class="helper-text" style="margin-bottom:8px;">
+                Ziehen Sie einen Antrag auf eine Sitzung im Kalender oder wählen Sie die Sitzung direkt aus.
+              </p>
+              <div id="calMotionPool" class="sources-audit-list"></div>
+            </div>
+          </details>
+
+          <details id="calImportDetails" class="action-drawer">
+            <summary><strong>Kalender / Ratsportal übernehmen</strong></summary>
+            <div style="margin-top:10px;">
+              <div style="margin-bottom:10px;">
+                <button type="button" id="btnImportOparlSessions" class="btn-secondary btn-small">
+                  Sitzungen direkt aus dem Ratsportal laden
+                </button>
+              </div>
+              <label class="dropzone dropzone-compact" for="calIcsFile" style="margin-bottom:8px;">
+                <input id="calIcsFile" type="file" accept=".ics,text/calendar" hidden />
+                <strong>Kalenderdatei (.ics) übernehmen</strong>
+                <span>Aus Google Kalender, Outlook oder dem Ratsportal Ihrer Stadt</span>
+              </label>
+              <div class="inline-form" style="margin-bottom:10px;">
+                <input id="calIcsUrl" type="url" aria-label="Kalender-Adresse (.ics)" placeholder="Oder .ics-Adresse aus Google Kalender oder dem Ratsportal einfügen …" />
+                <button type="button" id="btnImportIcsUrl" class="btn-secondary btn-small">Übernehmen</button>
+              </div>
+              <a href="/api/calendar/export.ics" class="btn-secondary btn-small" style="display:inline-block;text-decoration:none;">
+                Kompletten Kalender inkl. Antragsfristen (.ics) herunterladen
+              </a>
+            </div>
+          </details>
         </div>
       </div>
 
-      <div id="calMonthGrid" class="cal-grid" aria-label="Monatskalender"></div>
+      <div id="calNextSessionBar" class="elevated-card elevated-card--accent hidden" style="margin-bottom:16px;"></div>
 
-      <hr class="divider" />
+      <div class="cal-two-col">
+        <section class="elevated-card cal-col-grid">
+          <div class="section-title-row" style="margin-bottom:12px;">
+            <div class="cal-nav-row">
+              <button type="button" id="btnCalPrevMonth" class="btn-secondary btn-small" aria-label="Vorheriger Monat">‹</button>
+              <h2 id="calMonthLabel" style="margin:0;min-width:155px;text-align:center;">Monat</h2>
+              <button type="button" id="btnCalNextMonth" class="btn-secondary btn-small" aria-label="Nächster Monat">›</button>
+              <button type="button" id="btnCalToday" class="btn-secondary btn-small" style="margin-left:4px;">Heute</button>
+            </div>
+            <div class="cal-legend">
+              <span><i class="cal-dot cal-dot-session"></i> Sitzung</span>
+              <span><i class="cal-dot cal-dot-deadline"></i> Frist</span>
+            </div>
+          </div>
+          <div id="calMonthGrid" class="cal-grid" aria-label="Monatskalender"></div>
+          <p class="helper-text" style="margin:10px 0 0;">Tag im Kalender anklicken, um direkt eine neue Sitzung anzulegen.</p>
+        </section>
 
-      <div class="section-title-row" style="margin-bottom:10px;">
-        <h3 class="ui-subhead" style="margin:0;">Sitzungsdetails &amp; zugeordnete Anträge</h3>
-        <span class="helper-text" style="margin:0;">Tag anklicken, um eine Sitzung anzulegen</span>
+        <section class="elevated-card cal-col-agenda">
+          <div class="section-title-row" style="margin-bottom:10px;">
+            <h3 class="ui-subhead" style="margin:0;">Sitzungsdetails, Tagesordnung &amp; Spickzettel</h3>
+          </div>
+          <div id="calSessionList" class="sources-audit-list"></div>
+        </section>
       </div>
-      <div id="calSessionList" class="sources-audit-list"></div>
-    </section>
+    </div>
   </div><!-- /workspace -->
 
-  <!-- MODE 4: BESCHLUSS-TRACKER (CONTROLLING & WIEDERVORLAGE) -->
-  <div class="workspace workspace-single hidden" id="mode-tracker">
-    <section class="panel panel-focus">
-      <div class="section-title-row" style="margin-bottom:10px;">
-        <div>
+  <!-- MODE 4: UNSERE ANTRÄGE (3-SPALTEN-KANBAN-BOARD + KARTEN-RASTER) -->
+  <div class="workspace workspace-wide hidden" id="mode-tracker">
+    <div class="tracker-board-shell">
+      <div class="tracker-top-bar">
+        <div class="home-top-title">
           <h2 style="margin:0;">Unsere Anträge &amp; Wiedervorlagen</h2>
-          <span class="helper-text" style="margin:2px 0 0;display:block;">Alle Entwürfe, eingereichten Anträge und Beschlüsse im Überblick — inklusive Sachstandsanfrage und Presse-Text.</span>
+          <span id="trackerCountBadge" class="count-pill">0 Anträge</span>
         </div>
-        <span id="trackerCountBadge" class="count-pill">0 Anträge</span>
+        <div class="inline-mode-switch" role="tablist" aria-label="Ansicht für Unsere Anträge wählen" style="margin:0;">
+          <button type="button" id="btnTrViewBoard" class="active" data-tr-view="board">3-Spalten-Board</button>
+          <button type="button" id="btnTrViewGrid" data-tr-view="grid">2-Spalten-Raster</button>
+        </div>
       </div>
 
-      <div class="cat-pills-bar" id="trStatusPills" role="tablist" aria-label="Anträge nach Status filtern" style="margin-bottom:10px;">
-        <button type="button" class="cat-pill active" data-tr-pill="">Alle</button>
-        <button type="button" class="cat-pill" data-tr-pill="offen_intern">Entwurf &amp; Abstimmung</button>
-        <button type="button" class="cat-pill" data-tr-pill="im_rat">Eingereicht &amp; Ausschuss</button>
-        <button type="button" class="cat-pill" data-tr-pill="beschlossen">Beschlossen</button>
-        <button type="button" class="cat-pill" data-tr-pill="ueberfaellig">Überfällig</button>
-        <button type="button" class="cat-pill" data-tr-pill="erledigt">Erledigt</button>
+      <div class="tracker-controls-bar">
+        <div class="cat-pills-bar" id="trStatusPills" role="tablist" aria-label="Anträge nach Status filtern" style="margin:0;">
+          <button type="button" class="cat-pill active" data-tr-pill="">Alle Phasen</button>
+          <button type="button" class="cat-pill" data-tr-pill="offen_intern">In Vorbereitung</button>
+          <button type="button" class="cat-pill" data-tr-pill="im_rat">Im Rat &amp; Ausschuss</button>
+          <button type="button" class="cat-pill" data-tr-pill="beschlossen">Beschlossen</button>
+          <button type="button" class="cat-pill" data-tr-pill="ueberfaellig">Überfällig</button>
+          <button type="button" class="cat-pill" data-tr-pill="erledigt">Erledigt</button>
+        </div>
+        <div class="tracker-search-add">
+          <input id="trSearchInput" type="search" aria-label="Unsere Anträge durchsuchen" placeholder="Antrag, Ausschuss, Person oder DS-Nr. suchen …" />
+          <select id="trFilterStatus" class="select-compact hidden" aria-label="Status filtern">
+            <option value="">Alle Status</option>
+            <option value="offen_intern">Entwurf &amp; Abstimmung</option>
+            <option value="im_rat">Eingereicht &amp; Ausschuss</option>
+            <option value="beschlossen">Beschlossen</option>
+            <option value="ueberfaellig">Überfällig</option>
+            <option value="erledigt">Umgesetzt / Abgelehnt</option>
+          </select>
+        </div>
       </div>
 
-      <div class="inline-form" style="margin-bottom:12px;">
-        <input id="trSearchInput" type="search" aria-label="Unsere Anträge durchsuchen" placeholder="Titel, Antragstext, Ausschuss, Zuständige oder Drucksachen-Nr. suchen …" />
-        <select id="trFilterStatus" class="select-compact hidden" aria-label="Status filtern">
-          <option value="">Alle Status</option>
-          <option value="offen_intern">Entwurf &amp; Abstimmung</option>
-          <option value="im_rat">Eingereicht &amp; Ausschuss</option>
-          <option value="beschlossen">Beschlossen</option>
-          <option value="ueberfaellig">Überfällig</option>
-          <option value="erledigt">Umgesetzt / Abgelehnt</option>
-        </select>
-      </div>
-
-      <details id="trManualAddDetails" class="prof-group" style="margin-bottom:14px;">
-        <summary><strong>+ Antrag manuell nachtragen</strong> <span class="helper-text">(z. B. ältere Beschlüsse oder eingereichte Anträge)</span></summary>
-        <div style="margin-top:10px;">
+      <details id="trManualAddDetails" class="action-drawer" style="margin-bottom:16px;">
+        <summary><strong>+ Antrag oder älteren Ratsbeschluss manuell nachtragen</strong></summary>
+        <div style="margin-top:12px;">
           <div class="field">
             <label for="trTitle">Titel des Antrags / Vorgangs *</label>
             <input id="trTitle" type="text" placeholder="z. B. Trinkwasserbrunnen am Bahnhof" />
@@ -1093,23 +1100,28 @@
             </div>
           </div>
           <div id="trackerStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-          <button type="button" id="btnAddTrackedMotion" class="btn-primary compact-control" style="width:auto;">In „Unsere Anträge“ speichern</button>
+          <button type="button" id="btnAddTrackedMotion" class="btn-primary compact-control" style="width:auto;margin:0;">In „Unsere Anträge“ speichern</button>
         </div>
       </details>
 
-      <div id="trackerList" class="sources-audit-list"></div>
-      <div id="followupPreviewBox" class="section-block hidden" style="margin-top:20px;">
-        <div class="section-title-row">
-          <h2 id="followupBoxTitle">Erstellter Text (Sachstandsanfrage / Presse)</h2>
+      <!-- SACHSTANDSANFRAGE / PRESSE DIREKT OBEN AUF BRIEFPAPIER SICHTBAR -->
+      <div id="followupPreviewBox" class="elevated-card hidden" style="margin-bottom:18px;">
+        <div class="section-title-row" style="margin-bottom:10px;">
+          <h3 id="followupBoxTitle" style="margin:0;">Erstellter Text (Sachstandsanfrage / Presse)</h3>
           <div class="doc-actions">
+            <button type="button" id="btnDownloadFollowupDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Als Word (.docx)</button>
             <button type="button" id="btnCopyFollowup" class="btn-secondary btn-small">Kopieren</button>
-            <button type="button" id="btnDownloadFollowupDocx" class="btn-secondary btn-small btn-docx">Als Word (.docx)</button>
             <button type="button" id="btnEmailFollowup" class="btn-secondary btn-small">Per E-Mail</button>
+            <button type="button" id="btnCloseFollowupBox" class="btn-link">Schließen ×</button>
           </div>
         </div>
-        <div id="followupViewer" class="doc-viewer"></div>
+        <div class="doc-paper-sheet">
+          <div id="followupViewer" class="doc-viewer doc-viewer-paper"></div>
+        </div>
       </div>
-    </section>
+
+      <div id="trackerList"></div>
+    </div>
   </div><!-- /workspace -->
 
   <!-- MODE 6: FRAKTIONSPROFIL & ÜBERGABE (TEIL DES PROFIL-BEREICHS) -->
@@ -1338,143 +1350,154 @@
     </section>
   </div><!-- /workspace -->
 
-  <!-- MODE 7: UNTERLAGEN (1-SPALTEN-FOKUS: SUCHE & LISTE ZUERST, HOCHLADEN AUF KLICK) -->
-  <div class="workspace workspace-single hidden" id="mode-bibliothek">
-    <section class="panel panel-focus">
-      <div class="panel-header" style="margin-bottom:10px;">
-        <h2>Unterlagen &amp; Haushalt</h2>
-        <span id="libCountBadge" class="count-pill">0 Dokumente</span>
-      </div>
+  <!-- MODE 7: UNTERLAGEN (LINKS ORDNER-SIDEBAR · RECHTS 2-SPALTEN-DOKUMENTENRASTER & OBEN LESEBLATT) -->
+  <div class="workspace workspace-wide hidden" id="mode-bibliothek">
+    <div class="lib-finder-layout">
+      <!-- LINKE ORDNER- & UPLOAD-SPALTE -->
+      <aside class="elevated-card lib-sidebar" aria-label="Ordner und Hochladen">
+        <div class="lib-sidebar-head">
+          <span class="lib-sidebar-kicker">ORDNER</span>
+          <span id="libCountBadge" class="count-pill">0 Dokumente</span>
+        </div>
 
-      <div class="cat-pills-bar" id="libCategoryPills" role="tablist" aria-label="Unterlagen nach Kategorie filtern" style="margin-bottom:10px;">
-        <button type="button" class="cat-pill active" data-lib-cat="all">Alle</button>
-        <button type="button" class="cat-pill" data-lib-cat="haushalt">Haushalt &amp; Finanzen</button>
-        <button type="button" class="cat-pill" data-lib-cat="wahlprogramm">Wahlprogramm</button>
-        <button type="button" class="cat-pill" data-lib-cat="satzung">Satzung &amp; GeschO</button>
-        <button type="button" class="cat-pill" data-lib-cat="vorlagen">Vorlagen &amp; Konzepte</button>
-        <button type="button" class="cat-pill" data-lib-cat="beschluesse">Anträge &amp; Beschlüsse</button>
-        <button type="button" class="cat-pill" data-lib-cat="portale">Presse &amp; Portale</button>
-      </div>
+        <div class="lib-folder-nav" id="libCategoryPills" role="tablist" aria-label="Unterlagen nach Kategorie filtern">
+          <button type="button" class="cat-pill lib-folder-btn active" data-lib-cat="all">Alle</button>
+          <button type="button" class="cat-pill lib-folder-btn" data-lib-cat="haushalt">Haushalt &amp; Finanzen</button>
+          <button type="button" class="cat-pill lib-folder-btn" data-lib-cat="wahlprogramm">Wahlprogramm</button>
+          <button type="button" class="cat-pill lib-folder-btn" data-lib-cat="satzung">Satzung &amp; GeschO</button>
+          <button type="button" class="cat-pill lib-folder-btn" data-lib-cat="vorlagen">Vorlagen &amp; Konzepte</button>
+          <button type="button" class="cat-pill lib-folder-btn" data-lib-cat="beschluesse">Anträge &amp; Beschlüsse</button>
+          <button type="button" class="cat-pill lib-folder-btn" data-lib-cat="portale">Presse &amp; Portale</button>
+        </div>
 
-      <div class="field" style="margin-bottom:12px;">
-        <input id="libSearch" type="search" aria-label="Volltextsuche über alle Unterlagen" placeholder="Unterlagen durchsuchen (z. B. Radweg, Grundschule, Produktkonto, DS 0118 …)" />
-      </div>
-
-      <div class="calm-drawers calm-drawers-inline" style="margin-bottom:14px;">
-        <details id="libUploadDetails" class="action-drawer">
-          <summary><strong>+ Unterlage hochladen</strong> <span class="helper-text">(PDF oder Link hinzufügen)</span></summary>
-          <div style="margin-top:12px;">
-            <div class="field">
-              <label for="libUploadCategory">Kategorie</label>
-              <select id="libUploadCategory">
-                <option value="haushalt">Haushaltsplan &amp; Stellenplan (komplett, alle Seiten)</option>
-                <option value="wahlprogramm">Wahlprogramm / Koalitionsvertrag</option>
-                <option value="geschaeftsordnung">Hauptsatzung &amp; Geschäftsordnung</option>
-                <option value="fachkonzept">Fachkonzept / Kommunaler Plan</option>
-                <option value="sitzungsvorlage">Sitzungsvorlage / Tagesordnung</option>
-                <option value="beschluss">Ratsbeschluss / Eigener Antrag</option>
-                <option value="sonstiges">Sonstiges PDF-Dokument</option>
-              </select>
-            </div>
-            <div id="libUploadBudgetMeta" class="form-grid-2">
+        <div class="calm-drawers" style="margin-top:14px;">
+          <details id="libUploadDetails" class="action-drawer">
+            <summary><strong>+ Unterlage hochladen</strong></summary>
+            <div style="margin-top:12px;">
               <div class="field">
-                <label for="libUploadLevel">Ebene</label>
-                <select id="libUploadLevel">
-                  <option value="kommune">Kommune</option>
-                  <option value="kreis">Landkreis</option>
-                  <option value="land">Bundesland</option>
-                  <option value="bund">Bund</option>
+                <label for="libUploadCategory">Kategorie</label>
+                <select id="libUploadCategory">
+                  <option value="haushalt">Haushaltsplan &amp; Stellenplan</option>
+                  <option value="wahlprogramm">Wahlprogramm / Koalitionsvertrag</option>
+                  <option value="geschaeftsordnung">Hauptsatzung &amp; Geschäftsordnung</option>
+                  <option value="fachkonzept">Fachkonzept / Kommunaler Plan</option>
+                  <option value="sitzungsvorlage">Sitzungsvorlage / Tagesordnung</option>
+                  <option value="beschluss">Ratsbeschluss / Eigener Antrag</option>
+                  <option value="sonstiges">Sonstiges PDF-Dokument</option>
+                </select>
+              </div>
+              <div id="libUploadBudgetMeta" class="form-grid-2">
+                <div class="field">
+                  <label for="libUploadLevel">Ebene</label>
+                  <select id="libUploadLevel">
+                    <option value="kommune">Kommune</option>
+                    <option value="kreis">Landkreis</option>
+                    <option value="land">Bundesland</option>
+                    <option value="bund">Bund</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="libUploadYear">Jahr</label>
+                  <input id="libUploadYear" type="text" value="2026" />
+                </div>
+              </div>
+              <label class="dropzone dropzone-compact" for="libPdfInput">
+                <input id="libPdfInput" type="file" accept="application/pdf,.pdf" multiple hidden />
+                <strong>PDF-Dateien auswählen</strong>
+                <span>Mehrere Seiten &amp; Dateien möglich</span>
+              </label>
+              <div class="inline-form" style="margin-top:8px;">
+                <input id="libUrlInput" type="url" aria-label="Internetadresse zu den Unterlagen hinzufügen" placeholder="Oder Link (https://…) …" />
+                <button type="button" id="btnLibAddUrl" class="btn-secondary btn-small">Laden</button>
+              </div>
+              <div id="libStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+            </div>
+          </details>
+
+          <details id="libFilterDetails" class="action-drawer">
+            <summary>Erweiterte Filter</summary>
+            <div style="margin-top:10px;">
+              <div class="field">
+                <label for="libType">Dokumenttyp</label>
+                <select id="libType">
+                  <option value="">Alle Typen</option>
+                  <option value="manifesto_pdf">Wahlprogramm / Koalitionsvertrag</option>
+                  <option value="satzung_pdf">Hauptsatzung &amp; Geschäftsordnung</option>
+                  <option value="konzept_pdf">Fachkonzept / Kommunaler Plan</option>
+                  <option value="vorlage_pdf">Sitzungsvorlage / Tagesordnung</option>
+                  <option value="beschluss_pdf">Ratsbeschluss / Eigener Antrag</option>
+                  <option value="archive_pdf">Haushalt / Sonstiges PDF</option>
+                  <option value="ris_html">Webseite / Ratsvorlage</option>
+                  <option value="oparl_archive">Ratsinformationssystem</option>
+                  <option value="bund_dip">Bundestags-Drucksache</option>
+                  <option value="base_source">Basisquelle (Amt/Recht/Förderung)</option>
+                  <option value="media_source">Zeitung / Regionalmedium</option>
+                  <option value="demo_archive">Beispieldaten</option>
                 </select>
               </div>
               <div class="field">
-                <label for="libUploadYear">Haushaltsjahr</label>
-                <input id="libUploadYear" type="text" value="2026" />
+                <label for="libLevel">Ebene</label>
+                <select id="libLevel">
+                  <option value="">Alle 4 Ebenen</option>
+                  <option value="kommune">Kommune</option>
+                  <option value="kreis">Kreis</option>
+                  <option value="land">Land</option>
+                  <option value="bund">Bund</option>
+                </select>
               </div>
+              <div class="field" style="margin-bottom:8px;">
+                <label for="libScope">Umfang</label>
+                <select id="libScope">
+                  <option value="all">Alle Kommunen &amp; Ebenen</option>
+                  <option value="city">Nur aktuelle Kommune</option>
+                </select>
+              </div>
+              <label class="checkbox-row" style="margin:0;">
+                <input id="libOnlyBudgets" type="checkbox" />
+                <span>Nur <strong>Haushalte</strong></span>
+              </label>
             </div>
-            <label class="dropzone dropzone-compact" for="libPdfInput">
-              <input id="libPdfInput" type="file" accept="application/pdf,.pdf" multiple hidden />
-              <strong>PDF-Dateien in die Unterlagen hochladen (mehrere möglich)</strong>
-              <span>Wird vollständig eingelesen &amp; automatisch einsortiert</span>
-            </label>
-            <div class="inline-form" style="margin-top:8px;">
-              <input id="libUrlInput" type="url" aria-label="Internetadresse zu den Unterlagen hinzufügen" placeholder="Oder Link (Webseite oder PDF) hinzufügen …" />
-              <button type="button" id="btnLibAddUrl" class="btn-secondary">Hinzufügen</button>
-            </div>
-            <div id="libStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-          </div>
-        </details>
-
-        <details id="libFilterDetails" class="action-drawer">
-          <summary>Erweiterte Filter (Dokumenttyp, Ebene &amp; Umfang)</summary>
-          <div class="form-grid-2" style="margin-top:10px;">
-            <div class="field">
-              <label for="libType">Dokumenttyp</label>
-              <select id="libType">
-                <option value="">Alle Typen</option>
-                <option value="manifesto_pdf">Wahlprogramm / Koalitionsvertrag</option>
-                <option value="satzung_pdf">Hauptsatzung &amp; Geschäftsordnung</option>
-                <option value="konzept_pdf">Fachkonzept / Kommunaler Plan</option>
-                <option value="vorlage_pdf">Sitzungsvorlage / Tagesordnung</option>
-                <option value="beschluss_pdf">Ratsbeschluss / Eigener Antrag</option>
-                <option value="archive_pdf">Haushalt / Sonstiges PDF</option>
-                <option value="ris_html">Webseite / Ratsvorlage</option>
-                <option value="oparl_archive">Ratsinformationssystem</option>
-                <option value="bund_dip">Bundestags-Drucksache</option>
-                <option value="base_source">Basisquelle (Amt/Recht/Förderung)</option>
-                <option value="media_source">Zeitung / Regionalmedium</option>
-                <option value="demo_archive">Beispieldaten</option>
-              </select>
-            </div>
-            <label class="checkbox-row" style="margin-top:24px;">
-              <input id="libOnlyBudgets" type="checkbox" />
-              <span>Nur <strong>Haushalte</strong></span>
-            </label>
-          </div>
-          <div class="form-grid-2">
-            <div class="field" style="margin-bottom:0;">
-              <label for="libLevel">Ebene</label>
-              <select id="libLevel">
-                <option value="">Alle 4 Ebenen</option>
-                <option value="kommune">Kommune</option>
-                <option value="kreis">Kreis</option>
-                <option value="land">Land</option>
-                <option value="bund">Bund</option>
-              </select>
-            </div>
-            <div class="field" style="margin-bottom:0;">
-              <label for="libScope">Umfang</label>
-              <select id="libScope">
-                <option value="all">Alle Kommunen &amp; Ebenen</option>
-                <option value="city">Nur aktuelle Kommune</option>
-              </select>
-            </div>
-          </div>
-        </details>
-      </div>
-
-      <!-- EINGEBUNDENE HAUSHALTSSTELLEN- & PRODUKTKONTEN-SUCHE -->
-      <div id="libBudgetSearchBox" class="calm-card hidden" style="margin-bottom:14px;">
-        <h3 class="ui-subhead" style="margin:0 0 8px;">Haushaltsstellen &amp; Produktkonten durchsuchen</h3>
-        <div class="inline-form">
-          <input id="libBudgetQueryInput" type="text" placeholder="Stichwort im Haushalt (z. B. Stadtgrün, Radweg, Grundschule, Feuerwehr) …" aria-label="Stichwort im Haushalt suchen" />
-          <button type="button" id="btnLibBudgetSearch" class="btn-primary compact-control" style="width:auto;margin:0;">Haushaltsstellen suchen</button>
+          </details>
         </div>
-        <div id="libBudgetHitsList" class="sources-audit-list" style="margin-top:10px;"></div>
-      </div>
+      </aside>
 
-      <div id="libList" class="sources-audit-list"></div>
-      <div id="libPreviewBox" class="section-block hidden" style="margin-top:20px;">
-        <div class="section-title-row">
-          <h2 id="libPreviewTitle">Vorschau</h2>
-          <button type="button" id="btnLibClosePreview" class="btn-secondary btn-small">Schließen</button>
+      <!-- RECHTE HAUPTFLÄCHE: SUCHE, LESEBLATT GANZ OBEN & 2-SPALTEN-KARTENRASTER -->
+      <section class="lib-stage">
+        <div class="lib-stage-searchbar elevated-card">
+          <div class="lib-stage-top">
+            <h2 style="margin:0;">Unterlagen &amp; Haushalt</h2>
+          </div>
+          <input id="libSearch" type="search" aria-label="Volltextsuche über alle Unterlagen" placeholder="Alle Unterlagen im Volltext durchsuchen (z. B. Radweg, Grundschule, Produktkonto, DS 0118 …)" />
         </div>
-        <div id="libPreviewBody" class="doc-viewer" style="max-height:480px;overflow:auto;"></div>
-      </div>
-    </section>
+
+        <!-- DOKUMENT-VORSCHAU DIREKT OBEN IM BLICKFELD AUF BRIEFPAPIER -->
+        <div id="libPreviewBox" class="elevated-card hidden" style="margin-bottom:16px;">
+          <div class="section-title-row" style="margin-bottom:10px;">
+            <h3 id="libPreviewTitle" style="margin:0;">Vorschau</h3>
+            <button type="button" id="btnLibClosePreview" class="btn-secondary btn-small">Vorschau schließen ×</button>
+          </div>
+          <div class="doc-paper-sheet">
+            <div id="libPreviewBody" class="doc-viewer doc-viewer-paper" style="max-height:460px;overflow:auto;"></div>
+          </div>
+        </div>
+
+        <!-- HAUSHALTSSTELLEN-SUCHE (BEI ORDNER HAUSHALT & FINANZEN) -->
+        <div id="libBudgetSearchBox" class="elevated-card hidden" style="margin-bottom:16px;">
+          <h3 class="ui-subhead" style="margin:0 0 8px;">Haushaltsstellen &amp; Produktkonten gezielt durchsuchen</h3>
+          <div class="inline-form">
+            <input id="libBudgetQueryInput" type="text" placeholder="Stichwort im Haushalt (z. B. Stadtgrün, Radweg, Grundschule, Feuerwehr) …" aria-label="Stichwort im Haushalt suchen" />
+            <button type="button" id="btnLibBudgetSearch" class="btn-primary compact-control" style="width:auto;margin:0;">Haushaltsstellen suchen</button>
+          </div>
+          <div id="libBudgetHitsList" class="sources-audit-list" style="margin-top:10px;"></div>
+        </div>
+
+        <div id="libList" class="lib-cards-grid"></div>
+      </section>
+    </div>
   </div><!-- /workspace -->
 
-  <!-- MODE 11: KONTAKTE (1-SPALTEN-FOKUS: VERZEICHNIS ZUERST, FORMULAR AUF KLICK) -->
-  <div class="workspace workspace-single hidden" id="mode-kontakte">
+  <!-- MODE 11: KONTAKTE (2-SPALTEN-VISITENKARTEN-VERZEICHNIS) -->
+  <div class="workspace workspace-wide hidden" id="mode-kontakte">
     <div class="profile-tabs-header">
       <div class="inline-mode-switch" role="tablist" aria-label="Fraktionsbereich wählen">
         <button type="button" data-switch-mode="profil">Fraktionsprofil &amp; Übergabe</button>
@@ -1482,25 +1505,26 @@
         <button type="button" data-switch-mode="settings">Konto &amp; Einstellungen</button>
       </div>
     </div>
-    <section class="panel panel-focus">
-      <div class="panel-header" style="margin-bottom:10px;">
-        <h2>Kontaktbuch</h2>
-        <span id="cntCountBadge" class="count-pill">0 Kontakte</span>
+    <section class="elevated-card">
+      <div class="tracker-top-bar" style="margin-bottom:12px;">
+        <div class="home-top-title">
+          <h2 style="margin:0;">Kontaktbuch</h2>
+          <span id="cntCountBadge" class="count-pill">0 Kontakte</span>
+        </div>
+        <div class="cat-pills-bar" id="cntCategoryPills" role="tablist" aria-label="Kontakte nach Bereich filtern" style="margin:0;">
+          <button type="button" class="cat-pill active" data-cnt-cat="">Alle</button>
+          <button type="button" class="cat-pill" data-cnt-cat="fraktion">Fraktion &amp; Rat</button>
+          <button type="button" class="cat-pill" data-cnt-cat="sachkundig">Sachkundige</button>
+          <button type="button" class="cat-pill" data-cnt-cat="verwaltung">Verwaltung &amp; Ämter</button>
+          <button type="button" class="cat-pill" data-cnt-cat="presse_vereine">Presse &amp; Vereine</button>
+        </div>
       </div>
 
-      <div class="cat-pills-bar" id="cntCategoryPills" role="tablist" aria-label="Kontakte nach Bereich filtern" style="margin-bottom:10px;">
-        <button type="button" class="cat-pill active" data-cnt-cat="">Alle</button>
-        <button type="button" class="cat-pill" data-cnt-cat="fraktion">Fraktion &amp; Rat</button>
-        <button type="button" class="cat-pill" data-cnt-cat="sachkundig">Sachkundige</button>
-        <button type="button" class="cat-pill" data-cnt-cat="verwaltung">Verwaltung &amp; Ämter</button>
-        <button type="button" class="cat-pill" data-cnt-cat="presse_vereine">Presse &amp; Vereine</button>
-      </div>
-
-      <div class="field" style="margin-bottom:12px;">
+      <div class="cnt-toolbar-row">
         <input id="cntSearchInput" type="search" aria-label="Kontakte durchsuchen" placeholder="Name, Amt, Ausschuss, Telefon oder Stichwort suchen …" />
       </div>
 
-      <details id="contactFormDetails" class="action-drawer" style="margin-bottom:16px;">
+      <details id="contactFormDetails" class="action-drawer" style="margin:12px 0 16px;">
         <summary><strong id="contactFormHeading">+ Neuen Kontakt eintragen</strong></summary>
         <div style="margin-top:12px;">
           <div class="field">
@@ -1548,7 +1572,7 @@
         </div>
       </details>
 
-      <div id="cntList" class="sources-audit-list"></div>
+      <div id="cntList" class="cnt-cards-grid"></div>
     </section>
   </div><!-- /#mode-kontakte -->
 

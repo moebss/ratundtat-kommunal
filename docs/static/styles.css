@@ -4075,6 +4075,567 @@ h2,
   }
 }
 
+/* ==========================================================================
+   MULTI-COLUMN SPATIAL WORKSPACES: UNTERLAGEN FINDER, KANBAN TRACKER,
+   CALENDAR SPLIT & 2-COL CONTACT CARDS
+   ========================================================================== */
+.workspace.workspace-wide {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+  gap: 16px;
+}
+
+.workspace-wide > .profile-tabs-header {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+/* --- 1. Unterlagen: Left Folder Sidebar + Right 2-Col Document Grid --- */
+.lib-finder-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.lib-sidebar {
+  position: sticky;
+  top: 76px;
+  padding: 16px;
+}
+
+.lib-sidebar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.lib-sidebar-kicker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+.lib-folder-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lib-folder-nav .lib-folder-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  min-height: 38px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-align: left;
+}
+
+.lib-folder-nav .lib-folder-btn:hover {
+  background: #f4f2ec;
+  border-color: var(--border);
+}
+
+.lib-folder-nav .lib-folder-btn.active {
+  background: #1b3b5f;
+  border-color: #1b3b5f;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.lib-folder-cnt {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(27, 59, 95, 0.08);
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-folder-nav .lib-folder-btn.active .lib-folder-cnt {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.lib-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lib-stage-searchbar {
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.lib-stage-searchbar #libSearch {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.lib-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.lib-doc-card {
+  background: #ffffff;
+  border: 1px solid rgba(27, 59, 95, 0.12);
+  border-radius: 13px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 8px 22px -16px rgba(20, 42, 68, 0.12);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lib-doc-card:hover {
+  border-color: rgba(27, 59, 95, 0.32);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -14px rgba(20, 42, 68, 0.16);
+}
+
+.lib-doc-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.lib-doc-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lib-doc-ico svg {
+  width: 19px;
+  height: 19px;
+}
+
+.lib-doc-ico--navy {
+  background: #e8eff7;
+  color: #1b3b5f;
+}
+
+.lib-doc-ico--amber {
+  background: #fbf1dc;
+  color: #8a5d10;
+}
+
+.lib-doc-ico--sage {
+  background: #e6f2ec;
+  color: #1f5f43;
+}
+
+.lib-doc-headtext {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lib-doc-badges {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.lib-doc-title {
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: #152638;
+  overflow-wrap: anywhere;
+}
+
+.lib-doc-meta {
+  font-size: var(--fs-sm);
+  color: var(--ink-secondary);
+}
+
+.lib-doc-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid #f0ede4;
+}
+
+.lib-del-link {
+  margin-left: auto;
+  color: var(--danger-ink);
+}
+
+/* --- 2. Unsere Anträge: 3-Column Kanban Process Board + 2-Col Grid --- */
+.tracker-board-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.tracker-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.tracker-controls-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid rgba(27, 59, 95, 0.12);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.tracker-search-add {
+  flex: 1 1 280px;
+  max-width: 420px;
+  min-width: 220px;
+}
+
+.tracker-search-add #trSearchInput {
+  width: 100%;
+}
+
+.tr-kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.tr-kanban-col {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(27, 59, 95, 0.11);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tr-kanban-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 8px;
+  border-bottom: 1px solid rgba(27, 59, 95, 0.1);
+}
+
+.tr-kanban-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.tr-dot--prep {
+  background: #1b3b5f;
+}
+
+.tr-dot--council {
+  background: #c88719;
+}
+
+.tr-dot--done {
+  background: #236b48;
+}
+
+.tr-kanban-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tr-kanban-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.tr-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.tr-motion-card {
+  background: #ffffff;
+  border: 1px solid rgba(27, 59, 95, 0.13);
+  border-radius: 12px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 8px 20px -15px rgba(20, 42, 68, 0.14);
+}
+
+.tr-motion-card.is-overdue {
+  border-left: 4px solid var(--danger-ink, #9f2d20);
+}
+
+.tr-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tr-card-title {
+  font-size: 0.99rem;
+  line-height: 1.35;
+  color: #152638;
+}
+
+.tr-card-meta {
+  font-size: var(--fs-sm);
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+.tr-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.tr-dossier-drawer {
+  border-top: 1px solid #f0ede4;
+  padding-top: 8px;
+  margin-top: 2px;
+}
+
+.tr-dossier-drawer > summary {
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: #1b3b5f;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tr-dossier-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tr-dossier-drawer > summary::before {
+  content: "▸";
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.tr-dossier-drawer[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+/* --- 3. Sitzungen: 2-Column Split (Calendar Grid Left · Sessions & TOPs Right) --- */
+.cal-split-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-split-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.cal-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+/* --- 4. Kontaktbuch: 2-Column Business Cards --- */
+.cnt-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.cnt-card {
+  background: #ffffff;
+  border: 1px solid rgba(27, 59, 95, 0.13);
+  border-radius: 12px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cnt-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cnt-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+.cnt-av--navy {
+  background: #e8eff7;
+  color: #1b3b5f;
+}
+
+.cnt-av--amber {
+  background: #fbf1dc;
+  color: #8a5d10;
+}
+
+.cnt-av--sage {
+  background: #e6f2ec;
+  color: #1f5f43;
+}
+
+.cnt-card-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.cnt-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cnt-card-sub {
+  font-size: var(--fs-sm);
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.cnt-reach-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cnt-reach-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #f7f5ef;
+  border: 1px solid var(--border);
+  color: #1b3b5f;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cnt-reach-chip:hover {
+  background: #eef3f9;
+  border-color: #1b3b5f;
+}
+
+.cnt-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #f0ede4;
+}
+
+@media (max-width: 1040px) {
+  .tr-kanban-board,
+  .cal-two-col {
+    grid-template-columns: 1fr;
+  }
+  .lib-finder-layout {
+    grid-template-columns: 1fr;
+  }
+  .lib-sidebar {
+    position: static;
+  }
+  .lib-folder-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .lib-folder-nav .lib-folder-btn {
+    width: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .lib-cards-grid,
+  .tr-cards-grid,
+  .cnt-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .tracker-search-add {
+    max-width: none;
+    width: 100%;
+  }
+  .lib-folder-nav .lib-folder-btn,
+  .cnt-reach-chip,
+  .tr-dossier-drawer > summary {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

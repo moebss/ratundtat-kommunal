@@ -2354,7 +2354,9 @@ async function init() {
     bar.querySelectorAll("[data-lib-cat]").forEach((btn) => {
       const cat = btn.getAttribute("data-lib-cat") || "all";
       btn.classList.toggle("active", cat === activeLibCategory);
-      btn.textContent = `${baseLabels[cat] || cat} (${counts[cat] || 0})`;
+      const lbl = baseLabels[cat] || cat;
+      const cnt = counts[cat] || 0;
+      btn.innerHTML = `<span class="lib-folder-name">${escapeHtml(lbl)}</span><span class="lib-folder-cnt">${cnt}</span>`;
     });
     if (el("libBudgetSearchBox")) {
       el("libBudgetSearchBox").classList.toggle("hidden", activeLibCategory !== "haushalt");
@@ -2464,42 +2466,48 @@ async function init() {
         : cachedLibItems.filter((it) => classifyLibItemCategory(it) === activeLibCategory);
     el("libCountBadge").textContent = `${items.length} Dokument${items.length === 1 ? "" : "e"}`;
     if (!items.length) {
-      el("libList").innerHTML = `<div class="helper-text">Noch keine Unterlagen in dieser Kategorie. Klicken Sie oben auf „+ Unterlage hochladen“, um ein PDF oder einen Link hinzuzufügen.</div>`;
+      el("libList").innerHTML = `<div class="helper-text" style="grid-column:1/-1;">Noch keine Unterlagen in diesem Ordner. Klicken Sie links auf „+ Unterlage hochladen“, um ein PDF oder einen Link hinzuzufügen.</div>`;
       return;
     }
     el("libList").innerHTML = items
-      .map(
-        (it) => `<div class="audit-source-card">
-          <div class="audit-source-head">
-            <div><strong>${escapeHtml(it.title)}</strong></div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              ${it.is_confidential ? `<span class="open-pill" title="Für sachkundige Bürger/innen gesperrt">Nicht-öffentlich (NÖ)</span>` : ""}
-              <span class="cite-pill">${escapeHtml(libLevelLabel[it.level] || "Kommune")}</span>
-              ${it.is_budget ? `<span class="open-pill">Haushalt</span>` : ""}
-              <span class="badge-subtle">${escapeHtml(libTypeLabel[it.source_type] || it.source_type)}</span>
+      .map((it) => {
+        const cat = classifyLibItemCategory(it);
+        const icoCls =
+          cat === "haushalt"
+            ? "lib-doc-ico--amber"
+            : cat === "wahlprogramm" || cat === "beschluesse"
+              ? "lib-doc-ico--navy"
+              : "lib-doc-ico--sage";
+        const shortTag = it.is_budget ? "Haushalt" : (libTypeLabel[it.source_type] || it.source_type);
+        const metaStr = [
+          escapeHtml(it.city),
+          `${it.pages || 1} ${(it.pages || 1) === 1 ? "Seite" : "Seiten"}`,
+          it.doc_date ? `Stand ${escapeHtml(formatDateDe(it.doc_date))}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return `<article class="lib-doc-card">
+          <div class="lib-doc-top">
+            <span class="lib-doc-ico ${icoCls}" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </span>
+            <div class="lib-doc-headtext">
+              <div class="lib-doc-badges">
+                ${it.is_confidential ? `<span class="open-pill" title="Für sachkundige Bürger/innen gesperrt">NÖ</span>` : ""}
+                <span class="cite-pill">${escapeHtml(libLevelLabel[it.level] || "Kommune")}</span>
+                <span class="badge-subtle">${escapeHtml(shortTag)}</span>
+              </div>
+              <strong class="lib-doc-title">${escapeHtml(it.title)}</strong>
+              <div class="lib-doc-meta">${metaStr}${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}</div>
             </div>
           </div>
-          <div class="inline-muted-meta" style="margin-bottom:8px;">
-            ${[
-              escapeHtml(it.city),
-              `${it.pages || 1} ${(it.pages || 1) === 1 ? "Seite" : "Seiten"}`,
-              (it.chars || 0) >= 1000
-                ? `ca. ${Math.round((it.chars || 0) / 1000)} Tsd. Zeichen`
-                : (it.chars || 0) > 0
-                  ? `${it.chars} Zeichen`
-                  : "",
-              it.doc_date ? `Stand ${escapeHtml(formatDateDe(it.doc_date))}` : "",
-              it.indexed_at ? `hinzugefügt ${escapeHtml(formatDateDe((it.indexed_at || "").slice(0, 10)))}` : "",
-            ].filter(Boolean).join(" · ")}
-            ${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="lib-doc-foot">
             <button type="button" class="btn-secondary btn-small" data-lib-view="${it.first_id}">Ansehen</button>
             <button type="button" class="btn-secondary btn-small" data-lib-use="${it.first_id}">Als Quelle nutzen</button>
-            <button type="button" class="btn-link" data-lib-del="${it.first_id}" style="color:var(--danger-ink);">Löschen</button>
+            <button type="button" class="btn-link lib-del-link" data-lib-del="${it.first_id}">Löschen</button>
           </div>
-        </div>`
-      )
+        </article>`;
+      })
       .join("");
 
     async function openLibraryDocPreview(docId) {
@@ -3177,7 +3185,14 @@ async function init() {
         </div>`;
       };
 
-      el("calSessionList").innerHTML = sessions
+      const sortedSessions = [...sessions].sort((a, b) => {
+        const aPast = a.days_until_session !== null && a.days_until_session < 0 ? 1 : 0;
+        const bPast = b.days_until_session !== null && b.days_until_session < 0 ? 1 : 0;
+        if (aPast !== bPast) return aPast - bPast;
+        return String(a.session_date || "").localeCompare(String(b.session_date || ""));
+      });
+
+      el("calSessionList").innerHTML = sortedSessions
         .map((s) => {
           const attached = s.attached_motions || [];
           const agendaItems = s.agenda_items || [];
@@ -3190,7 +3205,7 @@ async function init() {
                   </div>`
                 )
                 .join("")
-            : `<span class="inline-muted-meta">Antrag oben über „Offene Anträge zuordnen“ auswählen oder auf die Sitzung ziehen.</span>`;
+            : `<span class="inline-muted-meta">Antrag oben über „Anträge zuordnen“ auswählen oder auf die Sitzung ziehen.</span>`;
 
           const attendanceSummary = s.attendance_notes
             ? `<div class="helper-text" style="margin:4px 0 6px;padding:6px 10px;background:var(--surface-subtle);border-left:3px solid var(--accent);border-radius:4px;color:var(--ink);"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
@@ -3716,99 +3731,128 @@ async function init() {
     }
 
     const dueLabel = {
-      ueberfaellig: { text: "Wiedervorlage überfällig!", cls: "open-pill" },
+      ueberfaellig: { text: "Überfällig", cls: "open-pill" },
       bald_faellig: { text: "Bald fällig", cls: "open-pill" },
       im_zeitplan: { text: "Im Zeitplan", cls: "cite-pill" },
       erledigt: { text: "Abgeschlossen", cls: "badge-subtle" },
       offen: { text: "Offen", cls: "badge-subtle" },
     };
     if (!items.length) {
-      el("trackerList").innerHTML = `<div class="helper-text">Noch keine laufenden Anträge gespeichert. Klicken Sie oben auf „+ Antrag manuell nachtragen“ oder übernehmen Sie einen Entwurf direkt aus „Schreiben & Prüfen“.</div>`;
+      el("trackerList").innerHTML = `<div class="elevated-card"><div class="helper-text" style="margin:0;">Noch keine laufenden Anträge gespeichert. Klicken Sie oben auf „+ Antrag manuell nachtragen“ oder übernehmen Sie einen Entwurf direkt aus „Schreiben & Prüfen“.</div></div>`;
       return;
     }
     if (!filtered.length) {
-      el("trackerList").innerHTML = `<div class="helper-text">Keine Anträge passend zu Ihrer Suche oder Filterauswahl gefunden.</div>`;
+      el("trackerList").innerHTML = `<div class="elevated-card"><div class="helper-text" style="margin:0;">Keine Anträge passend zu Ihrer Suche oder Filterauswahl gefunden.</div></div>`;
       return;
     }
-    el("trackerList").innerHTML = filtered
-      .map((it) => {
-        const dl = dueLabel[it.due_state] || dueLabel.offen;
-        const statuses = ["Entwurf", "In Abstimmung", "Freigegeben", "Eingereicht", "Im Ausschuss", "Beschlossen", "Umgesetzt", "Abgelehnt"];
-        const ownerTag = it.owner ? ` · Zuständig: <strong>${escapeHtml(it.owner)}</strong>` : "";
-        const comments = it.comments || [];
-        const commentCountTag = comments.length ? ` · ${comments.length} Kommentar${comments.length === 1 ? "" : "e"}` : "";
-        const commentsHtml = comments.length
-          ? comments
-              .map(
-                (cm) => `<div class="helper-text" style="padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;color:var(--ink);">
-                  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">
-                    <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span class="inline-muted-meta">· ${escapeHtml(formatDateDe((cm.created_at || "").slice(0, 10)))}</span></span>
-                    <button type="button" class="btn-link" data-tr-del-comment="${it.id}:${cm.id}" style="color:var(--danger-ink);">Entfernen</button>
-                  </div>
-                  <div style="white-space:pre-wrap;">${escapeHtml(cm.body || "")}</div>
-                </div>`
-              )
-              .join("")
-          : `<div class="helper-text" style="margin:0 0 6px;">Noch keine internen Kommentare — ideal für Änderungs-Hinweise vor der Fraktionssitzung.</div>`;
-        const defaultAuthor = (el("uProfName") && el("uProfName").value.trim()) || "";
-        const historyBlock = it.history_log
-          ? `<div class="inline-muted-meta" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);"><strong>Status-Verlauf:</strong><div style="white-space:pre-line;margin-top:3px;">${escapeHtml(it.history_log)}</div></div>`
-          : "";
-        return `<div class="audit-source-card">
-          <div class="audit-source-head">
-            <div>
-              <strong>${escapeHtml(it.title)}</strong>
-              <span class="badge-subtle">${escapeHtml(it.motion_type)}</span>
+
+    const buildMotionCardHtml = (it) => {
+      const dl = dueLabel[it.due_state] || dueLabel.offen;
+      const statuses = ["Entwurf", "In Abstimmung", "Freigegeben", "Eingereicht", "Im Ausschuss", "Beschlossen", "Umgesetzt", "Abgelehnt"];
+      const comments = it.comments || [];
+      const commentsHtml = comments.length
+        ? comments
+            .map(
+              (cm) => `<div class="helper-text" style="padding:8px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;color:var(--ink);">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">
+                  <span><strong>${escapeHtml(cm.author_name || "Fraktion")}</strong> <span class="inline-muted-meta">· ${escapeHtml(formatDateDe((cm.created_at || "").slice(0, 10)))}</span></span>
+                  <button type="button" class="btn-link" data-tr-del-comment="${it.id}:${cm.id}" style="color:var(--danger-ink);">Entfernen</button>
+                </div>
+                <div style="white-space:pre-wrap;">${escapeHtml(cm.body || "")}</div>
+              </div>`
+            )
+            .join("")
+        : `<div class="helper-text" style="margin:0 0 6px;">Noch keine internen Kommentare.</div>`;
+      const defaultAuthor = (el("uProfName") && el("uProfName").value.trim()) || "";
+      const historyBlock = it.history_log
+        ? `<div class="inline-muted-meta" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);"><strong>Status-Verlauf:</strong><div style="white-space:pre-line;margin-top:3px;">${escapeHtml(it.history_log)}</div></div>`
+        : "";
+      const metaParts = [
+        escapeHtml(it.committee || "Gremium"),
+        it.owner ? escapeHtml(it.owner) : "",
+        it.reference ? escapeHtml(it.reference) : "",
+        it.followup_date ? `WV: ${escapeHtml(formatDateDe(it.followup_date))}` : "",
+      ].filter(Boolean);
+
+      return `<article class="tr-motion-card ${it.due_state === "ueberfaellig" ? "is-overdue" : ""}">
+        <div class="tr-card-top">
+          <span class="badge-subtle">${escapeHtml(it.motion_type)}</span>
+          <span class="${dl.cls}">${dl.text}</span>
+        </div>
+        <strong class="tr-card-title">${escapeHtml(it.title)}</strong>
+        <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} Komm.` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
+        <div class="tr-card-actions">
+          <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="flex:1 1 130px;min-width:0;">
+            ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
+          </select>
+          ${
+            it.draft_text || it.notes
+              ? `<button type="button" class="btn-secondary btn-small btn-docx" data-tr-docx="${it.id}" title="Als Word-Dokument herunterladen">Word</button>`
+              : ""
+          }
+          <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}" title="Sachstandsanfrage an die Verwaltung erstellen">Sachstand</button>
+        </div>
+        <details class="tr-dossier-drawer">
+          <summary>Dossier, Text &amp; Kommentare (${comments.length})</summary>
+          <div style="margin-top:10px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse &amp; Kurzmeldung</button>
+              <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:var(--danger-ink);margin-left:auto;">Antrag löschen</button>
             </div>
-            <span class="${dl.cls}">${dl.text}</span>
-          </div>
-          <div class="inline-muted-meta" style="margin-bottom:8px;">
-            ${escapeHtml(it.city)} · ${escapeHtml(it.committee || "Gremium")} · DS: ${escapeHtml(it.reference || "o. Nr.")} · Wiedervorlage: ${escapeHtml(formatDateDe(it.followup_date) || "–")}${ownerTag}${commentCountTag}
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="max-width:170px;">
-              ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
-            </select>
-            ${
-              it.draft_text || it.notes
-                ? `<button type="button" class="btn-secondary btn-small btn-docx" data-tr-docx="${it.id}">Als Word (.docx)</button>`
-                : ""
-            }
-            <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}">Sachstandsanfrage</button>
-            <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse &amp; Kurzmeldung</button>
-            <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:var(--danger-ink);">Löschen</button>
-          </div>
-          <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
-            <summary>Text bearbeiten, Kommentare (${comments.length}) &amp; Antwort der Verwaltung ${it.admin_reply ? "(Antwort ✓)" : ""}</summary>
-            <div style="margin-top:8px;">
-              <div style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);">
-                <strong class="ui-subhead" style="display:block;margin-bottom:6px;">Interne Fraktions-Kommentare</strong>
-                ${commentsHtml}
-                <div class="draft-handoff-grid" style="margin-top:6px;">
-                  <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" class="compact-control" placeholder="Ihr Name …" aria-label="Name für Kommentar" />
-                  <input type="text" data-tr-cmt-body="${it.id}" class="compact-control" placeholder="Hinweis oder Änderungswunsch für die Fraktion …" aria-label="Kommentartext" />
-                  <button type="button" class="btn-secondary btn-small" data-tr-add-comment="${it.id}">Kommentieren</button>
+            <div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+              <strong class="ui-subhead" style="display:block;margin-bottom:6px;">Fraktions-Kommentare</strong>
+              ${commentsHtml}
+              <div style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px;">
+                <input type="text" list="factionPeopleSuggestions" data-tr-cmt-author="${it.id}" value="${escapeHtml(defaultAuthor)}" class="compact-control" placeholder="Ihr Name …" aria-label="Name für Kommentar" />
+                <div class="inline-form">
+                  <input type="text" data-tr-cmt-body="${it.id}" class="compact-control" placeholder="Kommentar hinzufügen …" aria-label="Kommentartext" />
+                  <button type="button" class="btn-secondary btn-small" data-tr-add-comment="${it.id}">Senden</button>
                 </div>
               </div>
-              <div class="field" style="margin-bottom:8px;">
-                <label>Antragstext (für Fraktionssitzung &amp; Word-Export direkt anpassbar)</label>
-                <textarea rows="6" data-tr-draft-input="${it.id}" placeholder="Vollständiger Antragstext oder Beschlussinhalt …">${escapeHtml(it.draft_text || it.notes || "")}</textarea>
-              </div>
-              <div class="field" style="margin-bottom:6px;">
-                <label>Zuständig / Verantwortlich</label>
-                <input type="text" list="factionPeopleSuggestions" data-tr-owner-input="${it.id}" value="${escapeHtml(it.owner || "")}" placeholder="Name der zuständigen Person …" />
-              </div>
-              <div class="field" style="margin-bottom:6px;">
-                <label>Antwort der Verwaltung / Sachstand</label>
-                <textarea rows="2" data-tr-reply-input="${it.id}" placeholder="Zusammenfassung oder Zitat aus der Verwaltungsantwort …">${escapeHtml(it.admin_reply || "")}</textarea>
-              </div>
-              <button type="button" class="btn-secondary btn-small" data-tr-save-details="${it.id}">Änderungen speichern</button>
-              ${historyBlock}
             </div>
-          </details>
-        </div>`;
-      })
-      .join("");
+            <div class="field" style="margin-bottom:8px;">
+              <label>Antragstext</label>
+              <textarea rows="5" data-tr-draft-input="${it.id}" placeholder="Vollständiger Antragstext …">${escapeHtml(it.draft_text || it.notes || "")}</textarea>
+            </div>
+            <div class="field" style="margin-bottom:6px;">
+              <label>Zuständig</label>
+              <input type="text" list="factionPeopleSuggestions" data-tr-owner-input="${it.id}" value="${escapeHtml(it.owner || "")}" placeholder="Zuständige Person …" />
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Antwort der Verwaltung</label>
+              <textarea rows="2" data-tr-reply-input="${it.id}" placeholder="Verwaltungsantwort notieren …">${escapeHtml(it.admin_reply || "")}</textarea>
+            </div>
+            <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-tr-save-details="${it.id}">Änderungen speichern</button>
+            ${historyBlock}
+          </div>
+        </details>
+      </article>`;
+    };
+
+    const useKanban = (window.__trackerViewMode || "board") === "board" && !stGroup;
+    if (useKanban) {
+      const colPrep = filtered.filter((x) => ["Entwurf", "In Abstimmung", "Freigegeben"].includes(x.status));
+      const colCouncil = filtered.filter((x) => ["Eingereicht", "Im Ausschuss"].includes(x.status));
+      const colDone = filtered.filter((x) => !["Entwurf", "In Abstimmung", "Freigegeben", "Eingereicht", "Im Ausschuss"].includes(x.status));
+      const renderCol = (title, dotCls, list, emptyHint) => `
+        <section class="tr-kanban-col">
+          <header class="tr-kanban-head">
+            <span class="tr-kanban-dot ${dotCls}"></span>
+            <strong>${escapeHtml(title)}</strong>
+            <span class="count-pill" style="margin-left:auto;">${list.length}</span>
+          </header>
+          <div class="tr-kanban-stack">
+            ${list.length ? list.map(buildMotionCardHtml).join("") : `<div class="tr-kanban-empty">${escapeHtml(emptyHint)}</div>`}
+          </div>
+        </section>`;
+      el("trackerList").innerHTML = `<div class="tr-kanban-board">
+        ${renderCol("In Vorbereitung", "tr-dot--prep", colPrep, "Keine offenen Entwürfe in Vorbereitung.")}
+        ${renderCol("Im Rat & Ausschuss", "tr-dot--council", colCouncil, "Aktuell keine eingereichten Anträge im Gremium.")}
+        ${renderCol("Beschlossen & Wiedervorlage", "tr-dot--done", colDone, "Noch keine beschlossenen Vorgänge.")}
+      </div>`;
+    } else {
+      el("trackerList").innerHTML = `<div class="tr-cards-grid">${filtered.map(buildMotionCardHtml).join("")}</div>`;
+    }
 
     el("trackerList").querySelectorAll("[data-tr-add-comment]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -3982,6 +4026,18 @@ async function init() {
         if (el("trFilterStatus")) el("trFilterStatus").value = pb.getAttribute("data-tr-pill") || "";
         renderTrackerItems();
       });
+    });
+  }
+  document.querySelectorAll("[data-tr-view]").forEach((vb) => {
+    vb.addEventListener("click", () => {
+      window.__trackerViewMode = vb.getAttribute("data-tr-view") || "board";
+      document.querySelectorAll("[data-tr-view]").forEach((b) => b.classList.toggle("active", b === vb));
+      renderTrackerItems();
+    });
+  });
+  if (el("btnCloseFollowupBox")) {
+    el("btnCloseFollowupBox").addEventListener("click", () => {
+      if (el("followupPreviewBox")) el("followupPreviewBox").classList.add("hidden");
     });
   }
 
@@ -5366,30 +5422,39 @@ async function init() {
     box.innerHTML = filtered
       .map((c) => {
         const catPillCls = c.category === "verwaltung" ? "open-pill" : c.category === "fraktion" ? "cite-pill" : "badge-subtle";
+        const avCls = c.category === "verwaltung" ? "cnt-av--amber" : c.category === "fraktion" ? "cnt-av--navy" : "cnt-av--sage";
+        const initials = String(c.name || "K")
+          .split(/\s+/)
+          .filter((w) => /[A-Za-zÄÖÜäöüß]/.test(w))
+          .slice(0, 2)
+          .map((w) => w[0].toUpperCase())
+          .join("") || "K";
         const reachParts = [];
         if (c.phone) {
           const telHref = "tel:" + c.phone.replace(/[^+\d]/g, "");
-          reachParts.push(`<a href="${escapeHtml(telHref)}" style="font-weight:500;">Tel.: ${escapeHtml(c.phone)}</a>`);
+          reachParts.push(`<a class="cnt-reach-chip" href="${escapeHtml(telHref)}">Tel. ${escapeHtml(c.phone)}</a>`);
         }
         if (c.email) {
-          reachParts.push(`<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
+          reachParts.push(`<a class="cnt-reach-chip" href="mailto:${escapeHtml(c.email)}">✉ ${escapeHtml(c.email)}</a>`);
         }
-        return `<div class="audit-source-card">
-          <div class="audit-source-head">
-            <div>
-              <strong>${escapeHtml(c.name)}</strong>
-              ${c.role_or_department ? `<span class="badge-subtle">${escapeHtml(c.role_or_department)}</span>` : ""}
+        return `<article class="cnt-card">
+          <div class="cnt-card-top">
+            <span class="cnt-avatar ${avCls}" aria-hidden="true">${escapeHtml(initials)}</span>
+            <div class="cnt-card-main">
+              <div class="cnt-card-head">
+                <strong>${escapeHtml(c.name)}</strong>
+                <span class="${catPillCls}">${escapeHtml(contactCatLabels[c.category] || "Kontakt")}</span>
+              </div>
+              <div class="cnt-card-sub">${[escapeHtml(c.role_or_department || ""), escapeHtml(c.committee || "")].filter(Boolean).join(" · ") || "Keine Funktion hinterlegt"}</div>
             </div>
-            <span class="${catPillCls}">${escapeHtml(contactCatLabels[c.category] || "Kontakt")}</span>
           </div>
-          ${c.committee ? `<div class="helper-text" style="margin:0 0 4px;color:var(--ink-secondary);"><strong>Ausschuss / Bereich:</strong> ${escapeHtml(c.committee)}</div>` : ""}
-          ${reachParts.length ? `<div class="helper-text" style="margin:0 0 4px;display:flex;gap:12px;flex-wrap:wrap;">${reachParts.join(" · ")}</div>` : ""}
-          ${c.notes ? `<div class="helper-text" style="margin:4px 0 6px;">${escapeHtml(c.notes)}</div>` : ""}
-          <div style="display:flex;gap:10px;align-items:center;margin-top:4px;">
+          ${reachParts.length ? `<div class="cnt-reach-row">${reachParts.join("")}</div>` : ""}
+          ${c.notes ? `<div class="helper-text" style="margin:6px 0 4px;">${escapeHtml(c.notes)}</div>` : ""}
+          <div class="cnt-card-foot">
             <button type="button" class="btn-secondary btn-small" data-cnt-edit="${c.id}">Bearbeiten</button>
             <button type="button" class="btn-link" data-cnt-del="${c.id}" style="color:var(--danger-ink);">Löschen</button>
           </div>
-        </div>`;
+        </article>`;
       })
       .join("");
 
