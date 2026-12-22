@@ -151,11 +151,11 @@
         </button>
         <button type="button" class="group-btn" data-nav-group="antraege" data-mode="antrag">
           <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3.5l4 4L7 17H3v-4l9.5-9.5z"/><path d="M10.5 5.5l4 4"/></svg>
-          <span>Schreiben &amp; Prüfen</span>
+          <span class="nav-lbl-full">Schreiben &amp; Prüfen</span><span class="nav-lbl-short">Schreiben</span>
         </button>
         <button type="button" class="group-btn" data-nav-group="tracker" data-mode="tracker">
           <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5h11M6 10h11M6 15h11"/><circle cx="3.2" cy="5" r="1"/><circle cx="3.2" cy="10" r="1"/><circle cx="3.2" cy="15" r="1"/></svg>
-          <span>Unsere Anträge</span>
+          <span class="nav-lbl-full">Unsere Anträge</span><span class="nav-lbl-short">Anträge</span>
         </button>
         <button type="button" class="group-btn" data-nav-group="kalender" data-mode="kalender">
           <svg class="nav-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M6.5 2.8v3M13.5 2.8v3"/></svg>
@@ -171,8 +171,8 @@
         <button type="button" id="btnFontScaleQuick" class="btn-secondary btn-small" title="Schriftgröße umschalten (Normal / Groß)" aria-pressed="false">
           A+
         </button>
-        <button type="button" id="btnOpenTutorial" class="btn-link" title="Kurze Einführung öffnen">
-          Hilfe
+        <button type="button" id="btnOpenTutorial" class="btn-link" title="Kurze Einführung öffnen" aria-label="Hilfe und Kurzanleitung öffnen">
+          <span class="nav-lbl-full">Hilfe</span><span class="nav-lbl-short" aria-hidden="true">?</span>
         </button>
         <button type="button" id="btnAccountPill" class="profile-pill-btn" data-nav-group="profile_menu" title="Fraktionsprofil, Kontakte &amp; Konto öffnen">
           <span class="profile-avatar-circle" aria-hidden="true">
@@ -181,7 +181,8 @@
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
           </span>
-          <span id="accountPillLabel">Fraktion &amp; Kontakte</span>
+          <span id="accountPillLabel" class="nav-lbl-full">Fraktion &amp; Kontakte</span>
+          <span class="nav-lbl-short">Fraktion</span>
         </button>
       </div>
     </div>
@@ -664,7 +665,10 @@
         <div class="section-block" style="margin-top:0;">
           <div class="section-title-row" style="margin-bottom:8px;">
             <h2 style="margin:0;">Fertiger Entwurf</h2>
-            <button type="button" id="btnNewDraftReset" class="btn-link">← Neuer Entwurf</button>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="btnToggleWidePaper" class="btn-secondary btn-small" aria-pressed="false" title="Linkes Eingabeformular ein- oder ausblenden">Breite Leseansicht ↔</button>
+              <button type="button" id="btnNewDraftReset" class="btn-link">← Neuer Entwurf</button>
+            </div>
           </div>
           <div class="doc-actions" style="margin-bottom:12px;">
             <button type="button" id="btnDownloadDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Als Word (.docx)</button>
@@ -782,26 +786,13 @@
         <p>Laden Sie links ein PDF hoch oder testen Sie ein <strong>1-Klick-Beispiel</strong> — Sie erhalten sofort kritische Punkte, 5 fertige Fragen für den Ausschuss und einen Änderungsantrag auf Briefpapier.</p>
       </div>
       <div id="vorlageResult" class="hidden">
-        <div id="vorlageHeaderCard" class="jurisdiction-card" style="margin-bottom:14px;"></div>
+        <div id="vorlageHeaderCard" class="jurisdiction-card" style="margin-bottom:10px;"></div>
+        <div id="vorlageKpiStrip" class="vorlage-kpi-strip" style="margin-bottom:16px;"></div>
 
+        <!-- 1. HAUPTERGEBNIS DIREKT OBEN: FERTIGER ÄNDERUNGSANTRAG AUF BRIEFPAPIER -->
         <div class="section-block" style="margin-top:0;">
-          <h2>Worauf Ihre Fraktion achten sollte</h2>
-          <div id="vorlageRisks" class="sources-audit-list"></div>
-        </div>
-
-        <div id="vorlageProfileBlock" class="section-block hidden">
-          <h2>Abgleich mit Positionen Ihrer Fraktion</h2>
-          <div id="vorlageProfileList" class="sources-audit-list"></div>
-        </div>
-
-        <div class="section-block">
-          <h2>5 konkrete Fragen für die Ausschusssitzung</h2>
-          <ol id="vorlageQuestions" class="feature-checklist" style="max-width:none;margin:0;"></ol>
-        </div>
-
-        <div class="section-block">
           <div class="section-title-row">
-            <h2>Fertiger Änderungsantrag</h2>
+            <h2 style="margin:0;">Fertiger Änderungsantrag</h2>
             <div class="doc-actions">
               <button type="button" id="btnDownloadAmendmentDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Als Word (.docx)</button>
               <button type="button" id="btnCopyAmendment" class="btn-secondary btn-small">Kopieren</button>
@@ -828,6 +819,25 @@
               <button type="button" id="btnVorlageToTracker" class="btn-primary compact-control" style="width:auto;margin:0;">In „Unsere Anträge“ übernehmen</button>
             </div>
           </div>
+        </div>
+
+        <!-- 2. 5 AUSSCHUSS-FRAGEN & KRITISCHE PRÜFPUNKTE DIREKT DARUNTER -->
+        <div class="section-block">
+          <div class="section-title-row" style="margin-bottom:8px;">
+            <h2 style="margin:0;">5 konkrete Fragen für die Ausschusssitzung</h2>
+            <button type="button" id="btnCopyVorlageQuestions" class="btn-secondary btn-small">5 Fragen kopieren</button>
+          </div>
+          <ol id="vorlageQuestions" class="feature-checklist" style="max-width:none;margin:0;"></ol>
+        </div>
+
+        <div class="section-block">
+          <h2>Worauf Ihre Fraktion achten sollte</h2>
+          <div id="vorlageRisks" class="sources-audit-list"></div>
+        </div>
+
+        <div id="vorlageProfileBlock" class="section-block hidden">
+          <h2>Abgleich mit Positionen Ihrer Fraktion</h2>
+          <div id="vorlageProfileList" class="sources-audit-list"></div>
         </div>
 
         <div class="calm-drawers" style="margin-top:16px;">
@@ -1308,6 +1318,27 @@
     </section>
 
     <section class="panel panel-output">
+      <!-- LIVE-BRIEFKOPF-VORSCHAU BEIM TIPPEN -->
+      <div class="section-block" style="margin-top:0;">
+        <div class="section-title-row" style="margin-bottom:8px;">
+          <h2 style="margin:0;">Live-Vorschau Ihres Word-Briefkopfs</h2>
+          <span class="badge-subtle">Wird automatisch übernommen</span>
+        </div>
+        <div class="prof-letterhead-preview" aria-label="Live-Vorschau des Fraktions-Briefkopfs">
+          <div class="prof-lh-faction" id="profPrevFaction">RATSFRAKTION MUSTERSTADT</div>
+          <div class="prof-lh-address" id="profPrevAddress">Rat der Stadt Kerpen · Rathausplatz 1 · 50171 Kerpen</div>
+          <div class="prof-lh-date" id="profPrevDate">Kerpen, den 22.12.2026</div>
+          <div class="prof-lh-sample-title">Prüfantrag: Sichere Schulwege &amp; Querungshilfe</div>
+          <div class="prof-lh-sample-lines" aria-hidden="true">
+            <span></span><span style="width:84%;"></span><span style="width:66%;"></span>
+          </div>
+          <div class="prof-lh-sign">
+            <span class="prof-lh-sign-greet">Mit freundlichen Grüßen</span>
+            <strong id="profPrevSign">Lisa Schneider, Fraktionsvorsitzende</strong>
+          </div>
+        </div>
+      </div>
+
       <div class="section-block">
         <div class="section-title-row" style="margin-bottom:6px;">
           <h2 style="margin:0;">Datenschutz, NÖ-Schutz &amp; Vorstands-Infoblatt</h2>
@@ -1583,110 +1614,108 @@
     </section>
   </div><!-- /#mode-kontakte -->
 
-  <!-- MODE 8: TAGES-RADAR & AKTUELLE THEMEN (1-SPALTEN-FOKUS) -->
-  <div class="workspace workspace-single hidden" id="mode-radar">
-    <section class="panel panel-focus">
+  <!-- MODE 8: TAGES-RADAR & AKTUELLE THEMEN (BREITE 2-SPALTEN-ÜBERSICHT) -->
+  <div class="workspace workspace-wide hidden" id="mode-radar">
+    <section class="panel panel-focus" style="max-width:none;">
       <div class="home-top-bar">
         <div class="home-top-title">
-          <h2>Themen-Radar &amp; Lokalpresse</h2>
+          <h2 style="margin:0;">Themen-Radar &amp; Lokalpresse</h2>
         </div>
         <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen" style="margin:0;">
-          <button type="button" data-switch-mode="uebersicht">Tagesblick</button>
+          <button type="button" data-switch-mode="uebersicht">Arbeitstisch</button>
           <button type="button" class="active" data-switch-mode="radar">Themen-Radar &amp; Presse</button>
         </div>
       </div>
 
       <div class="section-title-row" style="margin-bottom:14px;">
-        <span class="helper-text" style="margin:0;">Aktuelle Meldungen aus Ihrer Region mit passenden Antragsideen</span>
+        <span class="helper-text" style="margin:0;">Aktuelle Meldungen aus Ihrer Region und Ihren Unterlagen — direkt als Antrag übernehmbar</span>
         <div class="doc-actions">
           <button type="button" id="btnRunRadarNow" class="btn-primary compact-control" style="width:auto;margin:0;">
-            Tages-Übersicht erstellen
+            Meldungen aktualisieren
           </button>
           <select id="radarHistorySelect" class="select-compact" aria-label="Frühere Übersichten">
             <option value="">Frühere Übersichten (0)</option>
           </select>
-          <button type="button" id="btnDownloadRadarDocx" class="btn-secondary btn-small btn-docx">Word (.docx)</button>
-          <button type="button" id="btnSendRadarWebhook" class="btn-secondary btn-small">In Chat senden</button>
+          <button type="button" id="btnDownloadRadarDocx" class="btn-secondary btn-small btn-docx">Als Word (.docx)</button>
+          <button type="button" id="btnSendRadarWebhook" class="btn-secondary btn-small">An Team senden</button>
         </div>
       </div>
 
       <div id="radarStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-      <div id="radarBriefingEmpty" class="helper-text" style="margin-bottom:14px;">Noch keine Übersicht geladen. Klicken Sie oben auf „Tages-Übersicht erstellen“, um aktuelle Meldungen aus Ihrer Region auszuwerten.</div>
-      <div id="radarBriefingCards" class="sources-audit-list" style="margin-bottom:18px;"></div>
+      <div id="radarBriefingEmpty" class="helper-text hidden" style="margin-bottom:14px;">Lade regionale Themen &amp; Antragsideen …</div>
+      <div id="radarBriefingCards" class="radar-cards-grid" style="margin-bottom:18px;"></div>
 
       <div class="calm-drawers">
         <details class="action-drawer">
-          <summary><strong>Themen, Zeitplan &amp; eigene Nachrichten-Quelle</strong></summary>
+          <summary><strong>Schwerpunktthemen &amp; morgendliche Übersicht einstellen</strong></summary>
           <div style="margin-top:12px;">
             <label class="checkbox-row" style="margin:0 0 10px;">
               <input id="radarIncludeNews" type="checkbox" checked />
               <span><strong>Tagesaktuelle Lokal- &amp; Regionalnachrichten</strong> automatisch auswerten</span>
             </label>
             <div class="field">
-              <label for="radarTopics">Eigene Schwerpunktthemen (optional, kommagetrennt)</label>
-              <textarea id="radarTopics" rows="2" placeholder="Leer = Schwerpunkte aus Ihrem Profil (z. B. Radwege, Grundschulen, Hitzeschutz)"></textarea>
+              <label for="radarTopics">Eigene Schwerpunktthemen (optional, mit Komma getrennt)</label>
+              <textarea id="radarTopics" rows="2" placeholder="Leer = Schwerpunkte aus Ihrem Fraktionsprofil (z. B. Radwege, Grundschulen, Hitzeschutz)"></textarea>
             </div>
             <div class="form-grid-2">
               <label class="checkbox-row" style="margin-top:8px;">
                 <input id="radarEnabled" type="checkbox" />
-                <span><strong>Täglich automatisch</strong></span>
+                <span><strong>Täglich automatisch erstellen</strong></span>
               </label>
               <div class="field">
                 <label for="radarTime">Uhrzeit (HH:MM)</label>
                 <input id="radarTime" type="text" value="07:30" placeholder="07:30" />
               </div>
             </div>
-            <div class="field">
-              <label for="radarCustomRssUrl">Eigene Nachrichten-Adresse (RSS) Ihrer Lokalzeitung (optional)</label>
-              <input id="radarCustomRssUrl" type="url" placeholder="https://… (z. B. Feed-Adresse der Lokalredaktion)" />
-            </div>
             <label class="checkbox-row" style="margin:4px 0 10px;">
               <input id="radarSyncLive" type="checkbox" />
-              <span>Zusätzlich <strong>aktuelle Ratsvorlagen</strong> aus verknüpften Portalen abrufen</span>
+              <span>Zusätzlich <strong>aktuelle Ratsvorlagen</strong> aus Ihrem Ratsportal abrufen</span>
             </label>
             <div class="doc-actions">
-              <button type="button" id="btnSaveRadar" class="btn-secondary btn-small">Zeitplan &amp; Quellen speichern</button>
+              <button type="button" id="btnSaveRadar" class="btn-secondary btn-small">Einstellungen speichern</button>
               <button type="button" id="btnRadarToBudget" class="btn-link">Zu Unterlagen &amp; Haushalt →</button>
             </div>
           </div>
         </details>
 
         <details class="action-drawer">
-          <summary>Automatische Nachricht an Ihren Fraktions-Chat (Slack, Discord, Teams, E-Mail)</summary>
+          <summary>Weitere Optionen: Automatische Zustellung (E-Mail / Teams) &amp; eigene Quellen (für Admins)</summary>
           <div style="margin-top:10px;">
             <div class="source-tabs" style="margin-bottom:8px;">
-              <button type="button" class="stab active" data-hook-tpl="slack">Slack</button>
-              <button type="button" class="stab" data-hook-tpl="discord">Discord</button>
-              <button type="button" class="stab" data-hook-tpl="teams">Teams / Chat</button>
-              <button type="button" class="stab" data-hook-tpl="n8n">E-Mail / Weiterleitung</button>
+              <button type="button" class="stab active" data-hook-tpl="n8n">E-Mail / Weiterleitung</button>
+              <button type="button" class="stab" data-hook-tpl="teams">Microsoft Teams</button>
+              <button type="button" class="stab" data-hook-tpl="slack">Slack</button>
+              <button type="button" class="stab" data-hook-tpl="discord">Weiterer Chat</button>
             </div>
             <div id="hookHelpText" class="helper-text jurisdiction-card">
-              <strong>Slack:</strong> 1. In Slack unter „Apps → Eingehende Nachrichten“ Ihren Fraktions-Kanal wählen. 2. Die erzeugte Empfangs-Adresse unten einfügen und testen.
+              <strong>E-Mail / Weiterleitung:</strong> Hinterlegen Sie eine Empfangs-Adresse Ihrer IT-Betreuung, um die morgendliche Themen-Übersicht automatisch als Rundmail an die Fraktion weiterzuleiten.
             </div>
             <div class="field" style="margin-top:8px;">
-              <label for="radarWebhookUrl">Empfangs-Adresse für Nachrichten <span id="radarWebhookStatus" class="helper-text"></span></label>
+              <label for="radarWebhookUrl">Empfangs-Adresse für automatische Zustellung <span id="radarWebhookStatus" class="helper-text"></span></label>
               <div class="inline-form">
-                <input id="radarWebhookUrl" type="password" placeholder="Empfangs-Adresse hier einfügen …" autocomplete="off" />
+                <input id="radarWebhookUrl" type="password" placeholder="https://…" autocomplete="off" />
                 <button type="button" id="btnTestWebhook" class="btn-secondary btn-small">Test senden</button>
               </div>
             </div>
-          </div>
-        </details>
-
-        <details class="action-drawer">
-          <summary>Weitere Quellen: Ratsinfosystem, Bundestag &amp; 4 Ebenen (optional)</summary>
-          <div style="margin-top:10px;">
-            <div class="field">
-              <label for="radarOparlUrl">Internetadresse des Ratsinformationssystems (optional)</label>
-              <input id="radarOparlUrl" type="url" placeholder="z. B. Adresse Ihres öffentlichen Ratsportals" />
+            <div class="form-grid-2" style="margin-top:10px;">
+              <div class="field">
+                <label for="radarCustomRssUrl">Eigene Nachrichten-Quelle Ihrer Lokalzeitung (optional)</label>
+                <input id="radarCustomRssUrl" type="url" placeholder="https://…" />
+              </div>
+              <div class="field">
+                <label for="radarOparlUrl">Ratsportal-Adresse (optional)</label>
+                <input id="radarOparlUrl" type="url" placeholder="Wird aus dem Fraktionsprofil übernommen" />
+              </div>
             </div>
-            <div class="field">
-              <label for="radarRisHtmlUrl">Übersichtsseite für Ratsvorlagen (optional)</label>
-              <input id="radarRisHtmlUrl" type="url" placeholder="Link zur Vorlagen-Übersicht Ihrer Stadt" />
-            </div>
-            <div class="field">
-              <label for="radarDipKey">Zugangsschlüssel für Bundestags-Drucksachen (optional) <span id="radarDipStatus" class="helper-text"></span></label>
-              <input id="radarDipKey" type="password" placeholder="Optionaler Zugangsschlüssel des Bundestags" autocomplete="off" />
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="radarRisHtmlUrl">Vorlagen-Übersichtsseite Ihrer Stadt (optional)</label>
+                <input id="radarRisHtmlUrl" type="url" placeholder="https://…" />
+              </div>
+              <div class="field">
+                <label for="radarDipKey">Schlüssel für Bundestags-Drucksachen (optional) <span id="radarDipStatus" class="helper-text"></span></label>
+                <input id="radarDipKey" type="password" placeholder="Optional" autocomplete="off" />
+              </div>
             </div>
             <div style="display:flex;justify-content:flex-end;margin:8px 0;">
               <button type="button" id="btnSeed4Levels" class="btn-link">Beispiel-Haushalte (4 Ebenen) laden</button>

@@ -736,6 +736,22 @@ async function init() {
   } else {
     stateSel.value = "NW";
   }
+  function updateProfileLetterheadPreview() {
+    const fac = (el("profFaction")?.value || el("factionInput")?.value || "Ratsfraktion Musterstadt").trim();
+    const city = (el("profCity")?.value || el("cityInput")?.value || "Kerpen").trim();
+    const council = (el("profCouncil")?.value || el("councilSelect")?.value || "Rat der Stadt").trim();
+    const addr = (el("profAddress")?.value || "").trim();
+    const sign = (el("profSignatory")?.value || "").trim() || fac;
+    const dateDe = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+    if (el("profPrevFaction")) el("profPrevFaction").textContent = fac.toUpperCase();
+    if (el("profPrevAddress")) el("profPrevAddress").textContent = [ `${council} ${city}`, addr ].filter(Boolean).join(" · ");
+    if (el("profPrevDate")) el("profPrevDate").textContent = `${city}, den ${dateDe}`;
+    if (el("profPrevSign")) el("profPrevSign").textContent = sign;
+  }
+  ["profCity", "profCouncil", "profFaction", "profAddress", "profSignatory"].forEach((fid) => {
+    if (el(fid)) el(fid).addEventListener("input", updateProfileLetterheadPreview);
+  });
+  updateProfileLetterheadPreview();
   updateStateLawBadge(true);
   if (el("quickSetupDetails")) {
     const isSetupDone =
@@ -800,6 +816,7 @@ async function init() {
         if (d.detected && d.state_code) {
           el("stateSelect").value = d.state_code;
           updateStateLawBadge(true);
+          updateProfileLetterheadPreview();
   if (el("quickSetupDetails")) {
     const isSetupDone =
       localStorage.getItem("ratundtat_setup_done") === "1" ||
@@ -1488,6 +1505,7 @@ async function init() {
     el("stateSelect").value = m.state_code;
     if (m.council) el("councilSelect").value = m.council;
     updateStateLawBadge(true);
+    updateProfileLetterheadPreview();
   if (el("quickSetupDetails")) {
     const isSetupDone =
       localStorage.getItem("ratundtat_setup_done") === "1" ||
@@ -2146,6 +2164,7 @@ async function init() {
         });
         renderAttachedSources();
         activateMode("antrag");
+        if (el("btnGenerate")) el("btnGenerate").click();
       });
     });
 
@@ -2155,6 +2174,7 @@ async function init() {
         if (!imp) return;
         el("topicInput").value = imp.suggested_measure ? imp.suggested_measure.title : imp.topic;
         activateMode("antrag");
+        if (el("btnGenerate")) el("btnGenerate").click();
       });
     });
   }
@@ -2217,6 +2237,23 @@ async function init() {
       if (items.length && !currentRadarBriefing) {
         const rb = await fetch(`/api/radar/briefings/${items[0].id}`);
         if (rb.ok) renderRadarBriefing(await rb.json());
+      } else if (!items.length && !currentRadarBriefing) {
+        if (el("radarBriefingEmpty")) el("radarBriefingEmpty").classList.remove("hidden");
+        try {
+          const rAuto = await fetch("/api/radar/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              city,
+              state_code: st,
+              council_type: el("councilSelect").value.trim() || "Rat der Stadt",
+              faction_name: el("factionInput").value.trim() || "Ratsfraktion",
+              include_news: true,
+              sync_live: false,
+            }),
+          });
+          if (rAuto.ok) renderRadarBriefing(await rAuto.json());
+        } catch (_) {}
       }
     }
   }
@@ -4724,6 +4761,7 @@ async function init() {
           el("councilSelect").value = state.profile.council_type;
           el("factionInput").value = state.profile.faction_name;
           updateStateLawBadge(true);
+          updateProfileLetterheadPreview();
   if (el("quickSetupDetails")) {
     const isSetupDone =
       localStorage.getItem("ratundtat_setup_done") === "1" ||
@@ -4858,10 +4896,31 @@ async function init() {
         <h3>${escapeHtml(m.title)} (${escapeHtml(m.city)})</h3>
         <div class="jurisdiction-meta">
           <span class="j-tag">${m.page_count || 1} ${(m.page_count || 1) === 1 ? "Seite" : "Seiten"} geprüft</span>
-          <span class="j-tag">${escapeHtml(m.law_short)}</span>
+          <span class="j-tag">${escapeHtml(m.law_short || "GO")}</span>
           <span class="j-tag">${(d.risk_flags || []).length} ${(d.risk_flags || []).length === 1 ? "Prüfpunkt" : "Prüfpunkte"}</span>
           ${(m.accounts_found || []).length ? `<span class="j-tag">Produktkonto: ${escapeHtml((m.accounts_found || []).join(", "))}</span>` : ""}
         </div>${originBanner}`;
+
+      if (el("vorlageKpiStrip")) {
+        const allAmounts = (d.financial_findings || []).flatMap((f) => f.amounts || []);
+        const topAmount = allAmounts[0] || "Keine Zahl genannt";
+        const riskCnt = (d.risk_flags || []).length;
+        const riskCls = riskCnt > 0 ? "vorlage-kpi--amber" : "vorlage-kpi--sage";
+        const noCls = isNoProtected ? "vorlage-kpi--danger" : "vorlage-kpi--sage";
+        el("vorlageKpiStrip").innerHTML = `
+          <div class="vorlage-kpi-tile vorlage-kpi--navy">
+            <span class="vorlage-kpi-lbl">Finanzen / Betrag</span>
+            <strong class="vorlage-kpi-val">${escapeHtml(topAmount)}</strong>
+          </div>
+          <div class="vorlage-kpi-tile ${riskCls}">
+            <span class="vorlage-kpi-lbl">Kritische Punkte</span>
+            <strong class="vorlage-kpi-val">${riskCnt ? `${riskCnt} ${riskCnt === 1 ? "Hinweis" : "Hinweise"}` : "Unauffällig"}</strong>
+          </div>
+          <div class="vorlage-kpi-tile ${noCls}">
+            <span class="vorlage-kpi-lbl">Vertraulichkeit</span>
+            <strong class="vorlage-kpi-val">${isNoProtected ? "NÖ (§ 30 GO)" : "Öffentlich"}</strong>
+          </div>`;
+      }
 
       el("vorlageRisks").innerHTML = (d.risk_flags || []).length
         ? d.risk_flags
@@ -4961,6 +5020,16 @@ async function init() {
     }
   });
 
+  if (el("btnCopyVorlageQuestions")) {
+    el("btnCopyVorlageQuestions").addEventListener("click", async () => {
+      if (!state.currentVorlageResult) return;
+      const qs = (state.currentVorlageResult.committee_questions || [])
+        .map((q, i) => `${i + 1}. ${q}`)
+        .join("\n");
+      await copyWithFeedback(el("btnCopyVorlageQuestions"), qs);
+    });
+  }
+
   el("btnCopyAmendment").addEventListener("click", async () => {
     if (!state.currentVorlageResult) return;
     await copyWithFeedback(el("btnCopyAmendment"), state.currentVorlageResult.amendment_markdown || "");
@@ -5047,9 +5116,26 @@ async function init() {
     );
   });
 
+  // Breite Leseansicht (Formular links ein-/ausblenden für ruhiges Lesen am Briefpapier)
+  function setWidePaperMode(active) {
+    const ws = el("mode-antrag");
+    const btn = el("btnToggleWidePaper");
+    if (!ws || !btn) return;
+    ws.classList.toggle("is-paper-focus", !!active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.textContent = active ? "← Eingaben einblenden" : "Breite Leseansicht ↔";
+  }
+  if (el("btnToggleWidePaper")) {
+    el("btnToggleWidePaper").addEventListener("click", () => {
+      const ws = el("mode-antrag");
+      setWidePaperMode(!(ws && ws.classList.contains("is-paper-focus")));
+    });
+  }
+
   // 1-Click Reset to Start / New Draft
   if (el("btnNewDraftReset")) {
     el("btnNewDraftReset").addEventListener("click", () => {
+      setWidePaperMode(false);
       state.currentResult = null;
       state.editMode = false;
       clearDraftAutosave();

@@ -152,19 +152,61 @@
       ],
       briefing: {
         id: 1,
+        city: "Kerpen",
+        briefing_date: todayIso(),
         meta: { city: "Kerpen", briefing_date: todayIso(), new_hits_count: 2 },
-        impulses: [
+        news_impulses: [
           {
-            topic: "Schulwegsicherheit & Radweg Nordstraße",
-            summary: "Lokalpresse berichtet über gefährliche Situationen vor der Grundschule West und geplante Landeszuschüsse für Radwege.",
-            suggested_measure: { title: "Prüfantrag: Querungshilfe & Tempo 30 Grundschule West", type: "Prüfantrag" },
-            source_title: "Lokalzeitung Region · Heute",
+            source: "Kölner Stadt-Anzeiger · Rhein-Erft",
+            headline: "Eltern fordern sichere Querung vor der Grundschule West",
+            summary: "Zum Schulbeginn kommt es regelmäßig zu gefährlichen Überholmanövern; Land NRW bezuschusst kommunale Querungshilfen mit bis zu 80 %.",
+            committee: "Bau- und Verkehrsausschuss",
+            competency_status: "Kommune zuständig (GO NRW)",
+            suggested_measure: {
+              instrument: "Prüfantrag",
+              title: "Querungshilfe & Tempo 30 vor der Grundschule West",
+              summary: "Verwaltung prüft Standort, Kosten und Landesförderung bis zur nächsten Ausschusssitzung.",
+            },
+            library_hits: [{ title: "Haushaltsplan 2026 – Produktbereich 12", is_budget: true }],
           },
           {
-            topic: "Klimaanpassung & Trinkwasserbrunnen",
-            summary: "Neues Landesprogramm fördert kommunale Hitzeschutz-Maßnahmen (Trinkbrunnen, Schattenplätze) mit bis zu 80 %.",
-            suggested_measure: { title: "Anfrage: Fördermittel für Trinkwasserbrunnen abrufen", type: "Anfrage" },
-            source_title: "Regionalportal · Aktuell",
+            source: "Lokalportal Region · Aktuell",
+            headline: "Neues Förderprogramm für Trinkwasserbrunnen und Hitzeschutz",
+            summary: "Städte und Gemeinden können ab sofort Mittel für öffentliche Trinkbrunnen an Bahnhöfen und Plätzen abrufen.",
+            committee: "Umweltausschuss",
+            competency_status: "Kommune zuständig (GO NRW)",
+            suggested_measure: {
+              instrument: "Anfrage",
+              title: "Fördermittel für Trinkwasserbrunnen am Bahnhof abrufen",
+              summary: "Sachstand zu geeigneten Standorten und Förderquote (80 %) bei der Verwaltung abfragen.",
+            },
+            library_hits: [{ title: "Kommunalwahlprogramm 2025–2030", is_budget: false }],
+          },
+        ],
+        impulses: [
+          {
+            topic: "Schulwegsicherheit & Radwege",
+            committee: "Bau- und Verkehrsausschuss",
+            competency_status: "Eigener Wirkungskreis (GO NRW)",
+            suggested_measure: {
+              instrument: "Prüfantrag",
+              title: "Prüfantrag: Lückenschluss Schulradweg Nordstraße",
+              summary: "Abgleich mit Produktkonto 1201.785200 (480.000 EUR Ansatz im Haushalt 2026).",
+            },
+            budget_hits: [{ level_label: "Haushalt 2026", title: "Produktbereich 12 (Verkehrsflächen)", excerpt: "480.000 EUR für Radwege & Schulwegsicherheit (80 % Landeszuweisung).", is_new: true }],
+            paper_hits: [],
+          },
+          {
+            topic: "Sanierung der Schultoiletten",
+            committee: "Schul- und Kitaausschuss",
+            competency_status: "Pflichtaufgabe Schulträger",
+            suggested_measure: {
+              instrument: "Anfrage",
+              title: "Sachstandsanfrage: Zeitplan Schultoiletten-Sanierung",
+              summary: "Umsetzungsstand zum einstimmigen Ratsbeschluss DS 0142/2025 je Grundschule abfragen.",
+            },
+            budget_hits: [{ level_label: "Haushalt 2026", title: "Produktkonto 0301.524100", excerpt: "Bauunterhaltung Grundschulen & Schultoiletten: 620.000 EUR.", is_new: false }],
+            paper_hits: [],
           },
         ],
       },
@@ -852,21 +894,40 @@
       const txt = String(body.raw_text || "");
       const isNo = /nichtöffentlich|nicht-öffentlich|vertraulich|§\s*30/i.test(txt);
       const amounts = (txt.match(/\b\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:€|EUR|Euro)\b/gi) || []).slice(0, 6);
+      const dates = (txt.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/g) || []).slice(0, 4);
+      const accounts = (txt.match(/\b\d{2,4}\.\d{2,6}(?:\.\d{2})?\b/g) || []).slice(0, 4);
+      const riskFlags = [
+        isNo
+          ? { title: "Nichtöffentliche Vorlage (§ 30 GO)", severity: "Hoch", detail: "Vertrauliche Beratung erkannt — Weitergabe an externe Cloud-KI ist technisch gesperrt." }
+          : { title: "Folgekosten & laufende Unterhaltung prüfen", severity: "Mittel", detail: "Jährliche Betriebskosten ab Folgejahr und Deckung im Ergebnishaushalt konkret beziffern lassen." },
+      ];
+      if (/ohne\s+erneute\s+ausschreibung|freihändig|dringlich/i.test(txt)) {
+        riskFlags.push({ title: "Vergabe- und Ausschreibungsverfahren prüfen", severity: "Hoch", detail: "Abweichung von regulärer Ausschreibung erwähnt — vergaberechtliche Begründung im Ausschuss abfragen." });
+      }
       return jsonResp({
-        meta: { title: body.title || "Verwaltungsvorlage", reference: body.reference || "DS Demo", city: st.profile.city, pages: 1, engine_used: isNo ? "Nur lokal (NÖ-Schutz aktiv – keine Cloud-KI)" : "Interaktive Browser-Demo" },
-        risks: [
-          isNo ? { level: "danger", text: "Nichtöffentliche Unterlage erkannt (§ 30 GO) — Weitergabe an externe Cloud-KI technisch blockiert." } : { level: "warn", text: "Folgekosten und laufende Unterhaltung sollten im Ausschuss konkret beziffert werden." },
-          { level: "info", text: "Deckungsvorschlag im Haushalt und mögliche Landesförderung abfragen." },
-        ],
-        finances: amounts.length ? amounts.map((a) => ({ label: "Genannter Betrag", value: a, page: 1 })) : [{ label: "Hinweis", value: "Keine eindeutigen Euro-Beträge im eingefügten Text erkannt.", page: 1 }],
+        meta: {
+          title: body.title || "Verwaltungsvorlage",
+          reference: body.reference || "DS Demo",
+          city: st.profile.city,
+          page_count: 1,
+          law_short: "GO NRW",
+          accounts_found: accounts,
+          non_public_markers: isNo ? ["§ 30 GO"] : [],
+          engine_used: isNo ? "Nur lokal (NÖ-Schutz aktiv – keine Cloud-KI)" : "Interaktive Browser-Demo (lokal geprüft)",
+        },
+        risk_flags: riskFlags,
+        financial_findings: amounts.length
+          ? [{ page: 1, amounts, quote: txt.slice(0, 220) }]
+          : [{ page: 1, amounts: ["Keine explizite Summe im Auszug"], quote: "Im Ausschuss konkrete Gesamtkosten und Förderquote erfragen." }],
+        deadline_findings: dates.length ? [{ page: 1, dates, quote: txt.slice(0, 180) }] : [],
         committee_questions: [
-          "Wie hoch sind die jährlichen Folgekosten ab dem nächsten Haushaltsjahr?",
-          "Aus welchem Produktkonto erfolgt die genaue Deckung?",
-          "Wurden Förderprogramme von Land oder Bund vollständig geprüft?",
-          "Welcher verbindliche Zeitplan gilt für die Umsetzung?",
-          "Welche Alternativen wurden von der Verwaltung geprüft und warum verworfen?",
+          "Wie hoch sind die jährlichen Folgekosten (Personal, Betrieb, Unterhaltung) ab dem nächsten Haushaltsjahr?",
+          "Aus welchem Produktkonto erfolgt die genaue Deckung — und welche anderen Maßnahmen werden dafür zurückgestellt?",
+          "Wurden Förderprogramme von Land oder Bund vollständig geprüft und fristgerecht beantragt?",
+          "Welcher verbindliche Zeitplan mit Meilensteinen gilt bis zur Fertigstellung?",
+          "Welche kostengünstigeren Alternativen wurden von der Verwaltung geprüft und aus welchen Gründen verworfen?",
         ],
-        amendment_markdown: `# Änderungsantrag zur Vorlage ${body.reference || ""} (${body.title || "Verwaltungsvorlage"})\n\nDer Beschlussvorschlag wird wie folgt ergänzt:\n1. Die Verwaltung legt vor Vergabe eine verbindliche Übersicht der jährlichen Folgekosten vor.\n2. Mögliche Fördermittel von Land und Bund sind vorrangig auszuschöpfen.`,
+        amendment_markdown: `# Änderungsantrag zur Vorlage ${body.reference || ""} (${body.title || "Verwaltungsvorlage"})\n\n## Beschlussvorschlag\nDer Beschlussvorschlag der Verwaltung wird wie folgt ergänzt:\n1. Die Verwaltung legt dem Fachausschuss vor Auftragsvergabe eine verbindliche Übersicht der jährlichen Folgekosten sowie den konkreten Deckungsvorschlag im Haushalt vor.\n2. Mögliche Fördermittel von Land und Bund sind vorrangig auszuschöpfen; über den Bewilligungsstand ist im nächsten Ausschuss zu berichten.\n\n## Begründung\nTransparenz über laufende Folgekosten und Förderquoten schützt den kommunalen Haushalt und sichert eine verlässliche Umsetzung.`,
         budget_comparison: st.library.filter((d) => d.is_budget),
         related_motions: st.motions.slice(0, 2),
         related_archive: st.library.slice(0, 2),
@@ -903,7 +964,11 @@
       });
     }
     if (path === "/api/budget/search") return jsonResp({ count: 1, items: st.library.filter((d) => d.is_budget) });
-    if (path === "/api/radar/briefings") return jsonResp({ count: 1, items: [st.briefing] });
+    if (path === "/api/radar/briefings") {
+      const b = { ...st.briefing, city: st.profile.city, briefing_date: todayIso() };
+      return jsonResp({ count: 1, items: [b] });
+    }
+    if (/^\/api\/radar\/briefings\/\d+$/.test(path)) return jsonResp(st.briefing);
     if (path === "/api/radar/run") return jsonResp(st.briefing);
     if (path === "/api/radar/config") return jsonResp({ enabled: false, run_time: "07:30", topics: [], include_news: true });
     if (path === "/api/storage/stats") return jsonResp({ total_mb: 0.2, dossiers_count: 0, motions_count: st.motions.length, sessions_count: st.sessions.length });
