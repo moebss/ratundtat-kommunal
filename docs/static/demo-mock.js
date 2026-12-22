@@ -655,18 +655,21 @@
   ];
 
   const MUNIS = [
-    { name: "Kerpen", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
-    { name: "Rhein-Erft-Kreis", state: "NW", kind: "Kreis", council: "Kreistag" },
-    { name: "Köln", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
-    { name: "Bonn", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
-    { name: "Düsseldorf", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
-    { name: "Münster", state: "NW", kind: "Stadt", council: "Rat der Stadt" },
-    { name: "München", state: "BY", kind: "Stadt", council: "Stadtrat" },
-    { name: "Freiburg im Breisgau", state: "BW", kind: "Stadt", council: "Gemeinderat" },
-    { name: "Frankfurt am Main", state: "HE", kind: "Stadt", council: "Stadtverordnetenversammlung" },
-    { name: "Hannover", state: "NI", kind: "Stadt", council: "Rat der Stadt" },
-    { name: "Leipzig", state: "SN", kind: "Stadt", council: "Stadtrat" },
-    { name: "Kiel", state: "SH", kind: "Stadt", council: "Ratsversammlung" },
+    { name: "Kerpen", state: "NW", state_code: "NW", state_name: "Nordrhein-Westfalen", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Rhein-Erft-Kreis", state: "NW", state_code: "NW", state_name: "Nordrhein-Westfalen", kind: "Kreis", council: "Kreistag" },
+    { name: "Köln", state: "NW", state_code: "NW", state_name: "Nordrhein-Westfalen", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Bonn", state: "NW", state_code: "NW", state_name: "Nordrhein-Westfalen", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Düsseldorf", state: "NW", state_code: "NW", state_name: "Nordrhein-Westfalen", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Münster", state: "NW", state_code: "NW", state_name: "Nordrhein-Westfalen", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "München", state: "BY", state_code: "BY", state_name: "Bayern", kind: "Stadt", council: "Stadtrat" },
+    { name: "Nürnberg", state: "BY", state_code: "BY", state_name: "Bayern", kind: "Stadt", council: "Stadtrat" },
+    { name: "Freiburg im Breisgau", state: "BW", state_code: "BW", state_name: "Baden-Württemberg", kind: "Stadt", council: "Gemeinderat" },
+    { name: "Stuttgart", state: "BW", state_code: "BW", state_name: "Baden-Württemberg", kind: "Stadt", council: "Gemeinderat" },
+    { name: "Frankfurt am Main", state: "HE", state_code: "HE", state_name: "Hessen", kind: "Stadt", council: "Stadtverordnetenversammlung" },
+    { name: "Hannover", state: "NI", state_code: "NI", state_name: "Niedersachsen", kind: "Stadt", council: "Rat der Stadt" },
+    { name: "Mainz", state: "RP", state_code: "RP", state_name: "Rheinland-Pfalz", kind: "Stadt", council: "Stadtrat" },
+    { name: "Leipzig", state: "SN", state_code: "SN", state_name: "Sachsen", kind: "Stadt", council: "Stadtrat" },
+    { name: "Kiel", state: "SH", state_code: "SH", state_name: "Schleswig-Holstein", kind: "Stadt", council: "Ratsversammlung" },
   ];
 
   const origFetch = window.fetch.bind(window);
@@ -700,7 +703,46 @@
       });
     }
 
-    if (path === "/api/auth/me") return jsonResp({ authenticated: false, provider: "demo", user: null, faction: null });
+    if (path === "/api/auth/me") {
+      if (st.demoAuthUser) {
+        return jsonResp({
+          authenticated: true,
+          provider: "demo",
+          user: st.demoAuthUser,
+          faction: { id: "gh-demo", name: st.profile.faction_name, invite_code: "FRK-DEMO26" },
+          members: [{ id: "u1", name: st.demoAuthUser.name, email: st.demoAuthUser.email, role: "admin" }],
+        });
+      }
+      return jsonResp({ authenticated: false, provider: "demo", user: null, faction: null });
+    }
+    if ((path === "/api/auth/login" || path === "/api/auth/register") && method === "POST") {
+      const email = String(body.email || "demo@fraktion.de").trim() || "demo@fraktion.de";
+      const name = String(body.name || email.split("@")[0] || "Fraktionsmitglied").trim();
+      if (body.faction_name) st.profile.faction_name = String(body.faction_name).trim();
+      st.demoAuthUser = { id: "u1", name, email, role: "admin" };
+      saveState(st);
+      return jsonResp({
+        authenticated: true,
+        token: "gh-demo-token",
+        provider: "demo",
+        user: st.demoAuthUser,
+        faction: { id: "gh-demo", name: st.profile.faction_name, invite_code: "FRK-DEMO26" },
+        members: [{ id: "u1", name, email, role: "admin" }],
+      });
+    }
+    if (path === "/api/auth/logout" && method === "POST") {
+      delete st.demoAuthUser;
+      saveState(st);
+      return jsonResp({ ok: true });
+    }
+    if (path === "/api/settings") {
+      st.appSettings = st.appSettings || { default_framing: "aus", font_scale: "normal", default_auto_archive: true, default_auto_save_pdf: true, auth_mode: "local", supabase_url: "", supabase_configured: false };
+      if (method === "PUT") {
+        st.appSettings = { ...st.appSettings, ...body };
+        saveState(st);
+      }
+      return jsonResp(st.appSettings);
+    }
     if (path === "/api/saas/status") {
       return jsonResp({
         require_auth: false,
@@ -722,9 +764,48 @@
 
     if (path === "/api/detect-state") {
       const c = (u.searchParams.get("city") || "").toLowerCase();
-      const found = MUNIS.find((m) => m.name.toLowerCase().includes(c)) || MUNIS[0];
-      const bl = BUNDESLAENDER.find((b) => b.code === found.state) || BUNDESLAENDER[0];
-      return jsonResp({ state_code: bl.code, law_short: bl.law_short, council_type: found.council });
+      const found = MUNIS.find((m) => m.name.toLowerCase().includes(c));
+      const bl = BUNDESLAENDER.find((b) => b.code === (found ? found.state : st.profile.state_code)) || BUNDESLAENDER[0];
+      return jsonResp({
+        detected: !!found,
+        state_code: bl.code,
+        state_name: bl.name,
+        law_short: bl.law_short,
+        council_type: found ? found.council : st.profile.council_type,
+      });
+    }
+
+    if (path === "/api/onboarding/auto-setup" && method === "POST") {
+      const chosenCity = String(body.city || st.profile.city || "Kerpen").trim();
+      const foundMuni = MUNIS.find((m) => m.name.toLowerCase() === chosenCity.toLowerCase());
+      const chosenState = body.state_code || (foundMuni ? foundMuni.state : st.profile.state_code) || "NW";
+      const bl = BUNDESLAENDER.find((b) => b.code === chosenState) || BUNDESLAENDER[0];
+      const chosenCouncil = foundMuni ? foundMuni.council : (st.profile.council_type || "Rat der Stadt");
+      st.profile.city = chosenCity;
+      st.profile.state_code = bl.code;
+      st.profile.council_type = chosenCouncil;
+      if (!st.profile.faction_name || /Musterstadt|vor Ort/i.test(st.profile.faction_name)) {
+        st.profile.faction_name = `Ratsfraktion ${chosenCity}`;
+      }
+      st.profile.letterhead_address = `Rathaus · ${chosenCity}`;
+      if (body.party_id) {
+        st.profile.extended = { ...(st.profile.extended || {}), partei: body.party_id };
+      }
+      (st.sessions || []).forEach((s) => { s.city = chosenCity; });
+      (st.motions || []).forEach((m) => { m.city = chosenCity; m.council_type = chosenCouncil; });
+      (st.library || []).forEach((d) => { d.city = chosenCity; });
+      if (st.briefing) {
+        st.briefing.city = chosenCity;
+        if (st.briefing.meta) st.briefing.meta.city = chosenCity;
+      }
+      saveState(st);
+      return jsonResp({
+        ok: true,
+        city: chosenCity,
+        state_code: bl.code,
+        message: `Arbeitsplatz für ${chosenCity} eingerichtet ✓`,
+        steps: [`${bl.law_short} (${bl.name}) aktiviert`, "Briefkopf & Unterlagen aktualisiert", "Sitzungen & Schnelllinks angepasst"],
+      });
     }
 
     if (path === "/api/oparl/resolve") {
@@ -820,6 +901,45 @@
       s.agenda_items = [...(s.agenda_items || []), ...added];
       saveState(st);
       return jsonResp({ imported_count: added.length, session: enrichSession(s, st.motions, dlDays), message: `${added.length} Tagesordnungspunkt(e) übernommen ✓` });
+    }
+
+    if (path === "/api/calendar/assign" && method === "POST") {
+      const mid = Number(body.motion_id);
+      const sid = body.session_id ? Number(body.session_id) : null;
+      const m = (st.motions || []).find((x) => Number(x.id) === mid);
+      if (!m) return jsonResp({ detail: "Antrag nicht gefunden." }, 404);
+      const sess = sid ? (st.sessions || []).find((x) => Number(x.id) === sid) : null;
+      m.session_id = sess ? sess.id : null;
+      m.session_date = sess ? sess.session_date : "";
+      saveState(st);
+      return jsonResp({ assigned: true, motion: enrichMotion(m) });
+    }
+    if (path === "/api/calendar/import-oparl" && method === "POST") {
+      const city = body.city || st.profile.city || "Kerpen";
+      const targetDate = addDaysIso(28);
+      const exists = (st.sessions || []).some((s) => s.title === "Haupt- und Finanzausschuss" && s.session_date === targetDate);
+      if (!exists) {
+        st.sessions.push({
+          id: ++st.nextId,
+          city,
+          title: "Haupt- und Finanzausschuss",
+          committee: "Haupt- und Finanzausschuss",
+          session_date: targetDate,
+          start_time: "17:00",
+          location: `Rathaus ${city}, Sitzungssaal`,
+          notes: "Aus öffentlichem Ratsportal übernommen (Demo)",
+          attendance_notes: "",
+          agenda_items: [
+            { top: "TOP 1", title: "Finanzzwischenbericht & Fördermittelübersicht", ref: "DS 0245/2026", position: "Offen", speaker: "Lisa Schneider", is_non_public: false, notes: "", result: "" },
+          ],
+        });
+        saveState(st);
+      }
+      return jsonResp({
+        connected: true,
+        imported_count: exists ? 0 : 1,
+        message: exists ? `Alle aktuellen Sitzungen aus dem Ratsportal ${city} sind bereits vorhanden ✓` : `1 Sitzungstermin aus dem Ratsportal ${city} übernommen ✓`,
+      });
     }
 
     if (path === "/api/tracker" && method === "GET") {
@@ -1184,19 +1304,56 @@
       saveState(st);
       return jsonResp({ indexed_pages: 1, message: "Link in den Unterlagen gespeichert ✓" });
     }
+    if (path === "/api/library/save-draft" && method === "POST") {
+      const nid = ++st.nextId;
+      const kindMap = { pruefantrag: "Prüfantrag", anfrage: "Anfrage", beschlussantrag: "Beschlussantrag", oeffentlichkeit: "Rede & Presse" };
+      const pt = kindMap[body.doc_kind] || "Eigener Entwurf";
+      st.library.unshift({
+        id: nid,
+        first_id: nid,
+        pages: 1,
+        city: body.city || st.profile.city,
+        source_type: "beschluss_pdf",
+        reference: pt,
+        paper_type: pt,
+        title: `${pt}: ${body.title || "Ratsentwurf"}`,
+        publisher: body.faction_name || st.profile.faction_name,
+        doc_date: todayIso(),
+        page_no: 1,
+        level: "kommune",
+        is_budget: false,
+        excerpt: String(body.markdown_text || "").slice(0, 500),
+      });
+      saveState(st);
+      return jsonResp({ saved: true, id: nid, message: "Entwurf in den Unterlagen gespeichert ✓" });
+    }
+    if (path === "/api/anonymize" && method === "POST") {
+      let redacted = 0;
+      const cleaned = String(body.text || "")
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => { redacted += 1; return "[E-MAIL GESCHWÄRZT]"; })
+        .replace(/(?:\+49|0)\s?\d{2,5}[\s/\-]?\d{3,8}/g, () => { redacted += 1; return "[TELEFON GESCHWÄRZT]"; })
+        .replace(/\b[A-ZÄÖÜ][a-zäöüß]+\s+(?:Straße|Str\.|Weg|Platz|Allee)\s*\d+[a-z]?\b/g, () => { redacted += 1; return "[ADRESSE GESCHWÄRZT]"; });
+      return jsonResp({ cleaned_text: cleaned, redacted_count: redacted, total_redacted: redacted });
+    }
+    if (path === "/api/archive/stats") {
+      return jsonResp({ total_docs: (st.library || []).length, total_pages: (st.library || []).length, city: st.profile.city });
+    }
     if (path === "/api/library/checklist") {
+      const cnt = (stType) => (st.library || []).filter((d) => d.source_type === stType).length;
+      const items = [
+        { id: "haushalt", title: "Haushaltsplan & Stellenplan", done: cnt("archive_pdf") > 0, doc_count: Math.max(1, cnt("archive_pdf")), priority: "Empfohlen", why: "Für Produktkonten, Ansätze und Deckungsvorschläge.", example: "z. B. Haushaltsplan 2026 (PDF)" },
+        { id: "wahlprogramm", title: "Wahlprogramm / Koalitionsvertrag", done: cnt("manifesto_pdf") > 0, doc_count: Math.max(1, cnt("manifesto_pdf")), priority: "Empfohlen", why: "Verknüpft Anträge mit den Zielen Ihrer Fraktion.", example: "z. B. Kommunalwahlprogramm 2025–2030" },
+        { id: "geschaeftsordnung", title: "Hauptsatzung & Geschäftsordnung", done: cnt("satzung_pdf") > 0, doc_count: Math.max(1, cnt("satzung_pdf")), priority: "Empfohlen", why: "Sichert korrekte Antragsfristen und Zuständigkeiten.", example: "z. B. Geschäftsordnung des Rates" },
+        { id: "fachkonzept", title: "Fachkonzept (z. B. Schule / Mobilität)", done: cnt("konzept_pdf") > 0, doc_count: cnt("konzept_pdf"), priority: "Optional", why: "Liefert Zahlen und Maßnahmen aus kommunalen Plänen.", example: "z. B. Radverkehrskonzept oder Schulentwicklungsplan" },
+        { id: "sitzungsvorlage", title: "Aktuelle Sitzungsvorlagen", done: cnt("vorlage_pdf") > 0, doc_count: cnt("vorlage_pdf"), priority: "Optional", why: "Für schnelle Gegenprüfung und Änderungsanträge.", example: "z. B. Verwaltungsvorlage aus dem Ratsportal" },
+        { id: "beschluss", title: "Frühere Ratsbeschlüsse & Anträge", done: cnt("beschluss_pdf") > 0, doc_count: cnt("beschluss_pdf"), priority: "Optional", why: "Verhindert Doppelanträge und stützt Wiedervorlagen.", example: "z. B. Beschlussprotokoll oder eigener Antrag" },
+      ];
+      const doneCnt = items.filter((i) => i.done).length;
       return jsonResp({
-        completed_count: 3,
-        total_count: 6,
-        percent: 50,
-        items: [
-          { key: "haushalt", label: "Haushaltsplan", done: true, hint: "Vorhanden (Demo-Haushalt 2026)" },
-          { key: "wahlprogramm", label: "Wahlprogramm / Koalitionsvertrag", done: true, hint: "Vorhanden (Demo)" },
-          { key: "geschaeftsordnung", label: "Hauptsatzung & Geschäftsordnung", done: true, hint: "Vorhanden (Demo)" },
-          { key: "fachkonzept", label: "Fachkonzept (z. B. Mobilität / Schule)", done: false, hint: "In der Vollversion als PDF hochladbar" },
-          { key: "sitzungsvorlage", label: "Aktuelle Sitzungsvorlagen", done: false, hint: "Direkt aus dem Ratsportal oder als PDF" },
-          { key: "beschluss", label: "Frühere Ratsbeschlüsse", done: false, hint: "Für automatischen Abgleich" },
-        ],
+        completed_count: doneCnt,
+        total_count: items.length,
+        percent: Math.round((doneCnt / items.length) * 100),
+        items,
       });
     }
     if (path === "/api/budget/search") return jsonResp({ count: 1, items: st.library.filter((d) => d.is_budget) });

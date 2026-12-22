@@ -1839,31 +1839,63 @@ async function init() {
     if (el("tabGateJoin")) el("tabGateJoin").addEventListener("click", () => setGateTab("join"));
   }
 
-  if (el("btnEnterGuestDemo")) {
-    el("btnEnterGuestDemo").addEventListener("click", async () => {
-      sessionStorage.setItem("ratspilot_guest", "1");
-      showAppShell(false);
-      activateMode("uebersicht");
-      try {
-        const r = await fetch("/api/demo/seed-showcase", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ force: false }),
-        });
-        if (r.ok) {
-          const d = await r.json().catch(() => ({}));
-          if (d.seeded) {
-            if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
-            if (typeof refreshCalendarView === "function") refreshCalendarView();
-            if (typeof refreshTrackerList === "function") refreshTrackerList();
-            if (typeof refreshContacts === "function") refreshContacts();
-            if (typeof refreshHomeTasks === "function") refreshHomeTasks();
-          }
+  async function enterGuestDemoSession(openTour = true) {
+    sessionStorage.setItem("ratspilot_guest", "1");
+    showAppShell(false);
+    activateMode("uebersicht");
+    try {
+      const r = await fetch("/api/demo/seed-showcase", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ force: false }),
+      });
+      if (r.ok) {
+        const d = await r.json().catch(() => ({}));
+        if (d.seeded) {
+          if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+          if (typeof refreshCalendarView === "function") refreshCalendarView();
+          if (typeof refreshTrackerList === "function") refreshTrackerList();
+          if (typeof refreshContacts === "function") refreshContacts();
+          if (typeof refreshHomeTasks === "function") refreshHomeTasks();
         }
-      } catch (_) {}
-      if (typeof openTutorialModal === "function") openTutorialModal(0);
-    });
+      }
+    } catch (_) {}
+    if (openTour && typeof openTutorialModal === "function") openTutorialModal(0);
   }
+
+  if (el("btnEnterGuestDemo")) {
+    el("btnEnterGuestDemo").addEventListener("click", () => enterGuestDemoSession(true));
+  }
+
+  document.querySelectorAll("[data-demo-jump]").forEach((jbtn) => {
+    jbtn.addEventListener("click", async () => {
+      const target = jbtn.getAttribute("data-demo-jump");
+      await enterGuestDemoSession(false);
+      if (target === "antrag") {
+        activateMode("antrag");
+        if (el("topicInput")) el("topicInput").value = "Sichere Querungshilfe & Tempo 30 vor der Grundschule";
+        if (el("contextInput")) el("contextInput").value = "";
+        if (el("btnGenerate")) el("btnGenerate").click();
+      } else if (target === "vorlage") {
+        activateMode("vorlage");
+        const exChip = document.querySelector('[data-example-vorlage="kita"]');
+        if (exChip) exChip.click();
+        if (el("btnAnalyzeVorlage")) el("btnAnalyzeVorlage").click();
+      } else if (target === "spickzettel") {
+        try {
+          const rs = await fetch("/api/calendar/sessions");
+          const ds = rs.ok ? ((await rs.json()).items || []) : [];
+          if (ds.length && typeof openRatssaalModal === "function") {
+            openRatssaalModal(ds[0]);
+          } else {
+            activateMode("kalender");
+          }
+        } catch (_) {
+          activateMode("kalender");
+        }
+      }
+    });
+  });
 
   if (el("btnBackToGate")) {
     el("btnBackToGate").addEventListener("click", () => {
@@ -3938,6 +3970,7 @@ async function init() {
           <summary>Text, Antwort &amp; Kommentare (${comments.length})</summary>
           <div style="margin-top:10px;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="btn-secondary btn-small" data-tr-open-editor="${it.id}">In Schreiben &amp; Prüfen weiterbearbeiten →</button>
               <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse &amp; Kurzmeldung</button>
               <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:var(--danger-ink);margin-left:auto;">Antrag löschen</button>
             </div>
@@ -4032,6 +4065,55 @@ async function init() {
         });
         await refreshTrackerList();
         if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-open-editor]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.getAttribute("data-tr-open-editor"));
+        const it = items.find((x) => Number(x.id) === id);
+        if (!it) return;
+        const liveDraft = el("trackerList").querySelector(`[data-tr-draft-input="${id}"]`);
+        const mdText = (liveDraft ? liveDraft.value.trim() : "") || it.draft_text || `# ${it.motion_type}: ${it.title}\n\n${it.notes || ""}`;
+        const tabKey =
+          it.motion_type === "Anfrage"
+            ? "anfrage"
+            : it.motion_type === "Beschlussantrag" || it.motion_type === "Änderungsantrag"
+              ? "beschlussantrag"
+              : "pruefantrag";
+        const city = it.city || el("cityInput").value.trim() || "Kerpen";
+        const council = it.council_type || el("councilSelect").value.trim() || "Rat der Stadt";
+        const faction = el("factionInput").value.trim() || "Ratsfraktion";
+        if (el("topicInput")) el("topicInput").value = it.title || "";
+        if (el("contextInput")) el("contextInput").value = it.notes || "";
+        state.activeDocTab = tabKey;
+        state.editMode = false;
+        renderResult({
+          meta: {
+            city,
+            state_code: el("stateSelect").value || "NW",
+            council_type: council,
+            faction_name: faction,
+            topic: it.title,
+            engine_used: "Übernommen aus „Unsere Anträge“",
+          },
+          jurisdiction: {
+            level: it.committee || council,
+            law: (el("lawBadge") && el("lawBadge").textContent) || "GO",
+            warning: "",
+            summary: `Laufender Vorgang (${it.status}) zur Weiterbearbeitung geöffnet.`,
+          },
+          ideas: [{ title: it.title, instrument: it.motion_type || "Antrag", summary: it.notes || "Aus „Unsere Anträge“ übernommen." }],
+          documents: {
+            pruefantrag: tabKey === "pruefantrag" ? mdText : `# Prüfantrag: ${it.title}\n\n${mdText}`,
+            anfrage: tabKey === "anfrage" ? mdText : `# Anfrage: ${it.title}\n\n1. Wie ist der aktuelle Sachstand zu **${it.title}**?\n2. Welche nächsten Schritte plant die Verwaltung?`,
+            beschlussantrag: tabKey === "beschlussantrag" ? mdText : `# Beschlussantrag: ${it.title}\n\n${mdText}`,
+            oeffentlichkeit: `# 2-Minuten-Rede & Kurzmeldung: ${it.title}\n\nMit unserer Initiative **„${it.title}“** (${it.committee || council}) setzen wir uns für eine konkrete Lösung vor Ort in ${city} ein.`,
+          },
+          sources: [],
+          open_checks: [],
+        });
+        activateMode("antrag");
       });
     });
 
@@ -5828,10 +5910,84 @@ async function init() {
     box.querySelectorAll("[data-cnt-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const cid = btn.getAttribute("data-cnt-del");
+        const removed = cachedContacts.find((x) => String(x.id) === String(cid));
         await fetch(`/api/contacts/${cid}`, { method: "DELETE" });
         await refreshContacts();
         if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+        if (removed && typeof showUndoToast === "function") {
+          showUndoToast(`Kontakt „${removed.name}“ gelöscht`, async () => {
+            await fetch("/api/contacts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                name: removed.name,
+                category: removed.category || "fraktion",
+                role_or_department: removed.role_or_department || "",
+                committee: removed.committee || "",
+                phone: removed.phone || "",
+                email: removed.email || "",
+                notes: removed.notes || "",
+              }),
+            });
+            await refreshContacts();
+            if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+          });
+        }
       });
+    });
+  }
+
+  function getFilteredContacts() {
+    const q = (el("cntSearchInput") ? el("cntSearchInput").value : "").trim().toLowerCase();
+    return (cachedContacts || []).filter((c) => {
+      if (activeContactCat && c.category !== activeContactCat) return false;
+      if (!q) return true;
+      const hay = [c.name, c.role_or_department, c.committee, c.phone, c.email, c.notes].filter(Boolean).join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  if (el("btnEmailFilteredContacts")) {
+    el("btnEmailFilteredContacts").addEventListener("click", () => {
+      const list = getFilteredContacts();
+      const emails = list.map((c) => (c.email || "").trim()).filter(Boolean);
+      if (!emails.length) {
+        cntMsg("In der aktuellen Auswahl ist noch keine E-Mail-Adresse hinterlegt.", true);
+        return;
+      }
+      const catNames = { "": "Kontakte", fraktion: "Fraktion & Rat", sachkundig: "Sachkundige", verwaltung: "Verwaltung", presse_vereine: "Presse & Vereine" };
+      openMailClient({
+        to: emails.join(","),
+        subject: `Information Ihrer Ratsfraktion (${catNames[activeContactCat] || "Auswahl"})`,
+        body: "",
+      });
+    });
+  }
+
+  if (el("btnExportContactsCsv")) {
+    el("btnExportContactsCsv").addEventListener("click", () => {
+      const list = getFilteredContacts();
+      if (!list.length) {
+        cntMsg("Keine Kontakte zum Exportieren vorhanden.", true);
+        return;
+      }
+      const csvEsc = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+      const rows = [
+        "\uFEFFName;Bereich;Funktion_Amt;Ausschuss;Telefon;E_Mail;Notizen",
+        ...list.map((c) =>
+          [c.name, contactCatLabels[c.category] || c.category, c.role_or_department, c.committee, c.phone, c.email, c.notes]
+            .map(csvEsc)
+            .join(";")
+        ),
+      ].join("\r\n");
+      const blob = new Blob([rows], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Fraktions-Kontaktbuch.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     });
   }
 
@@ -6057,7 +6213,7 @@ async function init() {
       el("legalOverlay").classList.add("hidden");
     }
   });
-  function showGlobalToast(message, isError = false) {
+  function ensureToastElement() {
     let toast = document.getElementById("globalToastBanner");
     if (!toast) {
       toast = document.createElement("div");
@@ -6067,11 +6223,44 @@ async function init() {
       toast.setAttribute("aria-live", "polite");
       document.body.appendChild(toast);
     }
+    return toast;
+  }
+
+  function showGlobalToast(message, isError = false) {
+    const toast = ensureToastElement();
     toast.textContent = message;
     toast.classList.toggle("is-error", !!isError);
     toast.classList.add("is-visible");
     clearTimeout(toast._hideTimer);
     toast._hideTimer = setTimeout(() => toast.classList.remove("is-visible"), 4000);
+  }
+
+  function showUndoToast(message, onUndo) {
+    const toast = ensureToastElement();
+    toast.classList.remove("is-error");
+    toast.innerHTML = "";
+    const span = document.createElement("span");
+    span.textContent = message;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-undo-btn";
+    btn.textContent = "Rückgängig ↺";
+    btn.addEventListener("click", async () => {
+      clearTimeout(toast._hideTimer);
+      btn.disabled = true;
+      btn.textContent = "Stelle wieder her …";
+      try {
+        await onUndo();
+        showGlobalToast("Wiederhergestellt ✓");
+      } catch (_) {
+        showGlobalToast("Wiederherstellung fehlgeschlagen.", true);
+      }
+    });
+    toast.appendChild(span);
+    toast.appendChild(btn);
+    toast.classList.add("is-visible");
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => toast.classList.remove("is-visible"), 6500);
   }
 
   if (el("btnRatssaalSaveResults")) {
@@ -6337,8 +6526,33 @@ async function init() {
       listEl.querySelectorAll("[data-task-del]").forEach((db) => {
         db.addEventListener("click", async () => {
           const tid = db.getAttribute("data-task-del");
+          const removed = items.find((x) => String(x.id) === String(tid));
           await fetch(`/api/tasks/${tid}`, { method: "DELETE" });
-          refreshHomeTasks();
+          await refreshHomeTasks();
+          if (removed && typeof showUndoToast === "function") {
+            showUndoToast(`Aufgabe „${removed.title}“ gelöscht`, async () => {
+              const rNew = await fetch("/api/tasks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  title: removed.title,
+                  assignee: removed.assignee || "",
+                  due_date: removed.due_date || "",
+                }),
+              });
+              if (rNew.ok && removed.done) {
+                const created = await rNew.json().catch(() => null);
+                if (created && created.id) {
+                  await fetch(`/api/tasks/${created.id}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ done: true }),
+                  });
+                }
+              }
+              await refreshHomeTasks();
+            });
+          }
         });
       });
     } catch (_) {}

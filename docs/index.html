@@ -75,60 +75,77 @@
           <button type="button" id="btnEnterGuestDemo" class="btn-primary landing-demo-btn">
             Interaktive Demo starten →
           </button>
-          <p class="helper-text" style="margin:8px 0 0;text-align:center;">
-            Fertig eingerichtet mit Muster-Fraktion, Sitzungs-Spickzettel, Haushalt &amp; 1-Klick-Beispielen.
+          <p class="helper-text" style="margin:8px 0 12px;text-align:center;">
+            Fertig eingerichtet mit Muster-Fraktion — oder springen Sie direkt in eine Aufgabe:
           </p>
+          <div class="landing-direct-jumps" aria-label="Direkt in eine Aufgabe starten">
+            <button type="button" class="landing-jump-btn" data-demo-jump="antrag">
+              <span class="landing-jump-title">Antrag auf Briefpapier testen</span>
+              <span class="landing-jump-arrow" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="landing-jump-btn" data-demo-jump="vorlage">
+              <span class="landing-jump-title">Verwaltungsvorlage gegenlesen</span>
+              <span class="landing-jump-arrow" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="landing-jump-btn" data-demo-jump="spickzettel">
+              <span class="landing-jump-title">Ratssaal-Spickzettel öffnen</span>
+              <span class="landing-jump-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
 
-        <div class="landing-or-divider"><span>oder mit Fraktionskonto arbeiten</span></div>
+        <details id="gateAuthDrawer" class="action-drawer landing-auth-drawer">
+          <summary><strong>Bereits ein Fraktionskonto? Hier anmelden oder neu anlegen</strong></summary>
+          <div style="margin-top:12px;">
+            <div class="source-tabs" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:14px;">
+              <button type="button" class="stab active" id="tabGateLogin">Anmelden</button>
+              <button type="button" class="stab" id="tabGateRegister">Neue Fraktion</button>
+              <button type="button" class="stab" id="tabGateJoin">Beitreten</button>
+            </div>
 
-        <div class="source-tabs" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:14px;">
-          <button type="button" class="stab active" id="tabGateLogin">Anmelden</button>
-          <button type="button" class="stab" id="tabGateRegister">Neue Fraktion</button>
-          <button type="button" class="stab" id="tabGateJoin">Beitreten</button>
-        </div>
+            <div id="paneGateLogin">
+              <div class="field">
+                <label for="gateLoginEmail">E-Mail-Adresse</label>
+                <input id="gateLoginEmail" type="text" placeholder="name@fraktion.de" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="gateLoginPassword">Passwort</label>
+                <input id="gateLoginPassword" type="password" placeholder="••••••" autocomplete="current-password" />
+              </div>
+              <button type="button" id="btnGateLogin" class="btn-secondary" style="width:100%;">Mit Fraktionskonto anmelden</button>
+            </div>
 
-        <div id="paneGateLogin">
-          <div class="field">
-            <label for="gateLoginEmail">E-Mail-Adresse</label>
-            <input id="gateLoginEmail" type="text" placeholder="name@fraktion.de" autocomplete="email" />
-          </div>
-          <div class="field">
-            <label for="gateLoginPassword">Passwort</label>
-            <input id="gateLoginPassword" type="password" placeholder="••••••" autocomplete="current-password" />
-          </div>
-          <button type="button" id="btnGateLogin" class="btn-secondary" style="width:100%;">Mit Fraktionskonto anmelden</button>
-        </div>
+            <div id="paneGateRegister" class="hidden">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="gateRegName">Ihr Name *</label>
+                  <input id="gateRegName" type="text" placeholder="z. B. Anna Muster" />
+                </div>
+                <div class="field" id="gateRegFactionField">
+                  <label for="gateRegFaction">Name der Fraktion *</label>
+                  <input id="gateRegFaction" type="text" placeholder="z. B. Ratsfraktion Musterstadt" />
+                </div>
+                <div class="field hidden" id="gateRegInviteField">
+                  <label for="gateRegInvite">Einladungscode der Fraktion *</label>
+                  <input id="gateRegInvite" type="text" placeholder="z. B. FRK-A1B2C3" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="gateRegEmail">E-Mail-Adresse *</label>
+                  <input id="gateRegEmail" type="text" placeholder="anna@fraktion.de" />
+                </div>
+                <div class="field">
+                  <label for="gateRegPassword">Passwort (min. 6 Zeichen) *</label>
+                  <input id="gateRegPassword" type="password" placeholder="••••••" />
+                </div>
+              </div>
+              <button type="button" id="btnGateRegister" class="btn-secondary" style="width:100%;">Fraktionsbereich anlegen</button>
+            </div>
 
-        <div id="paneGateRegister" class="hidden">
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="gateRegName">Ihr Name *</label>
-              <input id="gateRegName" type="text" placeholder="z. B. Anna Muster" />
-            </div>
-            <div class="field" id="gateRegFactionField">
-              <label for="gateRegFaction">Name der Fraktion *</label>
-              <input id="gateRegFaction" type="text" placeholder="z. B. Ratsfraktion Musterstadt" />
-            </div>
-            <div class="field hidden" id="gateRegInviteField">
-              <label for="gateRegInvite">Einladungscode der Fraktion *</label>
-              <input id="gateRegInvite" type="text" placeholder="z. B. FRK-A1B2C3" />
-            </div>
+            <div id="gateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
           </div>
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="gateRegEmail">E-Mail-Adresse *</label>
-              <input id="gateRegEmail" type="text" placeholder="anna@fraktion.de" />
-            </div>
-            <div class="field">
-              <label for="gateRegPassword">Passwort (min. 6 Zeichen) *</label>
-              <input id="gateRegPassword" type="password" placeholder="••••••" />
-            </div>
-          </div>
-          <button type="button" id="btnGateRegister" class="btn-secondary" style="width:100%;">Fraktionsbereich anlegen</button>
-        </div>
-
-        <div id="gateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+        </details>
       </div>
     </div>
   </div>
@@ -1568,8 +1585,12 @@
         </div>
       </div>
 
-      <div class="cnt-toolbar-row">
+      <div class="cnt-toolbar-row cnt-toolbar-split">
         <input id="cntSearchInput" type="search" aria-label="Kontakte durchsuchen" placeholder="Name, Amt, Ausschuss, Telefon oder Stichwort suchen …" />
+        <div class="cnt-toolbar-actions">
+          <button type="button" id="btnEmailFilteredContacts" class="btn-secondary btn-small" title="Öffnet eine Rundmail an alle aktuell angezeigten Kontakte mit E-Mail-Adresse">✉ Rundmail an Auswahl</button>
+          <button type="button" id="btnExportContactsCsv" class="btn-secondary btn-small" title="Kontakte als CSV-Liste für Excel oder Outlook herunterladen">Adressbuch (.csv)</button>
+        </div>
       </div>
 
       <details id="contactFormDetails" class="action-drawer" style="margin:12px 0 16px;">
