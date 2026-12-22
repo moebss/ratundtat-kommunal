@@ -3505,7 +3505,7 @@ h2,
 }
 
 @media (min-width: 1120px) and (max-width: 1439px) {
-  body.font-large .brand .badge-subtle {
+  .brand .badge-subtle {
     display: none;
   }
 }
@@ -5362,18 +5362,22 @@ h2,
     flex-shrink: 0;
   }
 
+  #btnGlobalSearch,
   #btnFontScaleQuick {
-    min-width: 44px;
-    width: 44px;
+    min-width: 42px;
+    width: 42px;
     min-height: 44px;
     padding: 0;
-    font-size: 0.88rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.86rem;
     white-space: nowrap !important;
   }
 
   #btnOpenTutorial {
-    min-width: 44px;
-    width: 44px;
+    min-width: 40px;
+    width: 40px;
     min-height: 44px;
     padding: 0;
     display: inline-flex;
@@ -5389,9 +5393,9 @@ h2,
   }
 
   #btnAccountPill {
-    padding: 6px 10px;
+    padding: 6px 9px;
     min-height: 44px;
-    gap: 6px;
+    gap: 5px;
     white-space: nowrap !important;
   }
 
@@ -5480,23 +5484,178 @@ h2,
   }
 }
 
+/* --- Globale Fraktions-Schnellsuche (Strg + K) & Kanban Drag & Drop --- */
+.btn-icon-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.global-search-modal {
+  max-width: 660px;
+  width: min(660px, calc(100vw - 24px));
+}
+
+.global-search-input-row {
+  margin: 10px 0 12px;
+}
+
+.global-search-input-row input {
+  width: 100%;
+  font-size: var(--fs-md);
+  padding: 11px 14px;
+  border-radius: 9px;
+}
+
+.global-search-results {
+  max-height: 58vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gs-group-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+  margin: 8px 2px 3px;
+}
+
+.gs-hit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.gs-hit-row:hover {
+  background: #eef4fb;
+  border-color: var(--accent);
+}
+
+.gs-hit-title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ink);
+  flex: 1 1 180px;
+}
+
+.gs-hit-meta {
+  font-size: var(--fs-xs);
+  color: var(--ink-secondary);
+}
+
+.tr-motion-card[draggable="true"] {
+  cursor: grab;
+}
+
+.tr-motion-card.is-dragging {
+  opacity: 0.55;
+  cursor: grabbing;
+}
+
+.tr-kanban-col.is-drop-target {
+  outline: 2px dashed var(--accent);
+  background: #eef4fb;
+}
+
+.tr-motion-card.highlight {
+  outline: 2px solid var(--accent);
+  background: #eef4fb;
+}
+
 @media print {
+  #ghDemoBanner,
   .topbar,
   .navbar-links,
   .mode-bar,
   .panel-input,
   .doc-actions,
-  .doc-tabs {
+  .doc-tabs,
+  .calm-drawers,
+  .draft-handoff-grid,
+  #globalSearchOverlay,
+  #tutorialOverlay,
+  #legalOverlay {
     display: none !important;
   }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Wenn der Ratssaal-Spickzettel geöffnet ist, wird ausschließlich der Spickzettel mehrseitig gedruckt */
+  body.is-ratssaal-open #appShell,
+  body.is-ratssaal-open #landingGate {
+    display: none !important;
+  }
+
+  body.is-ratssaal-open #ratssaalOverlay {
+    position: static !important;
+    display: block !important;
+    background: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.is-ratssaal-open .ratssaal-sheet {
+    max-width: none !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.is-ratssaal-open .ratssaal-scroll-body {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  body.is-ratssaal-open .ratssaal-head-actions,
+  body.is-ratssaal-open .ratssaal-sheet-foot,
+  body.is-ratssaal-open [data-rs-check-vorlage] {
+    display: none !important;
+  }
+
+  body.is-ratssaal-open .ratssaal-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #888888 !important;
+    margin-bottom: 10px !important;
+  }
+
+  /* Standard-Druck (Briefpapier / Antrag / Vorlage / Bürgerantwort) */
+  body:not(.is-ratssaal-open) #ratssaalOverlay {
+    display: none !important;
+  }
+
   .workspace {
     display: block;
     margin: 0;
     padding: 0;
   }
-  .panel-output {
-    border: none;
-    box-shadow: none;
-    padding: 0;
+
+  .panel-output,
+  .doc-paper-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
   }
 }

@@ -146,9 +146,9 @@
         { id: 3, title: "Pressemitteilung zur Radweg-Sanierung vorbereiten", assignee: "Markus Weber", due_date: s1, done: false },
       ],
       library: [
-        { id: 1, city: "Kerpen", source_type: "archive_pdf", reference: "Haushalt 2026", paper_type: "Haushaltsplan · Kommune", title: "Haushaltsplan 2026 – Produktbereich 12 (Verkehrsflächen & Radwege)", publisher: "Kämmerei", doc_date: "2026-01-15", page_no: 142, level: "kommune", is_budget: true, fiscal_year: "2026", excerpt: "Produktkonto 1201.785200: Investitionen Radwege & Schulwegsicherheit Ansatz 2026: 480.000 EUR (davon 80 % Landeszuweisung). Produktkonto 0301.524100: Bauunterhaltung Grundschulen & Schultoiletten: 620.000 EUR." },
-        { id: 2, city: "Kerpen", source_type: "manifesto_pdf", reference: "Wahlprogramm", paper_type: "Wahlprogramm", title: "Kommunalwahlprogramm 2025–2030 – Sichere Schulwege & starke Stadtteile", publisher: "Ratsfraktion", doc_date: "2025-09-01", page_no: 8, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Wir setzen uns für Tempo 30 vor allen Grundschulen, moderne Schultoiletten, sichere Radwege und solide Kommunalfinanzen ohne neue Steuererhöhungen ein." },
-        { id: 3, city: "Kerpen", source_type: "satzung_pdf", reference: "GeschO", paper_type: "Geschäftsordnung", title: "Geschäftsordnung des Rates (Antragsfristen & § 30 GO NÖ-Schutz)", publisher: "Ratsbüro", doc_date: "2025-11-01", page_no: 4, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Anträge müssen spätestens 14 Tage vor der Sitzung schriftlich beim Bürgermeister eingehen. Nichtöffentliche Vorlagen unterliegen der Verschwiegenheitspflicht." },
+        { id: 1, first_id: 1, pages: 1, city: "Kerpen", source_type: "archive_pdf", reference: "Haushalt 2026", paper_type: "Haushaltsplan · Kommune", title: "Haushaltsplan 2026 – Produktbereich 12 (Verkehrsflächen & Radwege)", publisher: "Kämmerei", doc_date: "2026-01-15", page_no: 142, level: "kommune", is_budget: true, fiscal_year: "2026", excerpt: "Produktkonto 1201.785200: Investitionen Radwege & Schulwegsicherheit Ansatz 2026: 480.000 EUR (davon 80 % Landeszuweisung). Produktkonto 0301.524100: Bauunterhaltung Grundschulen & Schultoiletten: 620.000 EUR." },
+        { id: 2, first_id: 2, pages: 1, city: "Kerpen", source_type: "manifesto_pdf", reference: "Wahlprogramm", paper_type: "Wahlprogramm", title: "Kommunalwahlprogramm 2025–2030 – Sichere Schulwege & starke Stadtteile", publisher: "Ratsfraktion", doc_date: "2025-09-01", page_no: 8, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Wir setzen uns für Tempo 30 vor allen Grundschulen, moderne Schultoiletten, sichere Radwege und solide Kommunalfinanzen ohne neue Steuererhöhungen ein." },
+        { id: 3, first_id: 3, pages: 1, city: "Kerpen", source_type: "satzung_pdf", reference: "GeschO", paper_type: "Geschäftsordnung", title: "Geschäftsordnung des Rates (Antragsfristen & § 30 GO NÖ-Schutz)", publisher: "Ratsbüro", doc_date: "2025-11-01", page_no: 4, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Anträge müssen spätestens 14 Tage vor der Sitzung schriftlich beim Bürgermeister eingehen. Nichtöffentliche Vorlagen unterliegen der Verschwiegenheitspflicht." },
       ],
       briefing: {
         id: 1,
@@ -386,7 +386,7 @@
       .join("");
   }
 
-  function buildRealDocxResponse(filename, markdownText, meta, profile) {
+  function buildRealDocxBytes(markdownText, meta, profile) {
     const prof = profile || {};
     const faction = (meta && meta.faction_name) || prof.faction_name || "Ratsfraktion Musterstadt";
     const city = (meta && meta.city) || prof.city || "Kerpen";
@@ -483,7 +483,11 @@
       { name: "_rels/.rels", data: relsXml },
       { name: "word/document.xml", data: docXml },
     ]);
+    return zipBytes;
+  }
 
+  function buildRealDocxResponse(filename, markdownText, meta, profile) {
+    const zipBytes = buildRealDocxBytes(markdownText, meta, profile);
     return new Response(zipBytes, {
       status: 200,
       headers: {
@@ -492,6 +496,123 @@
       },
     });
   }
+
+  function triggerBlobDownload(bytesOrText, filename, mimeType) {
+    const blob = new Blob([bytesOrText], { type: mimeType });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  function buildCalendarIcsText(st) {
+    const dlDays = Number(st.profile.motion_deadline_days) || 14;
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//RatUndTat Kommunal//Sitzungskalender//DE",
+      "CALSCALE:GREGORIAN",
+    ];
+    for (const s of st.sessions || []) {
+      const dt = String(s.session_date || "").replace(/-/g, "");
+      if (dt.length !== 8) continue;
+      const tm = String(s.start_time || "18:00").replace(":", "") + "00";
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:session-${s.id}@ratundtat.local`,
+        `DTSTART:${dt}T${tm}`,
+        `SUMMARY:${s.title} (${st.profile.city})`,
+        `LOCATION:${s.location || ""}`,
+        `DESCRIPTION:Tagesordnungspunkte: ${(s.agenda_items || []).length}`,
+        "END:VEVENT"
+      );
+      const dObj = new Date(s.session_date + "T00:00:00");
+      if (!Number.isNaN(dObj.getTime())) {
+        dObj.setDate(dObj.getDate() - dlDays);
+        const dlDt = dObj.toISOString().slice(0, 10).replace(/-/g, "");
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:deadline-${s.id}@ratundtat.local`,
+          `DTSTART;VALUE=DATE:${dlDt}`,
+          `SUMMARY:Antragsfrist: ${s.title}`,
+          `DESCRIPTION:Letzter Tag zur Antragseinreichung (${dlDays} Tage vor Sitzung laut Geschäftsordnung).`,
+          "END:VEVENT"
+        );
+      }
+    }
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n");
+  }
+
+  // Fängt direkte Download-Links (<a href="/api/...">) in der statischen GitHub-Pages-Demo ab
+  document.addEventListener("click", (ev) => {
+    const link = ev.target && ev.target.closest ? ev.target.closest('a[href^="/api/"]') : null;
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    ev.preventDefault();
+    const st = loadState();
+    const prof = st.profile || {};
+
+    if (href.startsWith("/api/info/vorstand-infoblatt.docx")) {
+      const md =
+        `# Infoblatt für den Fraktionsvorstand: RatUndTat Kommunal\n\n` +
+        `## 1. Zweck & Nutzen im Fraktionsalltag\n` +
+        `- **Unterschriftsreife Anträge & Anfragen:** Auf Fraktions-Briefpapier als Word-Datei (.docx) mit festen Quellenverweisen [Q1].\n` +
+        `- **Sitzungs-Spickzettel für Rat & Ausschuss:** Alle Tagesordnungspunkte, Voten und Redner/innen auf Laptop, Tablet und Smartphone.\n` +
+        `- **Verwaltungsvorlagen in Sekunden gegenlesen:** Folgekosten, Fristen und 5 konkrete Ausschuss-Fragen.\n\n` +
+        `## 2. Datenschutz & Schutz nichtöffentlicher Unterlagen (§ 30 GO)\n` +
+        `- **Technischer NÖ-Schutz:** Nichtöffentliche Sitzungsvorlagen werden automatisch erkannt und niemals an externe Cloud-KI gesendet.\n` +
+        `- **DSGVO-Schwärzung:** Namen, Telefonnummern und E-Mail-Adressen aus Bürgeranfragen werden automatisch unkenntlich gemacht.\n` +
+        `- **Kein Datenverlust bei Amtswechsel:** Vollständiges Übergabe-Paket (.zip) mit einem Klick exportierbar.`;
+      const bytes = buildRealDocxBytes(md, { city: prof.city, faction_name: prof.faction_name, council_type: prof.council_type }, prof);
+      triggerBlobDownload(bytes, "RatUndTat-Vorstand-Infoblatt.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      return;
+    }
+
+    if (href.startsWith("/api/calendar/export.ics")) {
+      triggerBlobDownload(buildCalendarIcsText(st), `Sitzungskalender-${prof.city || "Fraktion"}.ics`, "text/calendar;charset=utf-8");
+      return;
+    }
+
+    if (href.startsWith("/api/backup/handover.zip") || href.startsWith("/api/backup/zip")) {
+      const reportMd =
+        `# Übergabebericht – ${prof.faction_name || "Ratsfraktion"} (${prof.city || "Kommune"})\n\n` +
+        `## 1. Eckdaten & Geschäftsordnung\n` +
+        `- **Gremium:** ${prof.council_type || "Rat der Stadt"} ${prof.city || ""}\n` +
+        `- **Antragsfrist laut Geschäftsordnung:** ${prof.motion_deadline_days || 14} Tage vor Sitzung\n` +
+        `- **Unterschriftszeile:** ${prof.signatory_name || "–"}\n\n` +
+        `## 2. Laufende Anträge & Wiedervorlagen (${(st.motions || []).length})\n` +
+        (st.motions || []).map((m) => `- **${m.title}** [${m.motion_type} · Status: ${m.status}${m.owner ? " · Zuständig: " + m.owner : ""}]`).join("\n") +
+        `\n\n## 3. Nächste Sitzungen (${(st.sessions || []).length})\n` +
+        (st.sessions || []).map((s) => `- **${s.session_date} (${s.start_time || "18:00"} Uhr): ${s.title}** – ${(s.agenda_items || []).length} TOPs`).join("\n") +
+        `\n\n## 4. Offene Aufgaben (${(st.tasks || []).filter((t) => !t.done).length})\n` +
+        (st.tasks || []).filter((t) => !t.done).map((t) => `- ${t.title}${t.assignee ? " (" + t.assignee + ")" : ""}`).join("\n");
+      const docxBytes = buildRealDocxBytes(reportMd, { city: prof.city, faction_name: prof.faction_name, council_type: prof.council_type }, prof);
+      const csvEsc = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+      const motionsCsv =
+        "\uFEFFID;Titel;Typ;Status;Ausschuss;Zustaendig;Wiedervorlage\r\n" +
+        (st.motions || []).map((m) => [m.id, m.title, m.motion_type, m.status, m.committee, m.owner, m.followup_date].map(csvEsc).join(";")).join("\r\n");
+      const sessionsCsv =
+        "\uFEFFID;Datum;Uhrzeit;Gremium;Ort;Anzahl_TOPs\r\n" +
+        (st.sessions || []).map((s) => [s.id, s.session_date, s.start_time, s.title, s.location, (s.agenda_items || []).length].map(csvEsc).join(";")).join("\r\n");
+      const zipBytes = buildStoredZip([
+        { name: "01-Uebergabebericht-Fraktion.docx", data: docxBytes },
+        { name: "02-Laufende-Antraege.csv", data: motionsCsv },
+        { name: "03-Sitzungen.csv", data: sessionsCsv },
+        { name: "04-Sitzungskalender.ics", data: buildCalendarIcsText(st) },
+      ]);
+      triggerBlobDownload(zipBytes, `Uebergabe-Paket-${prof.city || "Fraktion"}.zip`, "application/zip");
+      return;
+    }
+
+    if (href.startsWith("/api/supabase/schema")) {
+      const sql = "-- RatUndTat Kommunal – Mandantenfähiges Datenbank-Schema (Auszug für IT-Betreuung)\nCREATE TABLE IF NOT EXISTS factions (id TEXT PRIMARY KEY, name TEXT NOT NULL, city TEXT);\n";
+      triggerBlobDownload(sql, "ratundtat-schema.sql", "text/plain;charset=utf-8");
+    }
+  });
 
   window.__resetRatUndTatDemo = function () {
     try {
@@ -935,19 +1056,134 @@
     }
 
     if (path === "/api/citizen/reply" && method === "POST") {
-      const cleaned = String(body.inquiry_text || "")
-        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[E-MAIL GESCHWÄRZT]")
-        .replace(/(?:\+49|0)\s?\d{2,5}[\s/\-]?\d{3,8}/g, "[TELEFON GESCHWÄRZT]");
+      const rawInq = String(body.inquiry_text || "");
+      let redactedCnt = 0;
+      const cleaned = rawInq
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => { redactedCnt += 1; return "[E-MAIL GESCHWÄRZT]"; })
+        .replace(/(?:\+49|0)\s?\d{2,5}[\s/\-]?\d{3,8}/g, () => { redactedCnt += 1; return "[TELEFON GESCHWÄRZT]"; })
+        .replace(/\b[A-ZÄÖÜ][a-zäöüß]+\s+(?:Straße|Str\.|Weg|Platz|Allee)\s*\d+[a-z]?\b/g, () => { redactedCnt += 1; return "[ADRESSE GESCHWÄRZT]"; });
+      const isTraffic = /schule|tempo|straße|radweg|verkehr|bus/i.test(rawInq);
       return jsonResp({
+        meta: {
+          city: body.city || st.profile.city,
+          domain_title: isTraffic ? "Verkehr & Schulwegsicherheit" : "Bürgeranliegen vor Ort",
+          committee: isTraffic ? "Bau- und Verkehrsausschuss" : "Haupt- und Finanzausschuss",
+          pii_redacted_count: redactedCnt,
+          suggested_subject: isTraffic ? "Verkehrssicherheit & Querungshilfe vor Ort" : "Bürgerhinweis aus der Nachbarschaft",
+          internal_hint: "Vor Versand kurz prüfen, ob bereits eine aktuelle Rückmeldung der Fachverwaltung vorliegt.",
+        },
         subject: "Rückmeldung zu Ihrem Anliegen",
         cleaned_inquiry: cleaned,
-        total_redacted: cleaned !== body.inquiry_text ? 1 : 0,
-        reply_markdown: `# Antwortentwurf\n\nSehr geehrte Bürgerin, sehr geehrter Bürger,\n\nvielen Dank für Ihren Hinweis an die ${st.profile.faction_name} in ${st.profile.city}. Wir nehmen Ihr Anliegen sehr ernst und prüfen es auf Basis unserer aktuellen Ratsunterlagen.\n\nGerne halten wir Sie über die nächsten Schritte im zuständigen Fachausschuss auf dem Laufenden.\n\nMit freundlichen Grüßen\n${st.profile.signatory_name}`,
-        archive_sources: st.library.slice(0, 2),
+        total_redacted: redactedCnt,
+        reply_markdown: `# Antwort auf Ihr Anliegen\n\nSehr geehrte Bürgerin, sehr geehrter Bürger,\n\nvielen Dank für Ihre Nachricht an die **${st.profile.faction_name}** in ${st.profile.city}. Wir haben Ihren Hinweis intern aufgenommen und mit unseren Unterlagen abgeglichen [Q1].\n\nWir nehmen das Thema in die Vorbereitung der nächsten Sitzung des zuständigen Fachausschusses mit und geben Ihnen gerne eine Rückmeldung, sobald uns die Stellungnahme der Verwaltung vorliegt.\n\nMit freundlichen Grüßen\n${st.profile.signatory_name}`,
+        archive_sources: st.library.slice(0, 2).map((d, idx) => ({
+          id: `Q${idx + 1}`,
+          title: d.title,
+          date: d.doc_date || "2026",
+          quote: d.excerpt,
+        })),
       });
     }
 
-    if (path === "/api/library") return jsonResp({ count: st.library.length, items: st.library });
+    if (path === "/api/library" && method === "GET") {
+      const q = (u.searchParams.get("q") || "").trim().toLowerCase();
+      const sType = u.searchParams.get("source_type") || "";
+      const lvl = u.searchParams.get("level") || "";
+      const onlyBud = u.searchParams.get("only_budgets") === "true";
+      const items = (st.library || [])
+        .map((d) => ({ ...d, first_id: d.first_id || d.id, pages: d.pages || 1 }))
+        .filter((d) => {
+          if (sType && d.source_type !== sType) return false;
+          if (lvl && d.level !== lvl) return false;
+          if (onlyBud && !d.is_budget) return false;
+          if (q && !`${d.title} ${d.excerpt} ${d.reference || ""}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+      return jsonResp({ count: items.length, items });
+    }
+    const libMatch = path.match(/^\/api\/library\/(\d+)$/);
+    if (libMatch) {
+      const docId = Number(libMatch[1]);
+      if (method === "GET") {
+        const doc = (st.library || []).find((d) => Number(d.first_id || d.id) === docId);
+        if (!doc) return jsonResp({ detail: "Dokument nicht gefunden." }, 404);
+        const related = (st.library || [])
+          .filter((d) => Number(d.first_id || d.id) !== docId)
+          .slice(0, 2)
+          .map((d) => ({ ...d, first_id: d.first_id || d.id }));
+        return jsonResp({
+          id: doc.id,
+          first_id: doc.first_id || doc.id,
+          title: doc.title,
+          source_type: doc.source_type,
+          publisher: doc.publisher || st.profile.city,
+          date: doc.doc_date || todayIso(),
+          url: doc.url || "",
+          is_budget: !!doc.is_budget,
+          page_count: doc.pages || 1,
+          pages: [{ page: doc.page_no || 1, text: doc.excerpt || doc.title }],
+          related,
+        });
+      }
+      if (method === "DELETE") {
+        st.library = (st.library || []).filter((d) => Number(d.first_id || d.id) !== docId);
+        saveState(st);
+        return jsonResp({ deleted: true });
+      }
+    }
+    if (path === "/api/library/upload-typed-pdf" && method === "POST") {
+      const catMap = {
+        haushalt: { st: "archive_pdf", bud: true, pt: "Haushaltsplan" },
+        wahlprogramm: { st: "manifesto_pdf", bud: false, pt: "Wahlprogramm" },
+        geschaeftsordnung: { st: "satzung_pdf", bud: false, pt: "Geschäftsordnung" },
+        fachkonzept: { st: "konzept_pdf", bud: false, pt: "Fachkonzept" },
+        sitzungsvorlage: { st: "vorlage_pdf", bud: false, pt: "Sitzungsvorlage" },
+        beschluss: { st: "beschluss_pdf", bud: false, pt: "Ratsbeschluss" },
+      };
+      const cm = catMap[body.category] || { st: "archive_pdf", bud: false, pt: "Unterlage" };
+      const nid = ++st.nextId;
+      st.library.unshift({
+        id: nid,
+        first_id: nid,
+        pages: 1,
+        city: body.city || st.profile.city,
+        source_type: cm.st,
+        reference: cm.pt,
+        paper_type: cm.pt,
+        title: (body.filename || "Dokument.pdf").replace(/\.pdf$/i, ""),
+        publisher: st.profile.faction_name,
+        doc_date: todayIso(),
+        page_no: 1,
+        level: body.level || "kommune",
+        is_budget: cm.bud,
+        fiscal_year: body.fiscal_year || "2026",
+        excerpt: `In der Browser-Demo lokal vorgemerktes Dokument „${body.filename || "Dokument.pdf"}“ (${cm.pt}). Auf dem Fraktions-Server werden alle PDF-Seiten vollständig im Volltext durchsuchbar indexiert.`,
+      });
+      saveState(st);
+      return jsonResp({ indexed_pages: 1, message: `„${body.filename}“ in den Unterlagen gespeichert (Demo) ✓` });
+    }
+    if (path === "/api/archive/index-url" && method === "POST") {
+      const nid = ++st.nextId;
+      st.library.unshift({
+        id: nid,
+        first_id: nid,
+        pages: 1,
+        city: body.city || st.profile.city,
+        source_type: "ris_html",
+        reference: "Web-Link",
+        paper_type: "Webseite",
+        title: body.url || "Gespeicherter Link",
+        publisher: "Internetquelle",
+        url: body.url || "",
+        doc_date: todayIso(),
+        page_no: 1,
+        level: "kommune",
+        is_budget: false,
+        excerpt: `Hinterlegter Link: ${body.url}`,
+      });
+      saveState(st);
+      return jsonResp({ indexed_pages: 1, message: "Link in den Unterlagen gespeichert ✓" });
+    }
     if (path === "/api/library/checklist") {
       return jsonResp({
         completed_count: 3,

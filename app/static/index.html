@@ -168,6 +168,10 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" id="btnGlobalSearch" class="btn-secondary btn-small btn-icon-search" title="Alles durchsuchen (Strg + K)" aria-label="Fraktionsweite Schnellsuche öffnen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span class="nav-lbl-full search-kbd-lbl">Suche</span>
+        </button>
         <button type="button" id="btnFontScaleQuick" class="btn-secondary btn-small" title="Schriftgröße umschalten (Normal / Groß)" aria-pressed="false">
           A+
         </button>
@@ -893,13 +897,18 @@
         <p>Fügen Sie links eine Anfrage ein oder wählen Sie ein <strong>1-Klick-Beispiel</strong> — Personendaten werden geschwärzt und passende Ratsbeschlüsse aus Ihren Unterlagen einbezogen.</p>
       </div>
       <div id="citizenResult" class="hidden">
-        <div id="citizenHeaderCard" class="jurisdiction-card" style="margin-bottom:14px;"></div>
+        <div id="citizenHeaderCard" class="jurisdiction-card" style="margin-bottom:10px;"></div>
+        <details id="citizenRedactedDetails" class="action-drawer" style="margin-bottom:14px;">
+          <summary><strong id="citizenRedactedSummary">Geprüfter Eingangstext (Personendaten geschwärzt ✓)</strong></summary>
+          <div id="citizenRedactedBody" class="helper-text" style="margin-top:8px;white-space:pre-wrap;color:var(--ink);"></div>
+        </details>
         <div class="section-block" style="margin-top:0;">
           <div class="section-title-row">
-            <h2>Antwortentwurf</h2>
+            <h2 style="margin:0;">Antwortentwurf</h2>
             <div class="doc-actions">
               <button type="button" id="btnDownloadCitizenDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Als Word (.docx)</button>
               <button type="button" id="btnCopyCitizen" class="btn-secondary btn-small">Kopieren</button>
+              <button type="button" id="btnEmailCitizen" class="btn-secondary btn-small" title="Antwortentwurf direkt in Ihrem E-Mail-Programm öffnen">Per E-Mail</button>
               <button type="button" id="btnCitizenToMotion" class="btn-secondary btn-small">Daraus Ratsanfrage →</button>
             </div>
           </div>
@@ -1947,6 +1956,20 @@
       <div class="tutorial-modal-foot" style="justify-content:flex-end;">
         <button type="button" id="btnCloseLegalOk" class="btn-secondary btn-small">Verstanden</button>
       </div>
+    </div>
+  </div>
+
+  <!-- GLOBALE FRAKTIONS-SCHNELLSUCHE (STRG + K) -->
+  <div id="globalSearchOverlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="globalSearchTitle">
+    <div class="tutorial-modal global-search-modal">
+      <div class="tutorial-modal-head">
+        <span id="globalSearchTitle" class="cite-pill">Fraktionsweite Schnellsuche</span>
+        <button type="button" id="btnCloseGlobalSearch" class="btn-link" aria-label="Schnellsuche schließen">Schließen ×</button>
+      </div>
+      <div class="global-search-input-row">
+        <input id="globalSearchInput" type="search" placeholder="Anträge, Sitzungs-TOPs, Haushalt, Unterlagen oder Kontakte suchen …" aria-label="Suchbegriff eingeben" autocomplete="off" />
+      </div>
+      <div id="globalSearchResults" class="global-search-results" aria-live="polite"></div>
     </div>
   </div>
 

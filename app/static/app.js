@@ -3908,7 +3908,7 @@ async function init() {
             ? { status: "Umgesetzt", label: "✓ Umgesetzt", title: "Beschluss als umgesetzt abschließen" }
             : null;
 
-      return `<article class="tr-motion-card ${it.due_state === "ueberfaellig" ? "is-overdue" : ""}">
+      return `<article id="tr-card-${it.id}" class="tr-motion-card ${it.due_state === "ueberfaellig" ? "is-overdue" : ""}" draggable="true" data-drag-tr="${it.id}">
         <div class="tr-card-top">
           <span class="badge-subtle">${escapeHtml(it.motion_type)}</span>
           <span class="${dl.cls}">${dl.text}</span>
@@ -3923,18 +3923,19 @@ async function init() {
             : ""
         }
         <div class="tr-card-actions">
-          <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="flex:1 1 130px;min-width:0;">
+          <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="flex:1 1 120px;min-width:0;">
             ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
           </select>
           ${
             it.draft_text || it.notes
-              ? `<button type="button" class="btn-secondary btn-small btn-docx" data-tr-docx="${it.id}" title="Als Word-Dokument herunterladen">Word</button>`
+              ? `<button type="button" class="btn-secondary btn-small" data-tr-read="${it.id}" title="Antragstext oben auf Briefpapier lesen">Lesen</button>
+                 <button type="button" class="btn-secondary btn-small btn-docx" data-tr-docx="${it.id}" title="Als Word-Dokument herunterladen">Word</button>`
               : ""
           }
           <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}" title="Sachstandsanfrage an die Verwaltung erstellen">Sachstand</button>
         </div>
         <details class="tr-dossier-drawer">
-          <summary>Dossier, Text &amp; Kommentare (${comments.length})</summary>
+          <summary>Text, Antwort &amp; Kommentare (${comments.length})</summary>
           <div style="margin-top:10px;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse &amp; Kurzmeldung</button>
@@ -3975,8 +3976,8 @@ async function init() {
       const colPrep = filtered.filter((x) => ["Entwurf", "In Abstimmung", "Freigegeben"].includes(x.status));
       const colCouncil = filtered.filter((x) => ["Eingereicht", "Im Ausschuss"].includes(x.status));
       const colDone = filtered.filter((x) => !["Entwurf", "In Abstimmung", "Freigegeben", "Eingereicht", "Im Ausschuss"].includes(x.status));
-      const renderCol = (title, dotCls, list, emptyHint) => `
-        <section class="tr-kanban-col">
+      const renderCol = (title, dotCls, targetStatus, list, emptyHint) => `
+        <section class="tr-kanban-col" data-kanban-drop-status="${escapeHtml(targetStatus)}">
           <header class="tr-kanban-head">
             <span class="tr-kanban-dot ${dotCls}"></span>
             <strong>${escapeHtml(title)}</strong>
@@ -3987,13 +3988,76 @@ async function init() {
           </div>
         </section>`;
       el("trackerList").innerHTML = `<div class="tr-kanban-board">
-        ${renderCol("In Vorbereitung", "tr-dot--prep", colPrep, "Keine offenen Entwürfe in Vorbereitung.")}
-        ${renderCol("Im Rat & Ausschuss", "tr-dot--council", colCouncil, "Aktuell keine eingereichten Anträge im Gremium.")}
-        ${renderCol("Beschlossen & Wiedervorlage", "tr-dot--done", colDone, "Noch keine beschlossenen Vorgänge.")}
+        ${renderCol("In Vorbereitung", "tr-dot--prep", "In Abstimmung", colPrep, "Keine offenen Entwürfe — Karte hierher ziehen.")}
+        ${renderCol("Im Rat & Ausschuss", "tr-dot--council", "Eingereicht", colCouncil, "Karte hierher ziehen, sobald eingereicht.")}
+        ${renderCol("Beschlossen & Wiedervorlage", "tr-dot--done", "Beschlossen", colDone, "Karte hierher ziehen, sobald beschlossen.")}
       </div>`;
     } else {
       el("trackerList").innerHTML = `<div class="tr-cards-grid">${filtered.map(buildMotionCardHtml).join("")}</div>`;
     }
+
+    el("trackerList").querySelectorAll("[data-drag-tr]").forEach((card) => {
+      card.addEventListener("dragstart", (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest("input, textarea, select, button")) {
+          ev.preventDefault();
+          return;
+        }
+        card.classList.add("is-dragging");
+        ev.dataTransfer.effectAllowed = "move";
+        ev.dataTransfer.setData("text/plain", card.getAttribute("data-drag-tr") || "");
+      });
+      card.addEventListener("dragend", () => card.classList.remove("is-dragging"));
+    });
+
+    el("trackerList").querySelectorAll("[data-kanban-drop-status]").forEach((col) => {
+      col.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        col.classList.add("is-drop-target");
+      });
+      col.addEventListener("dragleave", (ev) => {
+        if (!col.contains(ev.relatedTarget)) col.classList.remove("is-drop-target");
+      });
+      col.addEventListener("drop", async (ev) => {
+        ev.preventDefault();
+        col.classList.remove("is-drop-target");
+        const mid = ev.dataTransfer.getData("text/plain");
+        const targetStatus = col.getAttribute("data-kanban-drop-status");
+        if (!mid || !targetStatus) return;
+        const cur = items.find((x) => String(x.id) === String(mid));
+        if (cur && cur.status === targetStatus) return;
+        await fetch(`/api/tracker/${mid}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: targetStatus }),
+        });
+        await refreshTrackerList();
+        if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+      });
+    });
+
+    el("trackerList").querySelectorAll("[data-tr-read]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.getAttribute("data-tr-read"));
+        const it = items.find((x) => Number(x.id) === id);
+        if (!it) return;
+        const mdText = it.draft_text || `# ${it.motion_type}: ${it.title}\n\n${it.notes || ""}`;
+        state.currentFollowup = {
+          markdown: mdText,
+          meta: {
+            city: it.city || el("cityInput").value.trim() || "Kommune",
+            council_type: it.council_type || el("councilSelect").value.trim() || "Rat der Stadt",
+            faction_name: el("factionInput").value.trim() || "Ratsfraktion",
+            topic: it.title,
+          },
+        };
+        if (el("followupBoxTitle")) el("followupBoxTitle").textContent = `${it.motion_type}: ${it.title}`;
+        if (el("followupViewer")) el("followupViewer").innerHTML = markdownToHtml(mdText);
+        if (el("followupPreviewBox")) {
+          el("followupPreviewBox").classList.remove("hidden");
+          el("followupPreviewBox").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    });
 
     el("trackerList").querySelectorAll("[data-tr-add-comment]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -5081,6 +5145,16 @@ async function init() {
           <span class="j-tag">Fachausschuss: ${escapeHtml(m.committee)}</span>
           <span class="j-tag">Archiv-Treffer: ${(d.archive_sources || []).length}</span>
         </div>${internalHintHtml}`;
+      if (el("citizenRedactedDetails") && el("citizenRedactedBody")) {
+        const cnt = m.pii_redacted_count ?? d.total_redacted ?? 0;
+        if (el("citizenRedactedSummary")) {
+          el("citizenRedactedSummary").textContent = cnt
+            ? `Geprüfter Eingangstext (${cnt} Personendaten automatisch geschwärzt ✓)`
+            : "Geprüfter Eingangstext (keine ungeschwärzten Personendaten erkannt ✓)";
+        }
+        el("citizenRedactedBody").textContent = d.cleaned_inquiry || "";
+        el("citizenRedactedDetails").open = cnt > 0;
+      }
       el("citizenReplyViewer").innerHTML = markdownToHtml(d.reply_markdown || "");
       el("citizenArchiveSources").innerHTML = (d.archive_sources || []).length
         ? d.archive_sources
@@ -5842,6 +5916,7 @@ async function init() {
   let ratssaalDirty = false;
   function closeRatssaalModal() {
     if (el("ratssaalOverlay")) el("ratssaalOverlay").classList.add("hidden");
+    document.body.classList.remove("is-ratssaal-open");
     const wasDirty = ratssaalDirty;
     activeRatssaalSession = null;
     ratssaalDirty = false;
@@ -5852,6 +5927,7 @@ async function init() {
   }
   function openRatssaalModal(s) {
     if (!el("ratssaalOverlay") || !s) return;
+    document.body.classList.add("is-ratssaal-open");
     activeRatssaalSession = s;
     if (el("ratssaalTitle")) el("ratssaalTitle").textContent = s.title || "Sitzung";
     if (el("ratssaalMeta")) {
@@ -6472,6 +6548,212 @@ async function init() {
       });
     });
   }
+
+  if (el("btnEmailCitizen")) {
+    el("btnEmailCitizen").addEventListener("click", () => {
+      if (!state.currentCitizenResult) return;
+      const d = state.currentCitizenResult;
+      const subj = d.subject || (d.meta && d.meta.domain_title ? `Rückmeldung zu Ihrem Anliegen: ${d.meta.domain_title}` : "Rückmeldung Ihrer Ratsfraktion");
+      openMailClient({
+        to: "",
+        subject: subj,
+        body: d.reply_markdown || "",
+      });
+    });
+  }
+
+  // --- GLOBALE FRAKTIONS-SCHNELLSUCHE (STRG + K) ---
+  let globalSearchCache = null;
+  async function loadGlobalSearchData() {
+    try {
+      const [rMot, rSess, rLib, rCnt] = await Promise.all([
+        fetch("/api/tracker"),
+        fetch("/api/calendar/sessions"),
+        fetch("/api/library"),
+        fetch("/api/contacts"),
+      ]);
+      globalSearchCache = {
+        motions: rMot.ok ? ((await rMot.json()).items || []) : [],
+        sessions: rSess.ok ? ((await rSess.json()).items || []) : [],
+        library: rLib.ok ? ((await rLib.json()).items || []) : [],
+        contacts: rCnt.ok ? ((await rCnt.json()).items || []) : [],
+      };
+    } catch (_) {
+      globalSearchCache = { motions: [], sessions: [], library: [], contacts: [] };
+    }
+  }
+
+  function closeGlobalSearch() {
+    if (el("globalSearchOverlay")) el("globalSearchOverlay").classList.add("hidden");
+  }
+
+  function renderGlobalSearchResults() {
+    const box = el("globalSearchResults");
+    if (!box) return;
+    if (!globalSearchCache) {
+      box.innerHTML = `<div class="helper-text">Durchsuche Fraktions-Arbeitsplatz …</div>`;
+      return;
+    }
+    const q = (el("globalSearchInput")?.value || "").trim().toLowerCase();
+    const match = (str) => !q || String(str || "").toLowerCase().includes(q);
+    const groups = [];
+
+    const mHits = globalSearchCache.motions
+      .filter((m) => match(`${m.title} ${m.motion_type} ${m.committee} ${m.owner} ${m.reference} ${m.notes}`))
+      .slice(0, q ? 6 : 2);
+    if (mHits.length) {
+      groups.push(
+        `<div class="gs-group-label">Unsere Anträge (${mHits.length})</div>` +
+          mHits
+            .map(
+              (m) => `<button type="button" class="gs-hit-row" data-gs-kind="motion" data-gs-id="${m.id}">
+                <span class="badge-subtle">${escapeHtml(m.motion_type)}</span>
+                <strong class="gs-hit-title">${escapeHtml(m.title)}</strong>
+                <span class="gs-hit-meta">${escapeHtml(m.status)}${m.committee ? ` · ${escapeHtml(m.committee)}` : ""}</span>
+              </button>`
+            )
+            .join("")
+      );
+    }
+
+    const sHits = [];
+    for (const s of globalSearchCache.sessions) {
+      if (match(`${s.title} ${s.location} ${s.attendance_notes}`)) {
+        sHits.push({ sid: s.id, badge: formatDateDe(s.session_date), title: s.title, meta: `${(s.agenda_items || []).length} TOPs` });
+      }
+      for (const ag of s.agenda_items || []) {
+        if (q && match(`${ag.top} ${ag.title} ${ag.ref} ${ag.speaker} ${ag.notes}`)) {
+          sHits.push({ sid: s.id, badge: `${s.title} · ${ag.top || "TOP"}`, title: ag.title, meta: `${ag.position || "Offen"}${ag.speaker ? ` · ${ag.speaker}` : ""}` });
+        }
+      }
+    }
+    const sTop = sHits.slice(0, q ? 6 : 2);
+    if (sTop.length) {
+      groups.push(
+        `<div class="gs-group-label">Sitzungen &amp; Tagesordnung (${sTop.length})</div>` +
+          sTop
+            .map(
+              (sh) => `<button type="button" class="gs-hit-row" data-gs-kind="session" data-gs-id="${sh.sid}">
+                <span class="cite-pill">${escapeHtml(sh.badge)}</span>
+                <strong class="gs-hit-title">${escapeHtml(sh.title)}</strong>
+                <span class="gs-hit-meta">${escapeHtml(sh.meta)}</span>
+              </button>`
+            )
+            .join("")
+      );
+    }
+
+    const lHits = globalSearchCache.library
+      .filter((d) => match(`${d.title} ${d.excerpt || ""} ${d.reference || ""} ${d.paper_type || ""}`))
+      .slice(0, q ? 6 : 2);
+    if (lHits.length) {
+      groups.push(
+        `<div class="gs-group-label">Unterlagen &amp; Haushalt (${lHits.length})</div>` +
+          lHits
+            .map(
+              (d) => `<button type="button" class="gs-hit-row" data-gs-kind="library" data-gs-q="${escapeHtml(d.title)}">
+                <span class="${d.is_budget ? "open-pill" : "cite-pill"}">${d.is_budget ? "Haushalt" : "Unterlage"}</span>
+                <strong class="gs-hit-title">${escapeHtml(d.title)}</strong>
+                <span class="gs-hit-meta">${escapeHtml(d.city || "")}</span>
+              </button>`
+            )
+            .join("")
+      );
+    }
+
+    const cHits = globalSearchCache.contacts
+      .filter((c) => match(`${c.name} ${c.role_or_department} ${c.committee} ${c.email} ${c.phone} ${c.notes}`))
+      .slice(0, q ? 5 : 2);
+    if (cHits.length) {
+      groups.push(
+        `<div class="gs-group-label">Kontakte (${cHits.length})</div>` +
+          cHits
+            .map(
+              (c) => `<button type="button" class="gs-hit-row" data-gs-kind="contact" data-gs-q="${escapeHtml(c.name)}">
+                <span class="badge-subtle">${escapeHtml(c.role_or_department || "Kontakt")}</span>
+                <strong class="gs-hit-title">${escapeHtml(c.name)}</strong>
+                <span class="gs-hit-meta">${escapeHtml(c.phone || c.email || c.committee || "")}</span>
+              </button>`
+            )
+            .join("")
+      );
+    }
+
+    if (!groups.length) {
+      box.innerHTML = `<div class="helper-text" style="padding:10px 4px;">Keine Treffer zu „${escapeHtml(q)}“ gefunden.</div>`;
+      return;
+    }
+
+    box.innerHTML = groups.join("");
+    box.querySelectorAll(".gs-hit-row").forEach((row) => {
+      row.addEventListener("click", () => {
+        const kind = row.getAttribute("data-gs-kind");
+        const id = row.getAttribute("data-gs-id");
+        const qStr = row.getAttribute("data-gs-q") || "";
+        closeGlobalSearch();
+        if (kind === "motion") {
+          if (el("trSearchInput")) el("trSearchInput").value = "";
+          activateMode("tracker");
+          setTimeout(() => {
+            const card = document.getElementById(`tr-card-${id}`);
+            if (card) {
+              card.scrollIntoView({ behavior: "smooth", block: "center" });
+              card.classList.add("highlight");
+              setTimeout(() => card.classList.remove("highlight"), 2000);
+            }
+          }, 180);
+        } else if (kind === "session") {
+          activateMode("kalender");
+          setTimeout(() => {
+            const card = document.getElementById(`cal-session-${id}`);
+            if (card) {
+              if (card.tagName === "DETAILS") card.open = true;
+              card.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }, 180);
+        } else if (kind === "library") {
+          if (el("libSearch")) el("libSearch").value = qStr;
+          activateMode("bibliothek");
+        } else if (kind === "contact") {
+          if (el("cntSearchInput")) el("cntSearchInput").value = qStr;
+          activateMode("kontakte");
+        }
+      });
+    });
+  }
+
+  async function openGlobalSearch() {
+    if (!el("globalSearchOverlay")) return;
+    el("globalSearchOverlay").classList.remove("hidden");
+    if (el("globalSearchInput")) {
+      el("globalSearchInput").value = "";
+      setTimeout(() => el("globalSearchInput").focus(), 40);
+    }
+    renderGlobalSearchResults();
+    await loadGlobalSearchData();
+    renderGlobalSearchResults();
+  }
+
+  if (el("btnGlobalSearch")) el("btnGlobalSearch").addEventListener("click", openGlobalSearch);
+  if (el("btnCloseGlobalSearch")) el("btnCloseGlobalSearch").addEventListener("click", closeGlobalSearch);
+  if (el("globalSearchOverlay")) {
+    el("globalSearchOverlay").addEventListener("click", (ev) => {
+      if (ev.target === el("globalSearchOverlay")) closeGlobalSearch();
+    });
+  }
+  if (el("globalSearchInput")) {
+    el("globalSearchInput").addEventListener("input", renderGlobalSearchResults);
+  }
+  document.addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
+      if (el("appShell") && !el("appShell").classList.contains("hidden")) {
+        ev.preventDefault();
+        openGlobalSearch();
+      }
+    } else if (ev.key === "Escape" && el("globalSearchOverlay") && !el("globalSearchOverlay").classList.contains("hidden")) {
+      closeGlobalSearch();
+    }
+  });
 }
 
 document.addEventListener("DOMContentLoaded", init);
