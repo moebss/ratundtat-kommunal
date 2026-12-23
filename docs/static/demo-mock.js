@@ -10,9 +10,28 @@
     return d.toISOString().slice(0, 10);
   };
 
+  function isInvalidCouncilDate(d) {
+    const wd = d.getDay(); // 0=So, 6=Sa; Räte tagen fast immer Di (2), Mi (3) oder Do (4)
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const inXmasRecess = (m === 12 && day >= 23) || (m === 1 && day <= 6);
+    const isHoliday = (m === 5 && day === 1) || (m === 10 && day === 3);
+    return inXmasRecess || isHoliday || !(wd === 2 || wd === 3 || wd === 4);
+  }
+
+  function nextCouncilDayIso(minDays, baseIso) {
+    const d = baseIso ? new Date(baseIso + "T12:00:00") : new Date();
+    d.setDate(d.getDate() + minDays);
+    for (let i = 0; i < 45; i++) {
+      if (!isInvalidCouncilDate(d)) return d.toISOString().slice(0, 10);
+      d.setDate(d.getDate() + 1);
+    }
+    return d.toISOString().slice(0, 10);
+  }
+
   function defaultState() {
-    const s1 = addDaysIso(9);
-    const s2 = addDaysIso(20);
+    const s1 = nextCouncilDayIso(16);
+    const s2 = nextCouncilDayIso(14, s1);
     const overdue = addDaysIso(-12);
     const soon = addDaysIso(4);
     return {
@@ -216,7 +235,22 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // Heilt ältere Demo-Stände, deren Zufallsdaten auf Silvester, Weihnachten oder Wochenenden fielen
+        let healed = false;
+        for (const s of parsed.sessions || []) {
+          if (s.session_date && (s.id === 1 || s.id === 2)) {
+            const dt = new Date(s.session_date + "T12:00:00");
+            if (!Number.isNaN(dt.getTime()) && isInvalidCouncilDate(dt)) {
+              s.session_date = nextCouncilDayIso(s.id === 1 ? 16 : 28);
+              healed = true;
+            }
+          }
+        }
+        if (healed) saveState(parsed);
+        return parsed;
+      }
     } catch (_) {}
     const st = defaultState();
     saveState(st);
@@ -1131,9 +1165,37 @@
       });
     }
 
+    if (path === "/api/sources/pdf" && method === "POST") {
+      const fname = String(body.filename || "Unterlage.pdf");
+      const title = fname.replace(/\.pdf$/i, "");
+      return jsonResp({
+        source_type: "pdf",
+        title,
+        publisher: st.profile.city,
+        date: todayIso(),
+        page_count: 1,
+        pages: [{ page: 1, text: `Beigefügte PDF-Quelle „${fname}“ (in der Browser-Demo lokal verknüpft; auf dem Fraktions-Server erfolgt die vollständige seitengenaue Text- & Tabellen-Extraktion).` }],
+        excerpt: `Beigefügte PDF-Unterlage: ${fname}`,
+      });
+    }
+
     if (path === "/api/vorlage/analyze" && method === "POST") {
-      const txt = String(body.raw_text || "");
-      const isNo = /nichtöffentlich|nicht-öffentlich|vertraulich|§\s*30/i.test(txt);
+      let txt = String(body.raw_text || "").trim();
+      const fname = String(body.filename || "").trim();
+      if (!txt && body.pdf_base64) {
+        try {
+          const b64 = String(body.pdf_base64).split(",").pop() || "";
+          const bin = atob(b64.slice(0, 120000));
+          const lit = (bin.match(/\(([A-Za-zÄÖÜäöüß0-9 .,;:€/\-+]{4,})\)/g) || [])
+            .map((s) => s.slice(1, -1))
+            .join(" ");
+          txt = lit.length > 40 ? lit : `Hochgeladene PDF-Vorlage: ${fname || "Verwaltungsvorlage.pdf"}. Prüfung auf Folgekosten, Haushaltsdeckung und Vergabefristen.`;
+        } catch (_) {
+          txt = `Hochgeladene PDF-Vorlage: ${fname || "Verwaltungsvorlage.pdf"}.`;
+        }
+      }
+      const docTitle = body.title || (fname ? fname.replace(/\.pdf$/i, "") : "Verwaltungsvorlage");
+      const isNo = /nichtöffentlich|nicht-öffentlich|vertraulich|§\s*30/i.test(`${txt} ${docTitle}`);
       const amounts = (txt.match(/\b\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:€|EUR|Euro)\b/gi) || []).slice(0, 6);
       const dates = (txt.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/g) || []).slice(0, 4);
       const accounts = (txt.match(/\b\d{2,4}\.\d{2,6}(?:\.\d{2})?\b/g) || []).slice(0, 4);
@@ -1147,7 +1209,7 @@
       }
       return jsonResp({
         meta: {
-          title: body.title || "Verwaltungsvorlage",
+          title: docTitle,
           reference: body.reference || "DS Demo",
           city: st.profile.city,
           page_count: 1,

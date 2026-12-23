@@ -644,6 +644,98 @@ function clearDraftAutosave() {
   } catch (_) {}
 }
 
+function inlineNodesToMd(node) {
+  let out = "";
+  node.childNodes.forEach((ch) => {
+    if (ch.nodeType === 3) {
+      out += ch.nodeValue || "";
+    } else if (ch.nodeType === 1) {
+      const tag = ch.tagName.toUpperCase();
+      if (tag === "BR") {
+        out += "\n";
+      } else if (tag === "STRONG" || tag === "B") {
+        const inner = inlineNodesToMd(ch).trim();
+        out += inner ? `**${inner}**` : "";
+      } else if (tag === "EM" || tag === "I") {
+        const inner = inlineNodesToMd(ch).trim();
+        out += inner ? `*${inner}*` : "";
+      } else {
+        out += inlineNodesToMd(ch);
+      }
+    }
+  });
+  return out;
+}
+
+function htmlViewerToMarkdown(viewerEl) {
+  if (!viewerEl) return "";
+  const blocks = [];
+  viewerEl.childNodes.forEach((node) => {
+    if (node.nodeType === 3) {
+      const t = (node.nodeValue || "").trim();
+      if (t) blocks.push(t);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const tag = node.tagName.toUpperCase();
+    if (tag === "H1" || tag === "H2") {
+      const t = inlineNodesToMd(node).trim();
+      if (t) blocks.push(`# ${t}`);
+    } else if (tag === "H3") {
+      const t = inlineNodesToMd(node).trim();
+      if (t) blocks.push(`## ${t}`);
+    } else if (tag === "H4") {
+      const t = inlineNodesToMd(node).trim();
+      if (t) blocks.push(`### ${t}`);
+    } else if (tag === "UL") {
+      const lis = Array.from(node.querySelectorAll(":scope > li"))
+        .map((li) => `- ${inlineNodesToMd(li).trim()}`)
+        .filter((x) => x.length > 2);
+      if (lis.length) blocks.push(lis.join("\n"));
+    } else if (tag === "OL") {
+      const lis = Array.from(node.querySelectorAll(":scope > li"))
+        .map((li, i) => `${i + 1}. ${inlineNodesToMd(li).trim()}`)
+        .filter((x) => x.length > 3);
+      if (lis.length) blocks.push(lis.join("\n"));
+    } else {
+      const t = inlineNodesToMd(node).trim();
+      if (t) blocks.push(t);
+    }
+  });
+  return blocks.join("\n\n").trim();
+}
+
+function syncInlineViewerToState() {
+  const viewer = el("docViewer");
+  const editor = el("docEditor");
+  if (!state.editMode || !viewer || !state.currentResult) return;
+  const md = htmlViewerToMarkdown(viewer);
+  if (editor) editor.value = md;
+  if (state.currentResult.documents) {
+    state.currentResult.documents[state.activeDocTab] = md;
+  }
+}
+
+function formatCleanOfficialSubmission(rawMd, sources) {
+  const citedIds = [];
+  String(rawMd || "").replace(/\[(Q\d+)\]/g, (_, qid) => {
+    if (!citedIds.includes(qid)) citedIds.push(qid);
+    return "";
+  });
+  let cleaned = String(rawMd || "")
+    .replace(/[ \t]*\[Q\d+\]/g, "")
+    .replace(/ +([.,;:!?])/g, "$1");
+  const srcList = Array.isArray(sources) ? sources : [];
+  const matched = citedIds
+    .map((qid) => srcList.find((s) => s.id === qid))
+    .filter(Boolean);
+  if (matched.length && !/Bezugsunterlagen:/i.test(cleaned)) {
+    const refs = matched.map((s) => `- ${s.citation_label || s.title}`).join("\n");
+    cleaned = `${cleaned.trim()}\n\n## Bezugsunterlagen\n${refs}`;
+  }
+  return cleaned.trim();
+}
+
 function renderActiveDocument() {
   if (!state.currentResult) return;
   const docs = state.currentResult.documents || {};
@@ -653,14 +745,17 @@ function renderActiveDocument() {
 
   editor.value = rawMd;
   viewer.innerHTML = markdownToHtml(rawMd);
+  viewer.classList.remove("hidden");
+  editor.classList.add("hidden");
+  viewer.contentEditable = state.editMode ? "true" : "false";
+  viewer.classList.toggle("is-inline-editing", !!state.editMode);
+  if (el("docInlineEditHint")) el("docInlineEditHint").classList.toggle("hidden", !state.editMode);
 
-  viewer.classList.toggle("hidden", state.editMode);
-  editor.classList.toggle("hidden", !state.editMode);
-  el("btnToggleEdit").textContent = state.editMode ? "Vorschau anzeigen" : "Text bearbeiten";
+  el("btnToggleEdit").textContent = state.editMode ? "Fertig bearbeitet ✓" : "Bearbeiten";
   document.querySelectorAll(".dtab").forEach((b) => {
     b.classList.toggle("active", b.getAttribute("data-doc") === state.activeDocTab);
   });
-  bindCitationJumpLinks();
+  if (!state.editMode) bindCitationJumpLinks();
 }
 
 function bindCitationJumpLinks() {
@@ -1124,7 +1219,7 @@ async function init() {
   document.querySelectorAll(".dtab").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (state.editMode && state.currentResult) {
-        state.currentResult.documents[state.activeDocTab] = el("docEditor").value;
+        syncInlineViewerToState();
       }
       document.querySelectorAll(".dtab").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
@@ -1134,19 +1229,30 @@ async function init() {
     });
   });
 
-  // Document actions (Edit, Copy, Download MD, Print)
+  // Document actions (Inline WYSIWYG Edit on Briefpapier, Copy, Print)
   el("btnToggleEdit").addEventListener("click", () => {
     if (!state.currentResult) return;
     if (state.editMode) {
-      state.currentResult.documents[state.activeDocTab] = el("docEditor").value;
+      syncInlineViewerToState();
     }
     state.editMode = !state.editMode;
     renderActiveDocument();
+    if (state.editMode && el("docViewer")) {
+      el("docViewer").focus();
+    }
     saveDraftAutosaveNow();
   });
 
   if (el("topicInput")) el("topicInput").addEventListener("input", scheduleDraftAutosave);
   if (el("contextInput")) el("contextInput").addEventListener("input", scheduleDraftAutosave);
+  if (el("docViewer")) {
+    el("docViewer").addEventListener("input", () => {
+      if (state.editMode) {
+        syncInlineViewerToState();
+        scheduleDraftAutosave();
+      }
+    });
+  }
   if (el("docEditor")) {
     el("docEditor").addEventListener("input", () => {
       if (state.currentResult && state.currentResult.documents) {
@@ -1158,10 +1264,10 @@ async function init() {
 
   el("btnCopyDoc").addEventListener("click", async () => {
     if (!state.currentResult) return;
-    const txt = state.editMode
-      ? el("docEditor").value
-      : state.currentResult.documents[state.activeDocTab] || "";
-    await copyWithFeedback(el("btnCopyDoc"), txt);
+    if (state.editMode) syncInlineViewerToState();
+    const rawTxt = state.currentResult.documents[state.activeDocTab] || "";
+    const cleanTxt = formatCleanOfficialSubmission(rawTxt, state.currentResult.sources);
+    await copyWithFeedback(el("btnCopyDoc"), cleanTxt);
   });
 
   if (el("btnSettingsGoToGate")) {
@@ -4735,7 +4841,7 @@ async function init() {
             const motCount = (s.attached_motions || []).length;
             let dlPill = "";
             if (s.deadline_state === "ueberfaellig") {
-              dlPill = `<span class="badge-subtle" style="color:var(--danger-ink);border-color:#e5b9b3;background:#fdf3f2;">Antragsfrist abgelaufen (${escapeHtml(formatDateDe(s.deadline_date))})</span>`;
+              dlPill = `<span class="badge-subtle" style="color:var(--danger-ink);border-color:#e5b9b3;background:#fdf3f2;">Antragsfrist abgelaufen (${escapeHtml(formatDateDe(s.deadline_date))})</span> <button type="button" class="btn-link expired-anfrage-link" data-expired-anfrage="${escapeHtml(s.title)}">→ Stattdessen Anfrage stellen</button>`;
             } else if (typeof s.days_until_deadline === "number" && s.days_until_deadline >= 0 && s.days_until_deadline <= 7) {
               const dTxt = s.days_until_deadline === 0 ? "Frist endet heute!" : s.days_until_deadline === 1 ? "Frist: noch 1 Tag" : `Frist: noch ${s.days_until_deadline} Tage`;
               dlPill = `<span class="open-pill">${escapeHtml(dTxt)}</span>`;
@@ -4811,6 +4917,19 @@ async function init() {
       });
       body.querySelectorAll("[data-week-jump]").forEach((jb) => {
         jb.addEventListener("click", () => activateMode(jb.getAttribute("data-week-jump")));
+      });
+      body.querySelectorAll("[data-expired-anfrage]").forEach((ab) => {
+        ab.addEventListener("click", () => {
+          const committee = ab.getAttribute("data-expired-anfrage") || "";
+          state.activeDocTab = "anfrage";
+          activateMode("antrag");
+          if (el("topicInput")) {
+            if (!el("topicInput").value.trim() && committee) {
+              el("topicInput").placeholder = `Anfrage für ${committee} eingeben (auch nach Ablauf der Antragsfrist möglich) …`;
+            }
+            el("topicInput").focus();
+          }
+        });
       });
       card.classList.remove("hidden");
     } catch (_) {
@@ -4963,19 +5082,74 @@ async function init() {
     }
   });
 
+  // Einreichungs-Wächter: Warnt bei offenen [OFFEN]-Stellen & bereinigt interne [Q1]-Klammern für das Ratsbüro
+  let pendingSubGuardAction = null;
+  function closeSubmissionGuard() {
+    if (el("submissionGuardOverlay")) el("submissionGuardOverlay").classList.add("hidden");
+    pendingSubGuardAction = null;
+  }
+  if (el("btnCloseSubGuard")) el("btnCloseSubGuard").addEventListener("click", closeSubmissionGuard);
+  if (el("submissionGuardOverlay")) {
+    el("submissionGuardOverlay").addEventListener("click", (ev) => {
+      if (ev.target === el("submissionGuardOverlay")) closeSubmissionGuard();
+    });
+  }
+  if (el("btnSubGuardEditNow")) {
+    el("btnSubGuardEditNow").addEventListener("click", () => {
+      closeSubmissionGuard();
+      if (state.currentResult) {
+        state.editMode = true;
+        renderActiveDocument();
+        const firstOpen = el("docViewer")?.querySelector(".doc-open-pill");
+        if (firstOpen) firstOpen.scrollIntoView({ behavior: "smooth", block: "center" });
+        el("docViewer")?.focus();
+      }
+    });
+  }
+  if (el("btnSubGuardProceed")) {
+    el("btnSubGuardProceed").addEventListener("click", async () => {
+      const fn = pendingSubGuardAction;
+      closeSubmissionGuard();
+      if (typeof fn === "function") await fn();
+    });
+  }
+
+  function runWithSubmissionGuard(rawMd, sources, onProceedClean) {
+    const matches = String(rawMd || "").match(/\[OFFEN(?::[^\]]*)?\]/g) || [];
+    const cleanText = formatCleanOfficialSubmission(rawMd, sources);
+    if (!matches.length || !el("submissionGuardOverlay")) {
+      return onProceedClean(cleanText);
+    }
+    if (el("subGuardBody")) {
+      el("subGuardBody").textContent =
+        matches.length === 1
+          ? "In Ihrem Entwurf ist noch 1 Stelle als [OFFEN] markiert. Vor dem Versand ans Ratsbüro sollten Sie diese kurz prüfen oder ergänzen:"
+          : `In Ihrem Entwurf sind noch ${matches.length} Stellen als [OFFEN] markiert. Vor dem Versand ans Ratsbüro sollten Sie diese kurz prüfen oder ergänzen:`;
+    }
+    if (el("subGuardList")) {
+      el("subGuardList").innerHTML = matches
+        .slice(0, 5)
+        .map((m) => `<div class="audit-source-card" style="padding:8px 10px;"><span class="open-pill doc-open-pill">${escapeHtml(m)}</span></div>`)
+        .join("");
+    }
+    pendingSubGuardAction = () => onProceedClean(cleanText);
+    el("submissionGuardOverlay").classList.remove("hidden");
+  }
+
   // Word (.docx) Export for main dossier
   el("btnDownloadDocx").addEventListener("click", () => {
     if (!state.currentResult) return;
-    withBusyButton(el("btnDownloadDocx"), "Erstelle Word …", async () => {
-      const txt = state.editMode
-        ? el("docEditor").value
-        : state.currentResult.documents[state.activeDocTab] || "";
-      try {
-        await triggerDocxDownload(txt, state.currentResult.meta, state.activeDocTab);
-      } catch (err) {
-        showGenerateStatus(err.message || "Word-Dokument konnte nicht erstellt werden.", true);
-      }
-    });
+    if (state.editMode) syncInlineViewerToState();
+    const rawTxt = state.currentResult.documents[state.activeDocTab] || "";
+    runWithSubmissionGuard(rawTxt, state.currentResult.sources, (cleanTxt) =>
+      withBusyButton(el("btnDownloadDocx"), "Erstelle Word …", async () => {
+        try {
+          await triggerDocxDownload(cleanTxt, state.currentResult.meta, state.activeDocTab);
+        } catch (err) {
+          showGenerateStatus(err.message || "Word-Dokument konnte nicht erstellt werden.", true);
+        }
+      })
+    );
   });
 
   // Mode 2: Verwaltungsvorlage prüfen
@@ -6651,16 +6825,97 @@ async function init() {
 
   if (el("btnEmailDraft")) {
     el("btnEmailDraft").addEventListener("click", () => {
+      if (state.editMode) syncInlineViewerToState();
       const docKey = state.activeDocTab || state.activeDoc || "pruefantrag";
-      const txt = el("docEditor") && !el("docEditor").classList.contains("hidden")
-        ? el("docEditor").value
-        : (state.currentResult?.documents?.[docKey] || "");
+      const rawTxt = state.currentResult?.documents?.[docKey] || "";
       const topic = state.currentResult?.meta?.topic || el("topicInput")?.value.trim() || "Antrag der Fraktion";
       const faction = el("factionInput")?.value.trim() || "Fraktion";
+      runWithSubmissionGuard(rawTxt, state.currentResult?.sources, (cleanTxt) => {
+        openMailClient({
+          to: getRatsbueroEmail(),
+          subject: `${faction}: ${topic}`,
+          body: cleanTxt || `Sehr geehrte Damen und Herren,\n\nanbei übersenden wir unseren Antrag zum Thema „${topic}“.\n\nMit freundlichen Grüßen\n${faction}`,
+        });
+      });
+    });
+  }
+
+  // --- 1-KLICK FRAKTIONSSITZUNG VORBEREITEN (MONTAGABEND-TAGESORDNUNG ALS .DOCX ODER RUNDMAIL) ---
+  async function buildFactionMeetingMarkdown() {
+    const [rWeek, rSess] = await Promise.all([fetch("/api/overview/week"), fetch("/api/calendar/sessions")]);
+    const week = rWeek.ok ? await rWeek.json() : {};
+    const sessions = rSess.ok ? ((await rSess.json()).items || []) : [];
+    const ps = week.profile_summary || {};
+    const city = ps.city || el("cityInput")?.value.trim() || "Kommune";
+    const council = ps.council_type || el("councilSelect")?.value.trim() || "Rat der Stadt";
+    const faction = ps.faction_name || el("factionInput")?.value.trim() || "Ratsfraktion";
+    const upcoming = sessions.filter((s) => s.days_until_session === null || s.days_until_session >= 0).slice(0, 3);
+    const drafts = week.open_drafts || [];
+    const dueMotions = week.due_motions || [];
+    const tasks = week.open_tasks || [];
+
+    const lines = [
+      `# Einladung & Tagesordnung zur Fraktionssitzung`,
+      `**${faction} im ${council} ${city}**`,
+      "",
+      "## TOP 1: Vorbereitung der kommenden Rats- und Ausschusssitzungen",
+    ];
+    if (!upcoming.length) {
+      lines.push("- Aktuell sind keine kommenden Gremiensitzungen im Kalender eingetragen.");
+    } else {
+      for (const s of upcoming) {
+        lines.push(`- **${formatDateDe(s.session_date, true)} (${s.start_time || "18:00"} Uhr): ${s.title}**${s.attendance_notes ? ` — ${s.attendance_notes}` : ""}`);
+        for (const ag of s.agenda_items || []) {
+          if (ag.is_non_public) {
+            lines.push(`  - ${ag.top || "TOP"} [Nichtöffentlich § 30 GO]: Vertraulicher Beratungspunkt (nur für Berechtigte in der Sitzung)`);
+          } else {
+            lines.push(`  - ${ag.top || "TOP"}: ${ag.title}${ag.ref ? ` (${ag.ref})` : ""} — Votum: **${ag.position || "Offen"}**${ag.speaker ? ` · Redner/in: ${ag.speaker}` : ""}`);
+          }
+        }
+      }
+    }
+
+    lines.push("", "## TOP 2: Beratung & Freigabe eigener Anträge und Anfragen");
+    if (!drafts.length) {
+      lines.push("- Keine offenen Antragsentwürfe zur Freigabe vorgemerkt.");
+    } else {
+      for (const m of drafts) {
+        lines.push(`- **${m.motion_type || "Antrag"}: ${m.title}** (Status: ${m.status}${m.committee ? ` · ${m.committee}` : ""}${m.owner ? ` · Vorbereitung: ${m.owner}` : ""})`);
+      }
+    }
+
+    lines.push("", "## TOP 3: Offene Aufgaben & fällige Wiedervorlagen");
+    if (!tasks.length && !dueMotions.length) {
+      lines.push("- Alle Aufgaben aus der letzten Fraktionssitzung sind erledigt.");
+    } else {
+      for (const t of tasks) {
+        lines.push(`- Aufgabe: **${t.title}**${t.assignee ? ` (${t.assignee})` : ""}${t.due_date ? ` — bis ${formatDateDe(t.due_date)}` : ""}`);
+      }
+      for (const dm of dueMotions) {
+        lines.push(`- Wiedervorlage prüfen: **${dm.title}** (${dm.reference || dm.status}) — Sachstand bei der Verwaltung abfragen`);
+      }
+    }
+
+    lines.push("", "## TOP 4: Berichte aus den Fachausschüssen & Verschiedenes", "- Kurze Rückmeldungen aus Gesprächen vor Ort, Vereinen und Bürgerschaft.");
+    return { markdown: lines.join("\n"), meta: { city, council_type: council, faction_name: faction, topic: "Einladung zur Fraktionssitzung" } };
+  }
+
+  if (el("btnPrepFactionMeeting")) {
+    el("btnPrepFactionMeeting").addEventListener("click", () => {
+      withBusyButton(el("btnPrepFactionMeeting"), "Erstelle Word …", async () => {
+        const doc = await buildFactionMeetingMarkdown();
+        await triggerDocxDownload(doc.markdown, doc.meta, "fraktionssitzung-einladung");
+      });
+    });
+  }
+
+  if (el("btnMailFactionMeeting")) {
+    el("btnMailFactionMeeting").addEventListener("click", async () => {
+      const doc = await buildFactionMeetingMarkdown();
       openMailClient({
-        to: getRatsbueroEmail(),
-        subject: `${faction}: ${topic}`,
-        body: txt || `Sehr geehrte Damen und Herren,\n\nanbei übersenden wir unseren Antrag zum Thema „${topic}“.\n\nMit freundlichen Grüßen\n${faction}`,
+        to: getFactionEmails(),
+        subject: `${doc.meta.faction_name}: Einladung & Tagesordnung zur Fraktionssitzung`,
+        body: doc.markdown,
       });
     });
   }
@@ -6744,20 +6999,28 @@ async function init() {
     el("btnEmailRatssaal").addEventListener("click", () => {
       if (!activeRatssaalSession) return;
       const s = activeRatssaalSession;
+      const hasNo = (s.agenda_items || []).some((ag) => ag.is_non_public);
+      const councilOnlyEmails = (cachedContacts || [])
+        .filter((c) => c.email && c.category === "fraktion")
+        .map((c) => c.email.trim())
+        .filter(Boolean)
+        .join(",");
       const lines = [
         `Sitzungsvorbereitung: ${s.title}`,
-        `Datum: ${s.session_date} um ${s.start_time || "18:00"} Uhr${s.location ? ` · Ort: ${s.location}` : ""}`,
+        `Datum: ${formatDateDe(s.session_date, true)} um ${s.start_time || "18:00"} Uhr${s.location ? ` · Ort: ${s.location}` : ""}`,
         s.attendance_notes ? `Teilnahme / Vertretung: ${s.attendance_notes}` : "",
         "",
         "Tagesordnung & Fraktionslinie:",
-        ...(s.agenda_items || []).map(
-          (ag) =>
-            `- ${ag.top || "TOP"}${ag.is_non_public ? " [NÖ]" : ""}: ${ag.title}${ag.ref ? ` (${ag.ref})` : ""} -> ${ag.position}${ag.speaker ? ` | Redner/in: ${ag.speaker}` : ""}${ag.notes ? ` | ${ag.notes}` : ""}`
+        ...(s.agenda_items || []).map((ag) =>
+          ag.is_non_public
+            ? `- ${ag.top || "TOP"} [Nichtöffentlich § 30 GO]: Vertraulicher Beratungspunkt (Details zum Schutz der Verschwiegenheitspflicht nicht per E-Mail)`
+            : `- ${ag.top || "TOP"}: ${ag.title}${ag.ref ? ` (${ag.ref})` : ""} -> ${ag.position}${ag.speaker ? ` | Redner/in: ${ag.speaker}` : ""}${ag.notes ? ` | ${ag.notes}` : ""}`
         ),
-      ].filter((x) => x !== undefined);
+        hasNo ? "\nHinweis (§ 30 GO): Nichtöffentliche Beratungspunkte wurden in dieser E-Mail automatisch gekürzt." : "",
+      ].filter((x) => x !== undefined && x !== "");
       openMailClient({
-        to: getFactionEmails(),
-        subject: `Sitzungsvorbereitung: ${s.title} (${s.session_date})`,
+        to: hasNo ? (councilOnlyEmails || getFactionEmails()) : getFactionEmails(),
+        subject: `Sitzungsvorbereitung: ${s.title} (${formatDateDe(s.session_date)})`,
         body: lines.join("\n"),
       });
     });

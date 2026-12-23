@@ -224,7 +224,7 @@
             <span id="homeCityBadge">Kerpen · Rat der Stadt</span>
             <span class="city-pill-edit" aria-hidden="true">✎</span>
           </button>
-          <div class="home-kpi-row home-kpi-pills">
+          <div class="home-kpi-row home-kpi-pills hidden" aria-hidden="true">
             <button type="button" class="home-kpi-box" data-switch-mode="kalender">
               <span class="home-kpi-num" id="homeKpiSessions">0</span>
               <span class="home-kpi-lbl">Sitzungen</span>
@@ -275,35 +275,19 @@
         <button type="button" class="example-chip" data-home-quick-topic="Trinkwasserbrunnen am Bahnhof und im Stadtpark">Trinkwasserbrunnen</button>
       </div>
 
-      <div class="quick-task-cards home-action-tiles home-action-tiles--compact">
-        <button type="button" class="quick-task-card home-tile home-tile--compact" id="btnQuickFocusTopic">
-          <span class="home-tile-icon home-tile-icon--navy" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          </span>
-          <span class="home-tile-text">
-            <strong>Antrag mit eigenen Quellen</strong>
-            <span>PDF, Link oder Ratsvorlage beifügen</span>
-          </span>
+      <div class="home-alt-strip" aria-label="Weitere Aufgaben starten">
+        <span class="example-chips-label">Oder direkt:</span>
+        <button type="button" class="quick-task-card home-alt-pill" data-switch-mode="vorlage">
+          <span class="home-alt-dot home-alt-dot--amber" aria-hidden="true"></span>
+          <strong>Verwaltungsvorlage prüfen</strong>
         </button>
-
-        <button type="button" class="quick-task-card home-tile home-tile--compact" data-switch-mode="vorlage">
-          <span class="home-tile-icon home-tile-icon--amber" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="12"/><line x1="11" y1="15" x2="11.01" y2="15"/></svg>
-          </span>
-          <span class="home-tile-text">
-            <strong>Verwaltungsvorlage prüfen</strong>
-            <span>Folgekosten, Risiken &amp; 5 Fragen</span>
-          </span>
+        <button type="button" class="quick-task-card home-alt-pill" data-switch-mode="buerger">
+          <span class="home-alt-dot home-alt-dot--sage" aria-hidden="true"></span>
+          <strong>Bürgeranfrage beantworten</strong>
         </button>
-
-        <button type="button" class="quick-task-card home-tile home-tile--compact" data-switch-mode="buerger">
-          <span class="home-tile-icon home-tile-icon--sage" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          </span>
-          <span class="home-tile-text">
-            <strong>Bürgeranfrage beantworten</strong>
-            <span>Daten schwärzen &amp; Antwort erstellen</span>
-          </span>
+        <button type="button" class="quick-task-card home-alt-pill" id="btnQuickFocusTopic">
+          <span class="home-alt-dot home-alt-dot--navy" aria-hidden="true"></span>
+          <strong>Antrag mit eigenen PDF-Quellen</strong>
         </button>
       </div>
     </section>
@@ -313,8 +297,10 @@
       <div class="home-board-main">
         <div id="weeklyOverviewCard" class="elevated-card elevated-card--accent">
           <div class="calm-card-head">
-            <h3>Nächste Sitzungen &amp; laufende Vorgänge</h3>
+            <h3>Nächste Sitzungen &amp; Fraktionssitzung</h3>
             <div class="calm-card-links">
+              <button type="button" id="btnPrepFactionMeeting" class="btn-secondary btn-small" title="Erstellt mit einem Klick die Tagesordnung für Ihre nächste Fraktionssitzung (kommende Ausschüsse, Antragsentwürfe &amp; offene Aufgaben)">Fraktionssitzung (.docx)</button>
+              <button type="button" id="btnMailFactionMeeting" class="btn-link" title="Einladung &amp; Tagesordnung zur Fraktionssitzung als Rundmail öffnen">✉ Einladung</button>
               <button type="button" id="btnWeekToCal" class="btn-link">Kalender →</button>
               <button type="button" id="btnWeekToTracker" class="btn-link">Alle Anträge →</button>
             </div>
@@ -712,6 +698,9 @@
             <div class="doc-paper-masthead">
               <span class="doc-paper-kicker">FRAKTIONSVORLAGE · ENTWURF ZUR EINREICHUNG</span>
               <span class="doc-paper-check">Vor Einreichung Zahlen &amp; Fristen kurz prüfen</span>
+            </div>
+            <div id="docInlineEditHint" class="doc-inline-edit-hint hidden">
+              <strong>Bearbeitungsmodus aktiv:</strong> Tippen Sie direkt hier im Briefpapier (wie in Word). Klick auf „Fertig bearbeitet ✓“ übernimmt Ihre Änderungen.
             </div>
             <div id="docViewer" class="doc-viewer doc-viewer-paper"></div>
             <textarea id="docEditor" class="doc-editor hidden" rows="18" aria-label="Antragsentwurf direkt bearbeiten"></textarea>
@@ -1977,6 +1966,23 @@
       <div id="legalModalBody" class="tutorial-modal-body"></div>
       <div class="tutorial-modal-foot" style="justify-content:flex-end;">
         <button type="button" id="btnCloseLegalOk" class="btn-secondary btn-small">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EINREICHUNGS-WÄCHTER (WARNT BEI NOCH OFFENEN [OFFEN]-STELLEN VOR WORD-/MAIL-EXPORT) -->
+  <div id="submissionGuardOverlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="subGuardTitle">
+    <div class="tutorial-modal" style="max-width:520px;">
+      <div class="tutorial-modal-head">
+        <span class="open-pill">Prüfhinweis vor Weitergabe</span>
+        <button type="button" id="btnCloseSubGuard" class="btn-link" aria-label="Hinweis schließen">Schließen ×</button>
+      </div>
+      <h2 id="subGuardTitle" style="margin:10px 0 8px;">Offene Stelle im Entwurf prüfen?</h2>
+      <p id="subGuardBody" class="helper-text" style="color:var(--ink);margin-bottom:10px;"></p>
+      <div id="subGuardList" class="sources-audit-list" style="margin-bottom:14px;"></div>
+      <div class="tutorial-modal-foot" style="gap:8px;flex-wrap:wrap;">
+        <button type="button" id="btnSubGuardEditNow" class="btn-primary compact-control" style="width:auto;margin:0;">Jetzt im Briefpapier bearbeiten</button>
+        <button type="button" id="btnSubGuardProceed" class="btn-secondary btn-small">Trotzdem als Arbeitsentwurf fortfahren →</button>
       </div>
     </div>
   </div>

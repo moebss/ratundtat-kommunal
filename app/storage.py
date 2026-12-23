@@ -1412,9 +1412,20 @@ def seed_showcase_demo(force: bool = False) -> Dict[str, Any]:
     prof = get_profile()
     city = str(prof.get("city") or "Kerpen").strip()
     state_code = str(prof.get("state_code") or "NW").strip().upper() or "NW"
+    def _next_council_day(base: dt.date, min_days: int) -> str:
+        d = base + dt.timedelta(days=min_days)
+        for _ in range(40):
+            in_xmas_recess = (d.month == 12 and d.day >= 23) or (d.month == 1 and d.day <= 6)
+            is_holiday = (d.month == 5 and d.day == 1) or (d.month == 10 and d.day == 3)
+            # Kommunale Räte & Ausschüsse tagen fast immer Di (1), Mi (2) oder Do (3)
+            if not in_xmas_recess and not is_holiday and d.weekday() in (1, 2, 3):
+                return d.isoformat()
+            d += dt.timedelta(days=1)
+        return d.isoformat()
+
     today = dt.date.today()
-    s1_date = (today + dt.timedelta(days=9)).isoformat()
-    s2_date = (today + dt.timedelta(days=20)).isoformat()
+    s1_date = _next_council_day(today, 8)
+    s2_date = _next_council_day(dt.date.fromisoformat(s1_date), 12)
     overdue_date = (today - dt.timedelta(days=12)).isoformat()
     due_soon_date = (today + dt.timedelta(days=4)).isoformat()
 

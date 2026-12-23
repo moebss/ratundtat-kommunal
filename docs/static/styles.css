@@ -5669,6 +5669,87 @@ h2,
   color: #162231;
 }
 
+/* --- Ruhige Direkt-Alternativen unter dem Schnellstart auf Heute --- */
+.home-alt-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(27, 59, 95, 0.08);
+}
+
+.quick-task-card.home-alt-pill {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 40px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #faf8f3;
+  border: 1px solid rgba(27, 59, 95, 0.14);
+  box-shadow: none;
+  font-size: var(--fs-xs);
+}
+
+.quick-task-card.home-alt-pill strong {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.quick-task-card.home-alt-pill:hover {
+  background: #eef4fb;
+  border-color: var(--accent);
+}
+
+.home-alt-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.home-alt-dot--amber {
+  background: #d97706;
+}
+
+.home-alt-dot--sage {
+  background: #2c6e49;
+}
+
+.home-alt-dot--navy {
+  background: #1b3b5f;
+}
+
+/* --- Direktes Tippen im Briefpapier (wie in Word) --- */
+.doc-inline-edit-hint {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: #eef4fb;
+  border: 1px solid rgba(27, 59, 95, 0.22);
+  color: #1b3b5f;
+  font-size: var(--fs-xs);
+}
+
+.doc-viewer.is-inline-editing {
+  outline: 2px solid rgba(27, 59, 95, 0.35);
+  outline-offset: 6px;
+  border-radius: 6px;
+  background: #fffefb;
+  cursor: text;
+}
+
+.expired-anfrage-link {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 @media (max-width: 760px) {
   .global-toast {
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
@@ -5677,6 +5758,9 @@ h2,
   .toast-undo-btn {
     min-height: 40px;
     padding: 6px 12px;
+  }
+  .quick-task-card.home-alt-pill {
+    min-height: 44px;
   }
 }
 
@@ -5688,8 +5772,10 @@ h2,
   .panel-input,
   .doc-actions,
   .doc-tabs,
+  .doc-inline-edit-hint,
   .calm-drawers,
   .draft-handoff-grid,
+  #submissionGuardOverlay,
   #globalSearchOverlay,
   #tutorialOverlay,
   #legalOverlay {
