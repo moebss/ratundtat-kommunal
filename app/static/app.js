@@ -2663,8 +2663,11 @@ async function init() {
     if (!r.ok) return;
     const d = await r.json();
     cachedLibItems = d.items || [];
+    cachedLibHiddenNoCount = Number(d.non_public_hidden_count) || 0;
     renderLibraryItems();
   }
+
+  let cachedLibHiddenNoCount = 0;
 
   function renderLibraryItems() {
     syncLibCategoryPills();
@@ -2673,11 +2676,17 @@ async function init() {
         ? cachedLibItems
         : cachedLibItems.filter((it) => classifyLibItemCategory(it) === activeLibCategory);
     el("libCountBadge").textContent = `${items.length} Dokument${items.length === 1 ? "" : "e"}`;
+    const noBanner =
+      cachedLibHiddenNoCount > 0
+        ? `<div class="helper-text" style="grid-column:1/-1;padding:10px 14px;border-radius:10px;background:#fef7e6;border:1px solid #e6c675;color:#6c4a08;"><strong>§ 30 GO aktiv (Rollenvorschau):</strong> ${cachedLibHiddenNoCount} nichtöffentliche Unterlage${cachedLibHiddenNoCount === 1 ? "" : "n"} für sachkundige Bürgerinnen und Bürger automatisch ausgeblendet.</div>`
+        : "";
     if (!items.length) {
-      el("libList").innerHTML = `<div class="helper-text" style="grid-column:1/-1;">Noch keine Unterlagen in diesem Ordner. Klicken Sie links auf „+ Unterlage hochladen“, um ein PDF oder einen Link hinzuzufügen.</div>`;
+      el("libList").innerHTML = `${noBanner}<div class="helper-text" style="grid-column:1/-1;">Noch keine Unterlagen in diesem Ordner. Klicken Sie links auf „+ Unterlage hochladen“, um ein PDF oder einen Link hinzuzufügen.</div>`;
       return;
     }
-    el("libList").innerHTML = items
+    el("libList").innerHTML =
+      noBanner +
+      items
       .map((it) => {
         const cat = classifyLibItemCategory(it);
         const icoCls =
@@ -3474,6 +3483,11 @@ async function init() {
               </div>
               ${attendanceSummary}
               ${votumQuickStrip}
+              ${
+                Number(s.non_public_hidden_count) > 0
+                  ? `<div class="helper-text" style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:#fef7e6;border:1px solid #e6c675;color:#6c4a08;"><strong>§ 30 GO aktiv:</strong> ${Number(s.non_public_hidden_count)} nichtöffentliche${Number(s.non_public_hidden_count) === 1 ? "r Punkt" : " Punkte"} für sachkundige Bürgerinnen und Bürger ausgeblendet.</div>`
+                  : ""
+              }
               <div class="cal-attached-list">${attachedHtml}</div>
               <details class="prof-group" style="margin-top:10px;margin-bottom:4px;"${idx === 0 && agendaItems.length ? " open" : ""}>
                 <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
@@ -6277,7 +6291,26 @@ async function init() {
         el("ratssaalBody").innerHTML = `<div class="helper-text">Noch keine Tagesordnungspunkte hinterlegt. Öffnen Sie „Tagesordnung (TOPs)“ an der Sitzung und lesen Sie die Einladung als Text oder PDF ein.</div>`;
       } else {
         const quickChips = ["Beschlossen", "Abgelehnt", "Vertagt"];
-        el("ratssaalBody").innerHTML = items
+        const hiddenNo = Number(s.non_public_hidden_count) || 0;
+        const demoRoleNow = typeof window.__getRatUndTatDemoRole === "function" ? window.__getRatUndTatDemoRole() : "";
+        const demoRoleBar =
+          typeof window.__setRatUndTatDemoRole === "function"
+            ? `<div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.88rem;">
+                <span style="color:var(--ink-secondary);"><strong>Demo-Rollenvorschau (§ 30 GO):</strong></span>
+                <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="rs-chip${demoRoleNow !== "sachkundig" ? " is-active" : ""}" data-rs-demo-role="vorsitz">Fraktionsvorsitz</button>
+                  <button type="button" class="rs-chip${demoRoleNow === "sachkundig" ? " is-active" : ""}" data-rs-demo-role="sachkundig">Sachkundige Bürgerin (§ 30 GO)</button>
+                </span>
+              </div>`
+            : "";
+        const hiddenBanner =
+          hiddenNo > 0
+            ? `<div style="margin-bottom:12px;padding:10px 14px;border-radius:10px;background:#fef7e6;border:1px solid #e6c675;color:#6c4a08;font-size:0.92rem;line-height:1.45;"><strong>§ 30 GO aktiv (Rollenvorschau):</strong> ${hiddenNo} nichtöffentliche${hiddenNo === 1 ? "r Punkt" : " Punkte"} für sachkundige Bürgerinnen und Bürger automatisch ausgeblendet.</div>`
+            : "";
+        el("ratssaalBody").innerHTML =
+          demoRoleBar +
+          hiddenBanner +
+          items
           .map((ag, idx) => {
             const curRes = results.includes(ag.result || "") ? (ag.result || "") : "";
             return `<div class="ratssaal-card ${ag.is_non_public ? "ratssaal-card--no" : ""}" data-rs-idx="${idx}">
@@ -6313,6 +6346,14 @@ async function init() {
             </div>`;
           })
           .join("");
+
+        el("ratssaalBody").querySelectorAll("[data-rs-demo-role]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (typeof window.__setRatUndTatDemoRole === "function") {
+              window.__setRatUndTatDemoRole(btn.getAttribute("data-rs-demo-role"));
+            }
+          });
+        });
 
         const persistRatssaalDraftQuietly = async () => {
           if (!activeRatssaalSession) return;
@@ -7230,6 +7271,30 @@ async function init() {
     } else if (ev.key === "Escape" && el("globalSearchOverlay") && !el("globalSearchOverlay").classList.contains("hidden")) {
       closeGlobalSearch();
     }
+  });
+
+  // Live-Aktualisierung bei Demo-Rollenwechsel (§ 30 GO Rollenvorschau)
+  window.addEventListener("ratundtat:demo-role-changed", async (ev) => {
+    const role = (ev && ev.detail && ev.detail.role) || "vorsitz";
+    globalSearchCache = null;
+    if (typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
+    if (typeof refreshCalendarView === "function") await refreshCalendarView();
+    if (typeof refreshLibrary === "function") await refreshLibrary();
+    if (activeRatssaalSession && el("ratssaalOverlay") && !el("ratssaalOverlay").classList.contains("hidden")) {
+      try {
+        const r = await fetch("/api/calendar/sessions");
+        if (r.ok) {
+          const d = await r.json();
+          const upd = (d.items || []).find((x) => Number(x.id) === Number(activeRatssaalSession.id));
+          if (upd) openRatssaalModal(upd);
+        }
+      } catch (_) {}
+    }
+    showGlobalToast(
+      role === "sachkundig"
+        ? "Rollenvorschau: Sachkundige Bürgerin aktiv — nichtöffentliche Punkte & Unterlagen (§ 30 GO) sind ausgeblendet."
+        : "Rollenvorschau: Fraktionsvorsitz aktiv — alle öffentlichen und nichtöffentlichen (§ 30 GO) Punkte sichtbar."
+    );
   });
 }
 

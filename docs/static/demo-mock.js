@@ -36,6 +36,7 @@
     const soon = addDaysIso(4);
     return {
       nextId: 100,
+      demoRole: "vorsitz",
       profile: {
         city: "Kerpen",
         state_code: "NW",
@@ -168,6 +169,7 @@
         { id: 1, first_id: 1, pages: 1, city: "Kerpen", source_type: "archive_pdf", reference: "Haushalt 2026", paper_type: "Haushaltsplan · Kommune", title: "Haushaltsplan 2026 – Produktbereich 12 (Verkehrsflächen & Radwege)", publisher: "Kämmerei", doc_date: "2026-01-15", page_no: 142, level: "kommune", is_budget: true, fiscal_year: "2026", excerpt: "Produktkonto 1201.785200: Investitionen Radwege & Schulwegsicherheit Ansatz 2026: 480.000 EUR (davon 80 % Landeszuweisung). Produktkonto 0301.524100: Bauunterhaltung Grundschulen & Schultoiletten: 620.000 EUR." },
         { id: 2, first_id: 2, pages: 1, city: "Kerpen", source_type: "manifesto_pdf", reference: "Wahlprogramm", paper_type: "Wahlprogramm", title: "Kommunalwahlprogramm 2025–2030 – Sichere Schulwege & starke Stadtteile", publisher: "Ratsfraktion", doc_date: "2025-09-01", page_no: 8, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Wir setzen uns für Tempo 30 vor allen Grundschulen, moderne Schultoiletten, sichere Radwege und solide Kommunalfinanzen ohne neue Steuererhöhungen ein." },
         { id: 3, first_id: 3, pages: 1, city: "Kerpen", source_type: "satzung_pdf", reference: "GeschO", paper_type: "Geschäftsordnung", title: "Geschäftsordnung des Rates (Antragsfristen & § 30 GO NÖ-Schutz)", publisher: "Ratsbüro", doc_date: "2025-11-01", page_no: 4, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Anträge müssen spätestens 14 Tage vor der Sitzung schriftlich beim Bürgermeister eingehen. Nichtöffentliche Vorlagen unterliegen der Verschwiegenheitspflicht." },
+        { id: 4, first_id: 4, pages: 1, city: "Kerpen", source_type: "vorlage_pdf", reference: "DS 0228/2026", paper_type: "Sitzungsvorlage (NÖ)", title: "DS 0228/2026 – Grundstücksankauf Erweiterungsfläche Grundschule West (Nichtöffentlich § 30 GO)", publisher: "Ratsbüro · Vertraulich", doc_date: "2026-01-20", page_no: 2, level: "kommune", is_budget: false, is_confidential: true, fiscal_year: "", excerpt: "Nichtöffentliche Vorlage (§ 30 GO): Kaufpreisverhandlung Flurstück 114/8 im Rahmen des Bodenrichtwerts. Streng vertraulich — nur für stimmberechtigte Ratsmitglieder, keine Weitergabe an externe Cloud-KI." },
       ],
       briefing: {
         id: 1,
@@ -247,6 +249,31 @@
               healed = true;
             }
           }
+        }
+        if (!parsed.demoRole) {
+          parsed.demoRole = "vorsitz";
+          healed = true;
+        }
+        if (Array.isArray(parsed.library) && !parsed.library.some((d) => d.is_confidential)) {
+          parsed.library.push({
+            id: 4,
+            first_id: 4,
+            pages: 1,
+            city: (parsed.profile && parsed.profile.city) || "Kerpen",
+            source_type: "vorlage_pdf",
+            reference: "DS 0228/2026",
+            paper_type: "Sitzungsvorlage (NÖ)",
+            title: "DS 0228/2026 – Grundstücksankauf Erweiterungsfläche Grundschule West (Nichtöffentlich § 30 GO)",
+            publisher: "Ratsbüro · Vertraulich",
+            doc_date: "2026-01-20",
+            page_no: 2,
+            level: "kommune",
+            is_budget: false,
+            is_confidential: true,
+            fiscal_year: "",
+            excerpt: "Nichtöffentliche Vorlage (§ 30 GO): Kaufpreisverhandlung Flurstück 114/8 im Rahmen des Bodenrichtwerts. Streng vertraulich — nur für stimmberechtigte Ratsmitglieder, keine Weitergabe an externe Cloud-KI.",
+          });
+          healed = true;
         }
         if (healed) saveState(parsed);
         return parsed;
@@ -648,6 +675,59 @@
     }
   });
 
+  function isSachkundigRole(st) {
+    return (st && st.demoRole) === "sachkundig";
+  }
+
+  function applyRoleToSession(s, st) {
+    if (!isSachkundigRole(st)) {
+      return { ...s, non_public_hidden_count: 0 };
+    }
+    const allItems = s.agenda_items || [];
+    const visible = allItems.filter((a) => !a.is_non_public);
+    return {
+      ...s,
+      agenda_items: visible,
+      non_public_hidden_count: allItems.length - visible.length,
+    };
+  }
+
+  function filterLibraryForRole(items, st) {
+    const arr = items || [];
+    if (!isSachkundigRole(st)) return { visible: arr, hiddenCount: 0 };
+    const visible = arr.filter((d) => !d.is_confidential);
+    return { visible, hiddenCount: arr.length - visible.length };
+  }
+
+  function syncDemoRoleBanner(role) {
+    const cur = role === "sachkundig" ? "sachkundig" : "vorsitz";
+    document.querySelectorAll("[data-demo-role]").forEach((btn) => {
+      const isAct = btn.getAttribute("data-demo-role") === cur;
+      btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+      btn.style.background = isAct ? "#f4d58d" : "rgba(255,255,255,0.12)";
+      btn.style.color = isAct ? "#1b3b5f" : "#ffffff";
+      btn.style.borderColor = isAct ? "#f4d58d" : "rgba(255,255,255,0.3)";
+      btn.style.fontWeight = isAct ? "700" : "500";
+    });
+  }
+
+  window.__getRatUndTatDemoRole = function () {
+    return loadState().demoRole || "vorsitz";
+  };
+
+  window.__setRatUndTatDemoRole = function (role) {
+    const next = role === "sachkundig" ? "sachkundig" : "vorsitz";
+    const st = loadState();
+    st.demoRole = next;
+    saveState(st);
+    syncDemoRoleBanner(next);
+    window.dispatchEvent(new CustomEvent("ratundtat:demo-role-changed", { detail: { role: next } }));
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    syncDemoRoleBanner(loadState().demoRole || "vorsitz");
+  });
+
   window.__resetRatUndTatDemo = function () {
     try {
       const fresh = defaultState();
@@ -860,7 +940,7 @@
     }
 
     if (path === "/api/overview/week") {
-      const sessions = st.sessions.map((s) => enrichSession(s, st.motions, dlDays));
+      const sessions = st.sessions.map((s) => applyRoleToSession(enrichSession(s, st.motions, dlDays), st));
       const motions = st.motions.map(enrichMotion);
       const openTasks = st.tasks.filter((t) => !t.done);
       const upcoming = sessions.filter((s) => s.days_until_session !== null && s.days_until_session >= 0);
@@ -890,7 +970,11 @@
     }
 
     if (path === "/api/calendar/sessions" && method === "GET") {
-      return jsonResp({ count: st.sessions.length, items: st.sessions.map((s) => enrichSession(s, st.motions, dlDays)) });
+      return jsonResp({
+        count: st.sessions.length,
+        demo_role: st.demoRole || "vorsitz",
+        items: st.sessions.map((s) => applyRoleToSession(enrichSession(s, st.motions, dlDays), st)),
+      });
     }
     if (path === "/api/calendar/sessions" && method === "POST") {
       const ns = { id: ++st.nextId, city: st.profile.city, title: body.title || "Neue Sitzung", committee: body.title || "Gremium", session_date: body.session_date || addDaysIso(14), start_time: body.start_time || "18:00", location: body.location || "", notes: body.notes || "", attendance_notes: "", agenda_items: [] };
@@ -1095,7 +1179,8 @@
       const terms = combined.split(/\W+/).filter((w) => w.length >= 3);
       const hit = (txt) => !terms.length || terms.some((t) => String(txt || "").toLowerCase().includes(t));
       const mHits = st.motions.filter((m) => hit(`${m.title} ${m.notes} ${m.admin_reply} ${m.committee}`));
-      const dHits = st.library.filter((d) => hit(`${d.title} ${d.excerpt}`));
+      const visibleLib = filterLibraryForRole(st.library, st).visible;
+      const dHits = visibleLib.filter((d) => hit(`${d.title} ${d.excerpt}`));
       const cites = [...dHits.map((d) => `${d.title}, S. ${d.page_no}`), ...mHits.map((m) => `Antrag: ${m.title} (${m.status})`)];
       let reply = "";
       if (/stichpunkt|rede|argument/i.test(low)) {
@@ -1117,9 +1202,13 @@
       const terms = q.split(/\W+/).filter((w) => w.length >= 3);
       const hit = (txt) => !terms.length || terms.some((t) => String(txt || "").toLowerCase().includes(t));
       const mHits = st.motions.filter((m) => hit(`${m.title} ${m.notes} ${m.admin_reply} ${m.committee}`));
-      const bHits = st.library.filter((d) => d.is_budget && hit(`${d.title} ${d.excerpt}`)).map((d) => ({ ...d, citation: `${d.title}, S. ${d.page_no}` }));
-      const dHits = st.library.filter((d) => !d.is_budget && hit(`${d.title} ${d.excerpt}`)).map((d) => ({ ...d, citation: `${d.title}, S. ${d.page_no}` }));
-      const sHits = st.sessions.filter((s) => hit(`${s.title} ${(s.agenda_items || []).map((a) => a.title).join(" ")}`)).map((s) => ({ ...s, matched_tops: (s.agenda_items || []).filter((a) => hit(a.title)) }));
+      const visibleLib = filterLibraryForRole(st.library, st).visible;
+      const bHits = visibleLib.filter((d) => d.is_budget && hit(`${d.title} ${d.excerpt}`)).map((d) => ({ ...d, citation: `${d.title}, S. ${d.page_no}` }));
+      const dHits = visibleLib.filter((d) => !d.is_budget && hit(`${d.title} ${d.excerpt}`)).map((d) => ({ ...d, citation: `${d.title}, S. ${d.page_no}` }));
+      const sHits = st.sessions
+        .map((s) => applyRoleToSession(s, st))
+        .filter((s) => hit(`${s.title} ${(s.agenda_items || []).map((a) => a.title).join(" ")}`))
+        .map((s) => ({ ...s, matched_tops: (s.agenda_items || []).filter((a) => hit(a.title)) }));
       const cHits = st.contacts.filter((c) => hit(`${c.name} ${c.role_or_department} ${c.committee}`));
       const bullets = [];
       if (mHits.length) bullets.push(`Eigene Anträge (${mHits.length} Treffer): „${mHits[0].title}“ [${mHits[0].status}${mHits[0].owner ? " · " + mHits[0].owner : ""}]`);
@@ -1272,7 +1361,8 @@
       const sType = u.searchParams.get("source_type") || "";
       const lvl = u.searchParams.get("level") || "";
       const onlyBud = u.searchParams.get("only_budgets") === "true";
-      const items = (st.library || [])
+      const roleFiltered = filterLibraryForRole(st.library || [], st);
+      const items = roleFiltered.visible
         .map((d) => ({ ...d, first_id: d.first_id || d.id, pages: d.pages || 1 }))
         .filter((d) => {
           if (sType && d.source_type !== sType) return false;
@@ -1281,7 +1371,12 @@
           if (q && !`${d.title} ${d.excerpt} ${d.reference || ""}`.toLowerCase().includes(q)) return false;
           return true;
         });
-      return jsonResp({ count: items.length, items });
+      return jsonResp({
+        count: items.length,
+        demo_role: st.demoRole || "vorsitz",
+        non_public_hidden_count: roleFiltered.hiddenCount,
+        items,
+      });
     }
     const libMatch = path.match(/^\/api\/library\/(\d+)$/);
     if (libMatch) {
@@ -1289,6 +1384,9 @@
       if (method === "GET") {
         const doc = (st.library || []).find((d) => Number(d.first_id || d.id) === docId);
         if (!doc) return jsonResp({ detail: "Dokument nicht gefunden." }, 404);
+        if (doc.is_confidential && isSachkundigRole(st)) {
+          return jsonResp({ detail: "Zugriff verweigert (§ 30 GO): Nichtöffentliche Unterlage ist für sachkundige Bürger/innen gesperrt." }, 403);
+        }
         const related = (st.library || [])
           .filter((d) => Number(d.first_id || d.id) !== docId)
           .slice(0, 2)
