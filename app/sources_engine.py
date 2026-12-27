@@ -101,30 +101,66 @@ def safe_http_get(url: str, headers: Dict[str, str], timeout: int = 12, max_byte
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?\d{4}){4,5}(?:\s?\d{1,2})?\b")
 PHONE_RE = re.compile(
-    r"(?<!\d)(?:\+49|0049|0)\s?(?:\(\d{2,5}\)|\d{2,5})[\s/\-]?\d{3,5}[\s\-]?\d{2,5}(?!\d)"
+    r"(?<!\d)(?:\+49|0049|0)\s*(?:\(0\)\s*)?(?:\(\d{2,5}\)|\d{2,5})(?:[\s/\-]+\d{2,9}){1,4}(?!\d)"
 )
+_PUBLIC_OFFICE_TITLES = {
+    "bürgermeister", "bürgermeisterin", "oberbürgermeister", "oberbürgermeisterin",
+    "landrat", "landrätin", "stadtrat", "stadträtin", "gemeinderat", "gemeinderätin",
+    "ratsmitglied", "kreistagsmitglied", "vorsitzende", "vorsitzender", "vorsitzenden",
+    "fraktionsvorsitzende", "fraktionsvorsitzender", "beigeordnete", "beigeordneter",
+    "kämmerer", "kämmerin", "dezernent", "dezernentin", "kollege", "kollegin", "kollegen",
+}
 PERSON_SALUTATION_RE = re.compile(
-    r"\b(Herr|Herrn|Frau|Familie)\s+([A-ZÄÖÜ][a-zäöüß\-]{2,}(?:\s+[A-ZÄÖÜ][a-zäöüß\-]{2,})?)\b"
+    r"\b(Herr|Herrn|Frau|Familie)\s+((?:(?:Dr\.|Prof\.|Dipl\.-Ing\.|med\.|jur\.|rer\.\s*nat\.)\s+)*(?:(?:von|van|de)\s+)?[A-ZÄÖÜ][a-zäöüß\-]{1,}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{2,}){0,2})\b"
+)
+PERSON_INTRO_RE = re.compile(
+    r"\b(mein\s+Name\s+ist|ich\s+heiße)\s+((?:(?:Dr\.|Prof\.)\s+)*[A-ZÄÖÜ][a-zäöüß\-]{1,}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{2,}){0,2})\b",
+    re.IGNORECASE,
+)
+PERSON_SIGNOFF_RE = re.compile(
+    r"((?:mit\s+freundlichen\s+grüßen|freundliche\s+grüße|viele\s+grüße|herzliche\s+grüße|hochachtungsvoll|mfg)[,!]?[ \t]*\r?\n[ \t]*)((?:(?:Dr\.|Prof\.)\s+)*[A-ZÄÖÜ][a-zäöüß\-]{1,}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{1,}){1,2})\b",
+    re.IGNORECASE,
 )
 STREET_ADDRESS_RE = re.compile(
-    r"\b([A-ZÄÖÜ][a-zäöüß\-]+(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm))\s+(\d{1,4}[a-zA-Z]?)\b"
+    r"(?:"
+    r"\b(?:Am|An\s+der|An\s+den|Auf\s+dem|Auf\s+der|Im|In\s+der|In\s+den|Unter\s+den|Zum|Zur)\s+[A-ZÄÖÜ][a-zäöüß\-]{2,}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{2,})?[ \t]+\d{1,4}[a-zA-Z]?\b"
+    r"|\b[A-ZÄÖÜ][a-zäöüß\-]{2,}(?:(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{2,})?[ \t]+(?:Straße|Strasse|Str\.|Weg|Allee|Platz|Gasse|Ring|Damm|Ufer|Chaussee|Markt)|(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|markt))[ \t]+\d{1,4}[a-zA-Z]?\b"
+    r")"
 )
-DOB_RE = re.compile(r"\b(?:geb\.|geboren am)\s*(\d{1,2}\.\d{1,2}\.\d{2,4})\b", re.IGNORECASE)
+PLZ_CITY_RE = re.compile(
+    r"\b(\d{5})[ \t]+([A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]{2,}(?:[\-][A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]{2,})?)\b"
+)
+DOB_RE = re.compile(
+    r"\b(geb\.|geboren\s+am|geburtsdatum\s*:?)\s*(\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}|\d{1,2}\.\d{1,2}\.\d{2})\b",
+    re.IGNORECASE,
+)
 PLATE_RE = re.compile(r"\b[A-ZÄÖÜ]{1,3}-[A-Z]{1,2}\s?\d{1,4}[EH]?\b")
+TAX_ID_RE = re.compile(
+    r"\b(Steuer-?ID|Steueridentifikationsnummer|IdNr\.?)\s*[:\-]?\s*(?:\d[\s\-]?){11}\b",
+    re.IGNORECASE,
+)
 
 NON_PUBLIC_RE = re.compile(
-    r"\b(nichtöffentlich|nicht-öffentlich|nicht öffentlich|nö-teil|vertraulich|verschwiegenheitspflicht|§\s*30\s*go)\b",
+    r"(?:"
+    r"\bnicht[\s\-]*öffentlich\w*"
+    r"|\bnö(?:\s*-\s*teil|\s+vorlage\w*|\s+sitzung\w*)?\b"
+    r"|\(\s*nö\s*\)"
+    r"|\bvertraulich\w*"
+    r"|\bverschwiegenheit\w*"
+    r"|(?:§|\bparagraf\w*)\s*(?:30|48\s*abs\.?\s*2|20|52)\b(?:\s*(?:abs\.?\s*\d+\s*)?(?:go|gemo|baygo|hgo|nkomvg|kvg|ksvg|bezvg)(?:\s*nrw|\s*bw|\s*rlp|\s*sh|\s*lsa)?)?"
+    r")",
     re.IGNORECASE,
 )
 
 
 def detect_non_public_markers(text: str) -> List[str]:
     """Detect hints that a document or text originates from a non-public (NÖ) council session."""
-    return sorted({m.group(0).strip() for m in NON_PUBLIC_RE.finditer(text or "")})
+    normalized = re.sub(r"-\s*[\r\n]+\s*", "", text or "")
+    return sorted({m.group(0).strip() for m in NON_PUBLIC_RE.finditer(normalized)})
 
 
 def anonymize_pii(text: str) -> Tuple[str, Dict[str, int]]:
-    """Mask emails, phone numbers, IBANs, salutations with names, street addresses, DOBs, and license plates."""
+    """Mask emails, phone numbers, IBANs, names (with titles, intros, sign-offs), addresses, PLZ, DOBs, plates, and tax IDs."""
     counts = {
         "emails": 0,
         "phones": 0,
@@ -133,6 +169,7 @@ def anonymize_pii(text: str) -> Tuple[str, Dict[str, int]]:
         "addresses": 0,
         "dobs": 0,
         "plates": 0,
+        "tax_ids": 0,
     }
 
     def _sub_email(_m: re.Match[str]) -> str:
@@ -152,26 +189,49 @@ def anonymize_pii(text: str) -> Tuple[str, Dict[str, int]]:
 
     def _sub_name(m: re.Match[str]) -> str:
         salutation = m.group(1)
+        captured = (m.group(2) or "").strip()
+        first_word = captured.split()[0].lower().rstrip(".,;:") if captured else ""
+        if first_word in _PUBLIC_OFFICE_TITLES:
+            return m.group(0)
         counts["names"] += 1
         return f"{salutation} [NAME GESCHWÄRZT]"
+
+    def _sub_intro(m: re.Match[str]) -> str:
+        counts["names"] += 1
+        return f"{m.group(1)} [NAME GESCHWÄRZT]"
+
+    def _sub_signoff(m: re.Match[str]) -> str:
+        captured = (m.group(2) or "").strip()
+        if any(w.lower() in _PUBLIC_OFFICE_TITLES or "fraktion" in w.lower() for w in captured.split()):
+            return m.group(0)
+        counts["names"] += 1
+        return f"{m.group(1)}[NAME GESCHWÄRZT]"
 
     def _sub_addr(_m: re.Match[str]) -> str:
         counts["addresses"] += 1
         return "[ADRESSE GESCHWÄRZT]"
 
-    def _sub_dob(_m: re.Match[str]) -> str:
+    def _sub_dob(m: re.Match[str]) -> str:
         counts["dobs"] += 1
-        return "geb. [DATUM GESCHWÄRZT]"
+        return f"{m.group(1)} [DATUM GESCHWÄRZT]"
 
     def _sub_plate(_m: re.Match[str]) -> str:
         counts["plates"] += 1
         return "[KENNZEICHEN GESCHWÄRZT]"
 
+    def _sub_tax(m: re.Match[str]) -> str:
+        counts["tax_ids"] += 1
+        return f"{m.group(1)}: [STEUER-ID GESCHWÄRZT]"
+
     cleaned = EMAIL_RE.sub(_sub_email, text or "")
     cleaned = IBAN_RE.sub(_sub_iban, cleaned)
+    cleaned = TAX_ID_RE.sub(_sub_tax, cleaned)
     cleaned = PHONE_RE.sub(_sub_phone, cleaned)
+    cleaned = PERSON_SIGNOFF_RE.sub(_sub_signoff, cleaned)
+    cleaned = PERSON_INTRO_RE.sub(_sub_intro, cleaned)
     cleaned = PERSON_SALUTATION_RE.sub(_sub_name, cleaned)
     cleaned = STREET_ADDRESS_RE.sub(_sub_addr, cleaned)
+    cleaned = PLZ_CITY_RE.sub(_sub_addr, cleaned)
     cleaned = DOB_RE.sub(_sub_dob, cleaned)
     cleaned = PLATE_RE.sub(_sub_plate, cleaned)
     return cleaned, counts
@@ -325,7 +385,7 @@ def fetch_oparl_pages(
             "publisher": "",
             "message": (
                 f"Für '{city}' ist kein öffentlicher OParl-Endpunkt hinterlegt. "
-                "Du kannst eine eigene OParl-Adresse im Fraktionsprofil eintragen oder Vorlagen direkt als PDF/Link hochladen."
+                "Sie können eine eigene Ratsportal-Adresse im Fraktionsprofil eintragen oder Vorlagen direkt als PDF/Link hochladen."
             ),
         }
 

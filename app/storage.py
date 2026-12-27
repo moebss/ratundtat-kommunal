@@ -515,7 +515,7 @@ def add_motion_comment(motion_id: int, author_name: str, body: str) -> Optional[
         return None
     txt = (body or "").strip()
     if not txt:
-        raise ValueError("Bitte gib einen Kommentar ein.")
+        raise ValueError("Bitte geben Sie einen Kommentar ein.")
     author = (author_name or "").strip()[:100] or "Fraktionsmitglied"
     fid = get_current_faction_id()
     now = dt.datetime.now().isoformat(timespec="seconds")
@@ -754,11 +754,11 @@ def create_calendar_session(data: Dict[str, Any]) -> Dict[str, Any]:
     title = str(data.get("title") or "").strip()
     session_date = str(data.get("session_date") or "").strip()
     if not title:
-        raise ValueError("Bitte gib einen Namen für die Sitzung bzw. den Ausschuss an.")
+        raise ValueError("Bitte geben Sie einen Namen für die Sitzung bzw. den Ausschuss an.")
     try:
         dt.date.fromisoformat(session_date)
     except ValueError as exc:
-        raise ValueError("Bitte gib ein gültiges Sitzungsdatum im Format JJJJ-MM-TT an.") from exc
+        raise ValueError("Bitte geben Sie ein gültiges Sitzungsdatum im Format JJJJ-MM-TT an.") from exc
     start_time = str(data.get("start_time") or "18:00").strip()
     if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", start_time):
         start_time = "18:00"
@@ -803,10 +803,30 @@ def create_calendar_session(data: Dict[str, Any]) -> Dict[str, Any]:
         return get_calendar_session(int(cur.lastrowid)) or {}
 
 
-def _enrich_session(row_dict: Dict[str, Any], motions_by_session: Dict[int, List[Dict[str, Any]]], deadline_days: int) -> Dict[str, Any]:
+def _is_sachkundig_role() -> bool:
+    try:
+        from .saas_security import get_current_tenant
+        t = get_current_tenant()
+        return bool(t.get("authenticated") and t.get("member_role") == "sachkundig")
+    except Exception:
+        return False
+
+
+def _enrich_session(
+    row_dict: Dict[str, Any],
+    motions_by_session: Dict[int, List[Dict[str, Any]]],
+    deadline_days: int,
+    filter_for_role: bool = True,
+) -> Dict[str, Any]:
     sid = int(row_dict["id"])
     attached = motions_by_session.get(sid, [])
-    agenda_items = _normalize_agenda_items(row_dict.get("agenda_json") or "[]")
+    all_agenda_items = _normalize_agenda_items(row_dict.get("agenda_json") or "[]")
+    if filter_for_role and _is_sachkundig_role():
+        agenda_items = [ag for ag in all_agenda_items if not ag.get("is_non_public")]
+        non_public_hidden_count = len(all_agenda_items) - len(agenda_items)
+    else:
+        agenda_items = all_agenda_items
+        non_public_hidden_count = 0
     attendance_notes = str(row_dict.get("attendance_notes") or "").strip()
     today = dt.date.today()
     deadline_str = ""
@@ -838,8 +858,11 @@ def _enrich_session(row_dict: Dict[str, Any], motions_by_session: Dict[int, List
     if agenda_items:
         details_parts.append("Tagesordnung & Fraktionslinie:")
         for ag in agenda_items:
-            sp = f" · Redner/in: {ag['speaker']}" if ag.get("speaker") else ""
-            details_parts.append(f"- {ag.get('top') or 'TOP'}: {ag.get('title')} [{ag.get('position')}]{sp}")
+            if ag.get("is_non_public"):
+                details_parts.append(f"- {ag.get('top') or 'TOP'}: [Nichtöffentlich § 30 GO]")
+            else:
+                sp = f" · Redner/in: {ag['speaker']}" if ag.get("speaker") else ""
+                details_parts.append(f"- {ag.get('top') or 'TOP'}: {ag.get('title')} [{ag.get('position')}]{sp}")
     if attached:
         details_parts.append("Zugeordnete Anträge / Anfragen:")
         for m in attached:
@@ -847,10 +870,14 @@ def _enrich_session(row_dict: Dict[str, Any], motions_by_session: Dict[int, List
     if row_dict.get("notes"):
         details_parts.append(f"Notizen: {row_dict['notes']}")
 
+    clean_row = {k: v for k, v in row_dict.items() if k != "agenda_json"}
+    if not filter_for_role:
+        clean_row["agenda_json"] = row_dict.get("agenda_json") or "[]"
     return {
-        **row_dict,
+        **clean_row,
         "attendance_notes": attendance_notes,
         "agenda_items": agenda_items,
+        "non_public_hidden_count": non_public_hidden_count,
         "deadline_date": deadline_str,
         "days_until_session": days_until_session,
         "days_until_deadline": days_until_deadline,
@@ -866,7 +893,7 @@ def _enrich_session(row_dict: Dict[str, Any], motions_by_session: Dict[int, List
     }
 
 
-def get_calendar_session(session_id: int) -> Optional[Dict[str, Any]]:
+def get_calendar_session(session_id: int, filter_for_role: bool = True) -> Optional[Dict[str, Any]]:
     fid = get_current_faction_id()
     prof = get_profile()
     deadline_days = int(prof.get("motion_deadline_days") or 14)
@@ -881,7 +908,7 @@ def get_calendar_session(session_id: int) -> Optional[Dict[str, Any]]:
             "SELECT id, title, motion_type, status, reference, committee FROM tracked_motions WHERE session_id = ? AND faction_id = ? ORDER BY id DESC",
             (session_id, fid),
         ).fetchall()
-    return _enrich_session(dict(row), {session_id: [dict(m) for m in m_rows]}, deadline_days)
+    return _enrich_session(dict(row), {session_id: [dict(m) for m in m_rows]}, deadline_days, filter_for_role=filter_for_role)
 
 
 def list_calendar_sessions(city: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -923,17 +950,17 @@ def delete_calendar_session(session_id: int) -> bool:
 
 
 def update_calendar_session(session_id: int, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    existing = get_calendar_session(session_id)
+    existing = get_calendar_session(session_id, filter_for_role=False)
     if not existing:
         return None
     title = str(updates.get("title") if updates.get("title") is not None else existing["title"]).strip()
     if not title:
-        raise ValueError("Bitte gib einen Namen für die Sitzung bzw. den Ausschuss an.")
+        raise ValueError("Bitte geben Sie einen Namen für die Sitzung bzw. den Ausschuss an.")
     session_date = str(updates.get("session_date") if updates.get("session_date") is not None else existing["session_date"]).strip()
     try:
         dt.date.fromisoformat(session_date)
     except ValueError as exc:
-        raise ValueError("Bitte gib ein gültiges Sitzungsdatum im Format JJJJ-MM-TT an.") from exc
+        raise ValueError("Bitte geben Sie ein gültiges Sitzungsdatum im Format JJJJ-MM-TT an.") from exc
     start_time = str(updates.get("start_time") if updates.get("start_time") is not None else existing.get("start_time", "18:00")).strip()
     if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", start_time):
         start_time = existing.get("start_time", "18:00")
@@ -944,7 +971,13 @@ def update_calendar_session(session_id: int, updates: Dict[str, Any]) -> Optiona
         updates.get("attendance_notes") if updates.get("attendance_notes") is not None else existing.get("attendance_notes", "")
     ).strip()[:500]
     if updates.get("agenda_items") is not None:
-        agenda_json = json.dumps(_normalize_agenda_items(updates["agenda_items"]), ensure_ascii=False)
+        norm_items = _normalize_agenda_items(updates["agenda_items"])
+        if _is_sachkundig_role():
+            # Sachkundige Bürger sehen keine NÖ-TOPs: öffentliche Änderungen übernehmen, bestehende NÖ-TOPs unverändert bewahren!
+            public_items = [{**ag, "is_non_public": False} for ag in norm_items if not ag.get("is_non_public")]
+            preserved_no = [ag for ag in (existing.get("agenda_items") or []) if ag.get("is_non_public")]
+            norm_items = public_items + preserved_no
+        agenda_json = json.dumps(norm_items, ensure_ascii=False)
     else:
         agenda_json = existing.get("agenda_json") or "[]"
 
@@ -1084,8 +1117,11 @@ def export_sessions_ics(city: Optional[str] = None, include_deadlines: bool = Tr
         if s.get("agenda_items"):
             desc_lines.append("Tagesordnung & Fraktionslinie:")
             for ag in s["agenda_items"]:
-                sp = f" ({ag['speaker']})" if ag.get("speaker") else ""
-                desc_lines.append(f"- {ag.get('top') or 'TOP'}: {ag.get('title')} [{ag.get('position')}]{sp}")
+                if ag.get("is_non_public"):
+                    desc_lines.append(f"- {ag.get('top') or 'TOP'}: [Nichtöffentlich § 30 GO]")
+                else:
+                    sp = f" ({ag['speaker']})" if ag.get("speaker") else ""
+                    desc_lines.append(f"- {ag.get('top') or 'TOP'}: {ag.get('title')} [{ag.get('position')}]{sp}")
         if motions:
             desc_lines.append("Zugeordnete Anträge:")
             for m in motions:
@@ -1122,7 +1158,30 @@ def export_sessions_ics(city: Optional[str] = None, include_deadlines: bool = Tr
                 pass
 
     lines.append("END:VCALENDAR")
-    return "\r\n".join(lines) + "\r\n"
+
+    def _fold_ics_line(line: str) -> str:
+        # RFC 5545 § 3.1: fold content lines exceeding 75 UTF-8 octets using CRLF + single space without splitting multi-byte chars
+        if len(line.encode("utf-8")) <= 75:
+            return line
+        chunks: List[str] = []
+        cur = ""
+        cur_bytes = 0
+        limit = 75
+        for ch in line:
+            b = len(ch.encode("utf-8"))
+            if cur_bytes + b > limit:
+                chunks.append(cur)
+                cur = ch
+                cur_bytes = b
+                limit = 74  # leading space takes 1 octet on continuation lines
+            else:
+                cur += ch
+                cur_bytes += b
+        if cur:
+            chunks.append(cur)
+        return "\r\n ".join(chunks)
+
+    return "\r\n".join(_fold_ics_line(ln) for ln in lines) + "\r\n"
 
 
 # --- Storage Stats & Optimization (Pruning + FTS5 Optimize + VACUUM) ---
@@ -1138,15 +1197,16 @@ def _db_file_bytes(path: pathlib.Path) -> int:
 
 def get_storage_stats() -> Dict[str, Any]:
     from .ris_indexer import INDEX_DB_PATH
+    fid = get_current_faction_id()
     app_bytes = _db_file_bytes(DB_PATH)
     idx_bytes = _db_file_bytes(INDEX_DB_PATH)
     total_bytes = app_bytes + idx_bytes
     with _conn() as conn:
-        dossiers_cnt = conn.execute("SELECT COUNT(*) FROM dossiers").fetchone()[0]
-        motions_cnt = conn.execute("SELECT COUNT(*) FROM tracked_motions").fetchone()[0]
-        sessions_cnt = conn.execute("SELECT COUNT(*) FROM calendar_sessions").fetchone()[0]
+        dossiers_cnt = conn.execute("SELECT COUNT(*) FROM dossiers WHERE faction_id = ?", (fid,)).fetchone()[0]
+        motions_cnt = conn.execute("SELECT COUNT(*) FROM tracked_motions WHERE faction_id = ?", (fid,)).fetchone()[0]
+        sessions_cnt = conn.execute("SELECT COUNT(*) FROM calendar_sessions WHERE faction_id = ?", (fid,)).fetchone()[0]
         try:
-            briefings_cnt = conn.execute("SELECT COUNT(*) FROM daily_briefings").fetchone()[0]
+            briefings_cnt = conn.execute("SELECT COUNT(*) FROM daily_briefings WHERE faction_id = ?", (fid,)).fetchone()[0]
         except sqlite3.OperationalError:
             briefings_cnt = 0
     return {
@@ -1162,20 +1222,23 @@ def get_storage_stats() -> Dict[str, Any]:
 
 
 def optimize_storage() -> Dict[str, Any]:
-    """Prune old history/briefings, optimize FTS5 index, and VACUUM both SQLite databases."""
+    """Prune old history/briefings for the current faction, optimize FTS5 index, and VACUUM both SQLite databases."""
     from .ris_indexer import INDEX_DB_PATH
+    fid = get_current_faction_id()
     before_bytes = _db_file_bytes(DB_PATH) + _db_file_bytes(INDEX_DB_PATH)
     pruned_dossiers = 0
     pruned_briefings = 0
 
     with _conn() as conn:
         cur1 = conn.execute(
-            "DELETE FROM dossiers WHERE id NOT IN (SELECT id FROM dossiers ORDER BY id DESC LIMIT 10)"
+            "DELETE FROM dossiers WHERE faction_id = ? AND id NOT IN (SELECT id FROM dossiers WHERE faction_id = ? ORDER BY id DESC LIMIT 10)",
+            (fid, fid),
         )
         pruned_dossiers = cur1.rowcount or 0
         try:
             cur2 = conn.execute(
-                "DELETE FROM daily_briefings WHERE id NOT IN (SELECT id FROM daily_briefings ORDER BY id DESC LIMIT 20)"
+                "DELETE FROM daily_briefings WHERE faction_id = ? AND id NOT IN (SELECT id FROM daily_briefings WHERE faction_id = ? ORDER BY id DESC LIMIT 20)",
+                (fid, fid),
             )
             pruned_briefings = cur2.rowcount or 0
         except sqlite3.OperationalError:
@@ -1212,7 +1275,7 @@ VALID_CONTACT_CATEGORIES = ("fraktion", "sachkundig", "verwaltung", "presse_vere
 def create_contact(data: Dict[str, Any]) -> Dict[str, Any]:
     name = str(data.get("name") or "").strip()
     if not name:
-        raise ValueError("Bitte gib einen Namen für den Kontakt oder die Stelle an.")
+        raise ValueError("Bitte geben Sie einen Namen für den Kontakt oder die Stelle an.")
     cat = str(data.get("category") or "fraktion").strip().lower()
     if cat not in VALID_CONTACT_CATEGORIES:
         cat = "fraktion"
@@ -1282,7 +1345,7 @@ def update_contact(contact_id: int, updates: Dict[str, Any]) -> Optional[Dict[st
         return None
     name = str(updates.get("name") if updates.get("name") is not None else existing["name"]).strip()
     if not name:
-        raise ValueError("Bitte gib einen Namen für den Kontakt an.")
+        raise ValueError("Bitte geben Sie einen Namen für den Kontakt an.")
     cat = str(updates.get("category") if updates.get("category") is not None else existing["category"]).strip().lower()
     if cat not in VALID_CONTACT_CATEGORIES:
         cat = existing["category"]
@@ -1344,7 +1407,7 @@ def list_tasks(include_done: bool = True, session_id: Optional[int] = None) -> L
 def create_task(data: Dict[str, Any]) -> Dict[str, Any]:
     title = str(data.get("title") or "").strip()
     if not title:
-        raise ValueError("Bitte beschreibe kurz die Aufgabe.")
+        raise ValueError("Bitte beschreiben Sie kurz die Aufgabe.")
     fid = get_current_faction_id()
     now = dt.datetime.now().isoformat(timespec="seconds")
     due = str(data.get("due_date") or "").strip()[:20]
@@ -1374,7 +1437,7 @@ def update_task(task_id: int, updates: Dict[str, Any]) -> Optional[Dict[str, Any
         ed = dict(existing)
         title = str(updates.get("title") if updates.get("title") is not None else ed["title"]).strip()[:240]
         if not title:
-            raise ValueError("Bitte gib einen Text für die Aufgabe an.")
+            raise ValueError("Bitte geben Sie einen Text für die Aufgabe an.")
         assignee = str(updates.get("assignee") if updates.get("assignee") is not None else ed["assignee"]).strip()[:120]
         due_date = str(updates.get("due_date") if updates.get("due_date") is not None else ed["due_date"]).strip()[:20]
         done_val = int(bool(updates["done"])) if updates.get("done") is not None else int(ed["done"])

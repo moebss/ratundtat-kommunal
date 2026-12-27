@@ -666,7 +666,7 @@ def index_manifesto_pdf(
         "indexed_pages": count,
         "total_pdf_pages": extracted.get("page_count", count),
         "title": f"Wahlprogramm {fac} ({filename})",
-        "message": f"Wahlprogramm „{filename}“ ({count} Seiten) in eurer Wissensdatenbank gespeichert und mit Anträgen & Vorlagen verknüpft.",
+        "message": f"Wahlprogramm „{filename}“ ({count} Seiten) in Ihren Unterlagen gespeichert und mit Anträgen & Vorlagen verknüpft.",
     }
 
 
@@ -809,7 +809,7 @@ def get_document_checklist(city: str = "") -> Dict[str, Any]:
         {
             "id": "wahlprogramm",
             "title": "Wahlprogramm / Koalitionsvertrag",
-            "why": "Eure eigenen Ziele, Versprechen und roten Linien — damit Anträge und Reden immer zu eurer politischen Linie passen.",
+            "why": "Ihre eigenen Ziele, Versprechen und roten Linien — damit Anträge und Reden immer zu Ihrer politischen Linie passen.",
             "example": "z. B. Kommunalwahlprogramm, Kooperationsvereinbarung oder Fraktions-Leitbild als PDF",
             "priority": "Sehr wichtig",
         },
@@ -823,7 +823,7 @@ def get_document_checklist(city: str = "") -> Dict[str, Any]:
         {
             "id": "fachkonzept",
             "title": "Fachkonzepte & kommunale Pläne",
-            "why": "Liefert belastbare Zahlen und Prioritäten der Verwaltung, auf die ihr euch in Anträgen direkt berufen könnt.",
+            "why": "Liefert belastbare Zahlen und Prioritäten der Verwaltung, auf die Sie sich in Anträgen direkt berufen können.",
             "example": "z. B. Schulentwicklungsplan, Klimaschutzkonzept, Radverkehrskonzept, Feuerwehrbedarfsplan",
             "priority": "Wichtig",
         },
@@ -963,7 +963,7 @@ def save_draft_to_library(
     return {
         "saved": bool(ok),
         "title": f"{label}: {t_clean}",
-        "message": f"„{label}: {t_clean}“ dauerhaft in eurer Bibliothek gespeichert (mit Querverweisen durchsuchbar).",
+        "message": f"„{label}: {t_clean}“ dauerhaft in Ihren Unterlagen gespeichert (mit Querverweisen durchsuchbar).",
     }
 
 

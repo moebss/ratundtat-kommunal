@@ -84,6 +84,15 @@ def _conn() -> sqlite3.Connection:
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS faction_settings (
+            faction_id TEXT PRIMARY KEY,
+            settings_json TEXT NOT NULL DEFAULT '{}',
+            updated_at TEXT NOT NULL DEFAULT ''
+        )
+        """
+    )
     return conn
 
 
@@ -107,25 +116,65 @@ def _make_invite_code(name: str) -> str:
     return f"{prefix}-{secrets.token_hex(3).upper()}"
 
 
-# --- General App Settings & Supabase Connection ---
+# --- General App Settings (Global Auth/Supabase) & Tenant-Isolated Faction Preferences ---
 
-def get_app_settings(mask_secrets: bool = True) -> Dict[str, Any]:
+_FACTION_SCOPED_SETTING_KEYS = (
+    "default_framing",
+    "default_auto_archive",
+    "default_auto_save_pdf",
+    "default_llm_provider",
+    "compact_ui",
+    "font_scale",
+)
+_GLOBAL_SERVER_SETTING_KEYS = (
+    "auth_mode",
+    "supabase_url",
+    "supabase_anon_key",
+)
+
+
+def _active_faction_id(explicit_fid: Optional[str] = None) -> str:
+    if explicit_fid:
+        return explicit_fid.strip() or "local-demo"
+    try:
+        from .saas_security import get_current_faction_id
+        return get_current_faction_id()
+    except Exception:
+        return "local-demo"
+
+
+def get_app_settings(mask_secrets: bool = True, faction_id: Optional[str] = None) -> Dict[str, Any]:
+    fid = _active_faction_id(faction_id)
     with _conn() as conn:
         row = conn.execute("SELECT settings_json, updated_at FROM app_settings WHERE id = 1").fetchone()
-    stored = json.loads(row["settings_json"]) if row else {}
-    merged = {**DEFAULT_APP_SETTINGS, **{k: v for k, v in stored.items() if k in DEFAULT_APP_SETTINGS}}
+        frow = conn.execute("SELECT settings_json, updated_at FROM faction_settings WHERE faction_id = ?", (fid,)).fetchone()
+    global_stored = json.loads(row["settings_json"]) if row else {}
+    faction_stored = json.loads(frow["settings_json"]) if frow else {}
+
+    merged = dict(DEFAULT_APP_SETTINGS)
+    for k in _GLOBAL_SERVER_SETTING_KEYS:
+        if k in global_stored:
+            merged[k] = global_stored[k]
+    # Fallback to global_stored only for local-demo legacy installs if faction_settings not yet written
+    for k in _FACTION_SCOPED_SETTING_KEYS:
+        if k in faction_stored:
+            merged[k] = faction_stored[k]
+        elif fid == "local-demo" and k in global_stored:
+            merged[k] = global_stored[k]
+
     merged["has_supabase_key"] = bool((merged.get("supabase_anon_key") or "").strip())
     merged["supabase_configured"] = bool(
         (merged.get("supabase_url") or "").strip() and merged["has_supabase_key"]
     )
     if mask_secrets:
         merged["supabase_anon_key"] = ""
-    merged["updated_at"] = row["updated_at"] if row else ""
+    merged["updated_at"] = (frow["updated_at"] if frow else "") or (row["updated_at"] if row else "")
     return merged
 
 
-def save_app_settings(data: Dict[str, Any]) -> Dict[str, Any]:
-    cur = get_app_settings(mask_secrets=False)
+def save_app_settings(data: Dict[str, Any], faction_id: Optional[str] = None) -> Dict[str, Any]:
+    fid = _active_faction_id(faction_id)
+    cur = get_app_settings(mask_secrets=False, faction_id=fid)
     merged = {**cur}
     for k in DEFAULT_APP_SETTINGS:
         if k in data and data[k] is not None:
@@ -142,18 +191,29 @@ def save_app_settings(data: Dict[str, Any]) -> Dict[str, Any]:
         merged["font_scale"] = "normal"
 
     now = dt.datetime.now().isoformat(timespec="seconds")
-    payload = {k: merged[k] for k in DEFAULT_APP_SETTINGS}
+    global_payload = {k: merged[k] for k in _GLOBAL_SERVER_SETTING_KEYS}
+    faction_payload = {k: merged[k] for k in _FACTION_SCOPED_SETTING_KEYS}
     with _conn() as conn:
+        # Only overwrite server-wide auth/supabase config if caller explicitly sent global keys
+        if any(k in data for k in (*_GLOBAL_SERVER_SETTING_KEYS, "clear_supabase_key")):
+            conn.execute(
+                """
+                INSERT INTO app_settings (id, settings_json, updated_at)
+                VALUES (1, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = excluded.updated_at
+                """,
+                (json.dumps(global_payload, ensure_ascii=False), now),
+            )
         conn.execute(
             """
-            INSERT INTO app_settings (id, settings_json, updated_at)
-            VALUES (1, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = excluded.updated_at
+            INSERT INTO faction_settings (faction_id, settings_json, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(faction_id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = excluded.updated_at
             """,
-            (json.dumps(payload, ensure_ascii=False), now),
+            (fid, json.dumps(faction_payload, ensure_ascii=False), now),
         )
         conn.commit()
-    return get_app_settings(mask_secrets=True)
+    return get_app_settings(mask_secrets=True, faction_id=fid)
 
 
 # --- Optional Supabase GoTrue Verification ---
@@ -406,7 +466,7 @@ def remove_faction_member(token: str, target_user_id: str) -> Dict[str, Any]:
     """Remove a departing member from the faction and immediately revoke all their active sessions."""
     ctx = _require_faction_admin(token)
     if target_user_id == ctx["user"]["id"]:
-        raise ValueError("Du kannst dich nicht selbst entfernen.")
+        raise ValueError("Sie können sich nicht selbst entfernen.")
     fid = ctx["faction"]["id"]
     with _conn() as conn:
         target = conn.execute(
@@ -435,7 +495,7 @@ def change_user_password(token: str, current_password: str, new_password: str) -
     """Verify current password, store new PBKDF2-SHA256 hash, and revoke other active sessions of this user."""
     ctx = get_session_context(token)
     if not ctx.get("authenticated") or not ctx.get("user"):
-        raise PermissionError("Bitte melde dich zuerst an, um dein Passwort zu ändern.")
+        raise PermissionError("Bitte melden Sie sich zuerst an, um Ihr Passwort zu ändern.")
     if len(new_password or "") < 6:
         raise ValueError("Das neue Passwort muss mindestens 6 Zeichen lang sein.")
     uid = ctx["user"]["id"]

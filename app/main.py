@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import pathlib
+import re
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -377,6 +378,7 @@ class VorlageAnalyzeRequest(BaseModel):
     filename: str = ""
     pdf_base64: str = ""
     raw_text: str = ""
+    is_non_public: bool = False
     use_profile: bool = True
     llm_config: Optional[Dict[str, Any]] = None
 
@@ -865,9 +867,31 @@ def api_library_checklist(city: str = "") -> Dict[str, Any]:
     return get_document_checklist(city=city)
 
 
+def _infer_pdf_category_from_filename(filename: str, fallback: str = "sitzungsvorlage") -> str:
+    low = (filename or "").lower()
+    if any(k in low for k in ("vorlage", "drucksache", "tagesordnung", "einladung")) or re.search(r"\bds[\s_\-]?\d", low):
+        return "sitzungsvorlage"
+    if any(k in low for k in ("haushalt", "stellenplan", "etat", "nachtragshaushalt")):
+        return "haushalt"
+    if any(k in low for k in ("wahlprogramm", "koalition", "leitbild", "programm")):
+        return "wahlprogramm"
+    if any(k in low for k in ("satzung", "geschäftsordnung", "geschaeftsordnung", "gescho", "hauptsatzung")):
+        return "geschaeftsordnung"
+    if any(k in low for k in ("konzept", "entwicklungsplan", "verkehrsplan", "klimaplan")):
+        return "fachkonzept"
+    if any(k in low for k in ("antrag", "beschluss", "niederschrift", "protokoll")):
+        return "beschluss"
+    return fallback
+
+
 @app.post("/api/library/upload-typed-pdf")
 def api_library_upload_typed_pdf(req: TypedPdfUploadRequest) -> Dict[str, Any]:
-    cat = (req.category or "sonstiges").strip().lower()
+    cat = (req.category or "auto").strip().lower()
+    if cat in ("", "auto"):
+        cat = _infer_pdf_category_from_filename(req.filename, fallback="sitzungsvorlage")
+    elif cat == "haushalt" and re.search(r"(?:vorlage|drucksache|\bds[\s_\-]?\d)", (req.filename or ""), re.IGNORECASE):
+        # Schutz vor versehentlicher Fehl-Ablage einer Sitzungsvorlage als Haushaltsplan
+        cat = "sitzungsvorlage"
     try:
         if cat == "haushalt":
             entity = (req.entity_name or req.city or "Kommune").strip()
@@ -984,6 +1008,10 @@ def api_update_tracker(motion_id: int, req: TrackedMotionUpdateRequest) -> Dict[
 
 @app.delete("/api/tracker/{motion_id}")
 def api_delete_tracker(motion_id: int) -> Dict[str, Any]:
+    try:
+        require_admin_role()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     if not delete_tracked_motion(motion_id):
         raise HTTPException(status_code=404, detail="Vorgang im Tracker nicht gefunden.")
     return {"deleted": True}
@@ -1161,6 +1189,10 @@ def api_weekly_overview() -> Dict[str, Any]:
 @app.get("/api/backup/handover.zip")
 def api_backup_handover_zip() -> Response:
     """Create a 100% human-readable handover ZIP (Word report + Excel-CSV tables + ICS calendar)."""
+    try:
+        require_admin_role()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     import csv as _csv
     import datetime as _dt
     import io as _io
@@ -1522,6 +1554,10 @@ def api_calendar_update_session(session_id: int, req: CalendarSessionUpdateReque
 
 @app.delete("/api/calendar/sessions/{session_id}")
 def api_calendar_delete_session(session_id: int) -> Dict[str, Any]:
+    try:
+        require_admin_role()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     if not delete_calendar_session(session_id):
         raise HTTPException(status_code=404, detail="Sitzung nicht gefunden.")
     return {"deleted": True}
@@ -1710,7 +1746,7 @@ def api_add_quicklink(req: QuicklinkAddRequest) -> Dict[str, Any]:
     lbl = (req.label or "").strip()[:80]
     url = (req.url or "").strip()[:400]
     if not lbl or not url.startswith(("http://", "https://")):
-        raise HTTPException(status_code=400, detail="Bitte gib einen Namen und eine gültige Internetadresse (https://…) an.")
+        raise HTTPException(status_code=400, detail="Bitte geben Sie einen Namen und eine gültige Internetadresse (https://…) an.")
     prof = get_profile()
     ext = dict(prof.get("extended") or {})
     cur = list(ext.get("quicklinks") or [])
@@ -1787,6 +1823,11 @@ class DemoShowcaseRequest(BaseModel):
 
 @app.post("/api/demo/seed-showcase")
 def api_demo_seed_showcase(req: DemoShowcaseRequest) -> Dict[str, Any]:
+    if req.force:
+        try:
+            require_admin_role()
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
     return seed_showcase_demo(force=req.force)
 
 
@@ -1864,6 +1905,10 @@ def api_storage_stats() -> Dict[str, Any]:
 
 @app.post("/api/storage/optimize")
 def api_storage_optimize() -> Dict[str, Any]:
+    try:
+        require_admin_role()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     return optimize_storage()
 
 

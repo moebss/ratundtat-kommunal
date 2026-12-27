@@ -43,7 +43,7 @@ def fetch_bundestag_dip_papers(
             "items": [],
             "message": (
                 "Für die Live-Abfrage der Bundestags-DIP-API (search.dip.bundestag.de/api/v1/drucksache) "
-                "bitte deinen kostenlosen DIP-API-Key eintragen (oder Bundesdrucksachen/Bundeshaushalt per PDF/URL hinterlegen)."
+                "bitte Ihren kostenlosen DIP-API-Key eintragen (oder Bundesdrucksachen/Bundeshaushalt per PDF/URL hinterlegen)."
             ),
         }
 

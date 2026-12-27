@@ -1,11 +1,24 @@
 /* Frontend controller for RatUndTat – Kommunaler Fraktions-Agent */
 
-// Automatically attach logged-in X-Session-Token to all /api/* requests for strict tenant isolation
+// Automatically attach logged-in X-Session-Token to all /api/* requests, normalize FastAPI 422 error arrays, and handle expired sessions cleanly
 (() => {
   const origFetch = window.fetch.bind(window);
-  window.fetch = (input, init = {}) => {
+  const FIELD_LABELS_DE = {
+    city: "Kommune",
+    topic: "Thema",
+    title: "Titel",
+    name: "Name",
+    email: "E-Mail-Adresse",
+    password: "Passwort",
+    inquiry_text: "Bürgeranfrage",
+    body: "Text",
+    url: "Internetadresse",
+    session_date: "Sitzungsdatum",
+  };
+  window.fetch = async (input, init = {}) => {
     const urlStr = typeof input === "string" ? input : (input && input.url) || "";
-    if (urlStr.startsWith("/api/")) {
+    const isApi = urlStr.startsWith("/api/") || urlStr.includes("/api/");
+    if (isApi) {
       const tok = localStorage.getItem("ratspilot_token") || "";
       if (tok) {
         const hdrs = new Headers(init.headers || {});
@@ -13,7 +26,33 @@
         init = { ...init, headers: hdrs };
       }
     }
-    return origFetch(input, init);
+    const resp = await origFetch(input, init);
+    if (isApi && !resp.ok) {
+      if (resp.status === 401 && localStorage.getItem("ratspilot_token") && !urlStr.includes("/api/auth/login")) {
+        localStorage.removeItem("ratspilot_token");
+        try {
+          localStorage.removeItem("ratspilot_draft_autosave_v1");
+        } catch (_) {}
+      }
+      const origJson = resp.json.bind(resp);
+      resp.json = async () => {
+        const data = await origJson();
+        if (data && Array.isArray(data.detail)) {
+          const human = data.detail
+            .map((e) => {
+              const field = Array.isArray(e.loc) ? e.loc[e.loc.length - 1] : "";
+              const lbl = FIELD_LABELS_DE[field] || field || "Eingabe";
+              return `${lbl}: ${e.msg === "field required" || e.msg === "Field required" ? "Pflichtfeld fehlt" : (e.msg || "ungültig")}`;
+            })
+            .join(" · ");
+          data.detail = `Bitte prüfen Sie Ihre Angaben (${human}).`;
+        } else if (data && data.detail && typeof data.detail === "object") {
+          data.detail = JSON.stringify(data.detail);
+        }
+        return data;
+      };
+    }
+    return resp;
   };
 })();
 
@@ -653,12 +692,20 @@ function inlineNodesToMd(node) {
       const tag = ch.tagName.toUpperCase();
       if (tag === "BR") {
         out += "\n";
+      } else if (tag === "HR") {
+        out += "\n\n---\n\n";
+      } else if (tag === "DIV" || tag === "P") {
+        const inner = inlineNodesToMd(ch).trim();
+        if (inner) out += (out && !out.endsWith("\n") ? "\n\n" : "") + inner;
       } else if (tag === "STRONG" || tag === "B") {
         const inner = inlineNodesToMd(ch).trim();
         out += inner ? `**${inner}**` : "";
       } else if (tag === "EM" || tag === "I") {
         const inner = inlineNodesToMd(ch).trim();
         out += inner ? `*${inner}*` : "";
+      } else if (tag === "CODE") {
+        const inner = (ch.textContent || "").trim();
+        out += inner.startsWith("[OFFEN") ? `\`${inner}\`` : inner;
       } else {
         out += inlineNodesToMd(ch);
       }
@@ -670,7 +717,7 @@ function inlineNodesToMd(node) {
 function htmlViewerToMarkdown(viewerEl) {
   if (!viewerEl) return "";
   const blocks = [];
-  viewerEl.childNodes.forEach((node) => {
+  const walkBlock = (node) => {
     if (node.nodeType === 3) {
       const t = (node.nodeValue || "").trim();
       if (t) blocks.push(t);
@@ -678,7 +725,9 @@ function htmlViewerToMarkdown(viewerEl) {
     }
     if (node.nodeType !== 1) return;
     const tag = node.tagName.toUpperCase();
-    if (tag === "H1" || tag === "H2") {
+    if (tag === "HR") {
+      blocks.push("---");
+    } else if (tag === "H1" || tag === "H2") {
       const t = inlineNodesToMd(node).trim();
       if (t) blocks.push(`# ${t}`);
     } else if (tag === "H3") {
@@ -687,6 +736,13 @@ function htmlViewerToMarkdown(viewerEl) {
     } else if (tag === "H4") {
       const t = inlineNodesToMd(node).trim();
       if (t) blocks.push(`### ${t}`);
+    } else if (tag === "BLOCKQUOTE") {
+      const lines = inlineNodesToMd(node)
+        .split(/\r?\n/)
+        .map((ln) => ln.trim())
+        .filter(Boolean)
+        .map((ln) => `> ${ln}`);
+      if (lines.length) blocks.push(lines.join("\n"));
     } else if (tag === "UL") {
       const lis = Array.from(node.querySelectorAll(":scope > li"))
         .map((li) => `- ${inlineNodesToMd(li).trim()}`)
@@ -697,12 +753,15 @@ function htmlViewerToMarkdown(viewerEl) {
         .map((li, i) => `${i + 1}. ${inlineNodesToMd(li).trim()}`)
         .filter((x) => x.length > 3);
       if (lis.length) blocks.push(lis.join("\n"));
+    } else if (tag === "DIV" && Array.from(node.children).some((c) => /^(DIV|P|H[1-4]|UL|OL|HR|BLOCKQUOTE)$/i.test(c.tagName))) {
+      node.childNodes.forEach(walkBlock);
     } else {
       const t = inlineNodesToMd(node).trim();
       if (t) blocks.push(t);
     }
-  });
-  return blocks.join("\n\n").trim();
+  };
+  viewerEl.childNodes.forEach(walkBlock);
+  return blocks.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 function syncInlineViewerToState() {
@@ -1304,12 +1363,16 @@ async function init() {
     }
   }
 
+  let currentActiveMode = "uebersicht";
+
   function activateMode(rawMode) {
     let mode = rawMode || "uebersicht";
     if (mode === "haushalt") {
       activeLibCategory = "haushalt";
       mode = "bibliothek";
     }
+    const prevMode = currentActiveMode;
+    currentActiveMode = mode;
     const navGrp = modeToNavGroup[mode] || "uebersicht";
     document.querySelectorAll(".group-btn[data-nav-group]").forEach((g) => {
       g.classList.toggle("active", g.getAttribute("data-nav-group") === navGrp);
@@ -1336,6 +1399,9 @@ async function init() {
     ].forEach((m) => {
       if (el(`mode-${m}`)) el(`mode-${m}`).classList.toggle("hidden", m !== mode);
     });
+    if (prevMode !== mode) {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }
     if (mode === "uebersicht" && typeof refreshWeeklyOverview === "function") refreshWeeklyOverview();
     if (mode === "kalender" && typeof refreshCalendarView === "function") refreshCalendarView();
     if (mode === "tracker") refreshTrackerList();
@@ -2078,6 +2144,7 @@ async function init() {
         }
       }
       localStorage.removeItem("ratspilot_token");
+      clearDraftAutosave();
     }
     if (sessionStorage.getItem("ratspilot_guest") === "1") {
       showAppShell(false);
@@ -3407,12 +3474,12 @@ async function init() {
             </div>
             <div class="cal-agenda-subgrid">
               <input type="text" class="compact-control" data-ag-field="speaker" list="factionPeopleSuggestions" value="${escapeHtml(ag.speaker || "")}" placeholder="Redner/in …" aria-label="Redner oder Rednerin" />
-              <input type="text" class="compact-control" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksache" aria-label="Drucksachen-Nummer" />
-              <input type="text" class="compact-control" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte für den Ratssaal (optional) …" aria-label="Kernpunkte" />
-              <label class="checkbox-row" style="margin:0;color:var(--danger-ink);white-space:nowrap;" title="Nichtöffentlicher Teil">
+              <input type="text" class="compact-control" data-ag-field="ref" value="${escapeHtml(ag.ref || "")}" placeholder="Drucksachen-Nr." aria-label="Drucksachen-Nummer" />
+              <label class="checkbox-row" style="margin:0;color:var(--danger-ink);white-space:nowrap;" title="Nichtöffentlicher Teil (§ 30 GO)">
                 <input type="checkbox" data-ag-field="is_non_public" ${ag.is_non_public ? "checked" : ""} /> NÖ
               </label>
               <button type="button" class="btn-link" data-ag-check-vorlage style="white-space:nowrap;">Vorlage prüfen →</button>
+              <input type="text" class="compact-control" data-ag-field="notes" value="${escapeHtml(ag.notes || "")}" placeholder="Kernpunkte &amp; Argumente für den Ratssaal (optional) …" aria-label="Kernpunkte" />
             </div>
           </div>
         </details>`;
@@ -4049,7 +4116,7 @@ async function init() {
         escapeHtml(it.committee || "Gremium"),
         it.owner ? escapeHtml(it.owner) : "",
         it.reference ? escapeHtml(it.reference) : "",
-        it.followup_date ? `WV: ${escapeHtml(formatDateDe(it.followup_date))}` : "",
+        it.followup_date ? `Wiedervorlage: ${escapeHtml(formatDateDe(it.followup_date))}` : "",
       ].filter(Boolean);
 
       const nextStage = ["Entwurf", "In Abstimmung", "Freigegeben"].includes(it.status)
@@ -4066,7 +4133,7 @@ async function init() {
           <span class="${dl.cls}">${dl.text}</span>
         </div>
         <strong class="tr-card-title">${escapeHtml(it.title)}</strong>
-        <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} Komm.` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
+        <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} ${comments.length === 1 ? "Kommentar" : "Kommentare"}` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
         ${
           nextStage
             ? `<div class="tr-card-advance-row">
@@ -5208,6 +5275,7 @@ async function init() {
           filename: state.vorlagePdfFilename,
           pdf_base64: state.vorlagePdfBase64,
           raw_text: el("vorlageTextInput").value.trim(),
+          is_non_public: el("vorlageIsNonPublic") ? el("vorlageIsNonPublic").checked : false,
           use_profile: el("useProfileCheckbox").checked,
         }),
       });
@@ -5868,6 +5936,9 @@ async function init() {
         genMsg.textContent = "Bitte geben Sie zuerst oben ein Thema oder Anliegen ein (z. B. „Schatten an Bushaltestellen“).";
         genMsg.classList.add("error");
         genMsg.classList.remove("hidden");
+      }
+      if (typeof showGlobalToast === "function") {
+        showGlobalToast("Bitte geben Sie zuerst ein Thema oder Anliegen ein.", true);
       }
       el("topicInput").focus();
       return;
@@ -6853,14 +6924,42 @@ async function init() {
       .join(",");
   }
 
+  function markdownToPlainMailText(md) {
+    return String(md || "")
+      .replace(/\r\n/g, "\n")
+      .replace(/^#{1,4}\s+(.+)$/gm, (_, h) => h.trim().toUpperCase())
+      .replace(/^\s*---\s*$/gm, "────────────────────────────────────────")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/\*([^*]+)\*/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/^>\s?/gm, "» ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
   function openMailClient({ to = "", subject = "", body = "" }) {
-    const cleanBody = String(body || "").replace(/[#*`]/g, "").trim();
-    const maxLen = 1750;
-    const finalBody =
-      cleanBody.length > maxLen
-        ? cleanBody.slice(0, maxLen) + "\n\n[… gekürzt – bitte das exportierte Word-Dokument (.docx) anhängen]"
-        : cleanBody;
-    const href = `mailto:${encodeURIComponent(to).replace(/%2C/g, ",")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(finalBody)}`;
+    const cleanBody = markdownToPlainMailText(body);
+    const encTo = encodeURIComponent(to).replace(/%2C/g, ",");
+    const encSubj = encodeURIComponent(subject);
+    const prefix = `mailto:${encTo}?subject=${encSubj}&body=`;
+    const maxHrefBytes = 1900; // Sicher unter dem Windows-/Outlook-Limit (~2.048 Zeichen)
+
+    let finalBody = cleanBody;
+    let href = prefix + encodeURIComponent(finalBody);
+    if (href.length > maxHrefBytes) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cleanBody).catch(() => {});
+      }
+      const notice =
+        "\n\n[Hinweis: Vollständiger Text wurde automatisch in Ihre Zwischenablage kopiert — bitte mit Strg+V einfügen oder Word-Datei (.docx) anhängen.]";
+      let cut = Math.min(cleanBody.length, 750);
+      while (cut > 120 && (prefix + encodeURIComponent(cleanBody.slice(0, cut) + notice)).length > maxHrefBytes) {
+        cut -= 60;
+      }
+      finalBody = cleanBody.slice(0, cut).trim() + notice;
+      href = prefix + encodeURIComponent(finalBody);
+      showGlobalToast("Langer E-Mail-Text wurde vollständig in Ihre Zwischenablage kopiert (Strg+V im E-Mail-Programm).");
+    }
     window.location.href = href;
   }
 
@@ -6941,25 +7040,29 @@ async function init() {
     return { markdown: lines.join("\n"), meta: { city, council_type: council, faction_name: faction, topic: "Einladung zur Fraktionssitzung" } };
   }
 
-  if (el("btnPrepFactionMeeting")) {
-    el("btnPrepFactionMeeting").addEventListener("click", () => {
-      withBusyButton(el("btnPrepFactionMeeting"), "Erstelle Word …", async () => {
-        const doc = await buildFactionMeetingMarkdown();
-        await triggerDocxDownload(doc.markdown, doc.meta, "fraktionssitzung-einladung");
+  ["btnPrepFactionMeeting", "btnPrepFactionMeetingCal"].forEach((bid) => {
+    if (el(bid)) {
+      el(bid).addEventListener("click", () => {
+        withBusyButton(el(bid), "Erstelle Word …", async () => {
+          const doc = await buildFactionMeetingMarkdown();
+          await triggerDocxDownload(doc.markdown, doc.meta, "fraktionssitzung-einladung");
+        });
       });
-    });
-  }
+    }
+  });
 
-  if (el("btnMailFactionMeeting")) {
-    el("btnMailFactionMeeting").addEventListener("click", async () => {
-      const doc = await buildFactionMeetingMarkdown();
-      openMailClient({
-        to: getFactionEmails(),
-        subject: `${doc.meta.faction_name}: Einladung & Tagesordnung zur Fraktionssitzung`,
-        body: doc.markdown,
+  ["btnMailFactionMeeting", "btnMailFactionMeetingCal"].forEach((bid) => {
+    if (el(bid)) {
+      el(bid).addEventListener("click", async () => {
+        const doc = await buildFactionMeetingMarkdown();
+        openMailClient({
+          to: getFactionEmails(),
+          subject: `${doc.meta.faction_name}: Einladung & Tagesordnung zur Fraktionssitzung`,
+          body: doc.markdown,
+        });
       });
-    });
-  }
+    }
+  });
 
   // --- 1-KLICK BEISPIELE IN „SCHREIBEN & PRÜFEN“ ---
   const EXAMPLE_ANTRAEGE = {

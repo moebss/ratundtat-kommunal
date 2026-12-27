@@ -33,7 +33,7 @@ COST_KEYWORDS = (
 )
 DEADLINE_KEYWORDS = (
     "frist", "termin", "bindungsfrist", "stichtag", "spätestens", "bis zum",
-    "vergabe", "inkrafttreten", "abruf", "förderzeitraum", "bewilligungszeitraum",
+    "inkrafttreten", "abruf", "förderzeitraum", "bewilligungszeitraum", "baubeginn", "fertigstellung",
 )
 DECISION_KEYWORDS = (
     "beschlussvorschlag", "beschlussentwurf", "beschließt", "wird beauftragt",
@@ -65,6 +65,8 @@ def analyze_vorlage(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     pages: List[Dict[str, Any]] = []
     non_public_markers: List[str] = []
+    if bool(payload.get("is_non_public")):
+        non_public_markers.append("Nichtöffentlich (§ 30 GO)")
     pii_redacted_total = 0
 
     pdf_b64 = (payload.get("pdf_base64") or "").strip()
@@ -89,6 +91,9 @@ def analyze_vorlage(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     non_public_markers = sorted(set(non_public_markers))
     full_text_lower = " ".join(p["text"].lower() for p in pages)
+    full_text_norm = (
+        full_text_lower.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+    )
 
     decision_points: List[Dict[str, Any]] = []
     financial_findings: List[Dict[str, Any]] = []
@@ -163,7 +168,7 @@ def analyze_vorlage(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "detail": "Es werden zwar Ausgaben genannt, aber keine laufenden Betriebs-, Personal- oder Unterhaltungskosten dargestellt.",
             }
         )
-    if not any(w in full_text_lower for w in ("förder", "zuschuss", "zuwendung", "kofinanzierung")):
+    if not any(w in full_text_lower or w in full_text_norm for w in ("förder", "foerder", "zuschuss", "zuwendung", "kofinanzierung")):
         risk_flags.append(
             {
                 "severity": "mittel",
@@ -171,7 +176,26 @@ def analyze_vorlage(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "detail": "Die Vorlage enthält keinen Hinweis darauf, ob Landes-, Bundes- oder EU-Förderprogramme geprüft wurden.",
             }
         )
-    if any(w in full_text_lower for w in ("überplanmäßig", "außerplanmäßig", "haushaltssicherung")):
+    if any(
+        w in full_text_lower or w in full_text_norm
+        for w in (
+            "ohne erneute ausschreibung",
+            "ohne ausschreibung",
+            "freihändig",
+            "freihaendig",
+            "direktvergabe",
+            "dringlichkeitsentscheidung",
+            "eilentscheidung",
+        )
+    ):
+        risk_flags.append(
+            {
+                "severity": "hoch",
+                "title": "Vergabe- bzw. Dringlichkeitsverfahren kritisch prüfen",
+                "detail": "Die Vorlage sieht eine Vergabe ohne reguläre Ausschreibung oder eine Dringlichkeitsentscheidung vor — vergaberechtliche Begründung und Vergleichsangebote im Ausschuss nachfordern.",
+            }
+        )
+    if any(w in full_text_lower or w in full_text_norm for w in ("überplanmäßig", "ueberplanmaessig", "außerplanmäßig", "ausserplanmaessig", "haushaltssicherung")):
         risk_flags.append(
             {
                 "severity": "hoch",
@@ -200,7 +224,12 @@ def analyze_vorlage(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     budget_comparison: List[Dict[str, Any]] = []
     related_archive: List[Dict[str, Any]] = []
+    self_fname = (payload.get("filename") or "").strip().lower()
+    self_title_low = (vorlage_title or "").strip().lower()
     for h in all_archive_hits:
+        h_title_low = (h.get("title") or "").strip().lower()
+        if (self_fname and self_fname in h_title_low) or (len(self_title_low) >= 8 and self_title_low == h_title_low):
+            continue
         excerpt = h.get("excerpt") or ""
         if h.get("is_budget") or "haushalt" in (h.get("title") or "").lower():
             if len(budget_comparison) < 4:

@@ -39,7 +39,7 @@ def ask_faction_memory(
     """Search across archive docs, budgets, tracked motions, sessions/TOPs, and contacts and return a source-grounded answer."""
     q = (question or "").strip()
     if len(q) < 2:
-        raise ValueError("Bitte gib ein Stichwort oder eine Frage ein.")
+        raise ValueError("Bitte geben Sie ein Stichwort oder eine Frage ein.")
 
     prof = get_profile()
     active_city = (city or prof.get("city") or "").strip()
@@ -188,7 +188,7 @@ def ask_faction_memory(
 
     # Optional EU-LLM synthesis (HARD BLOCKED whenever any NÖ document/TOP is in the hit set!)
     ai_answer = ""
-    engine_used = "Aus euren Unterlagen"
+    engine_used = "Aus Ihren Unterlagen"
     effective_cfg = resolve_llm_config(llm_config)
     provider = str(effective_cfg.get("provider") or "local").lower()
 
@@ -247,7 +247,7 @@ def chat_faction_memory(
     """Multi-turn, strictly source-grounded chat over uploaded documents, budgets, motions, sessions, and contacts."""
     msg = (message or "").strip()
     if len(msg) < 2:
-        raise ValueError("Bitte gib eine Nachricht oder Frage ein.")
+        raise ValueError("Bitte geben Sie eine Nachricht oder Frage ein.")
 
     hist = [h for h in (history or [])[-8:] if isinstance(h, dict) and str(h.get("content") or "").strip()]
     # For follow-up prompts like "Mach daraus 3 Stichpunkte", enrich retrieval query with last user turn
@@ -286,7 +286,7 @@ def chat_faction_memory(
 
     effective_cfg = resolve_llm_config(llm_config)
     provider = str(effective_cfg.get("provider") or "local").lower()
-    engine_used = "Aus euren Unterlagen (lokal)"
+    engine_used = "Aus Ihren Unterlagen (lokal)"
     reply = ""
 
     if total_hits > 0 and provider not in ("local", ""):
@@ -323,16 +323,16 @@ def chat_faction_memory(
         low_msg = msg.lower()
         if total_hits == 0:
             reply = (
-                f"Zu „{msg}“ habe ich in euren hinterlegten Unterlagen, Haushaltsplänen, Anträgen, Sitzungen und Kontakten "
-                "noch keinen direkten Treffer gefunden. Lade das passende PDF unter „Unterlagen“ hoch oder probiere ein allgemeineres Stichwort (z. B. Radweg, Schule, Haushalt)."
+                f"Zu „{msg}“ habe ich in Ihren hinterlegten Unterlagen, Haushaltsplänen, Anträgen, Sitzungen und Kontakten "
+                "noch keinen direkten Treffer gefunden. Laden Sie das passende PDF unter „Unterlagen“ hoch oder versuchen Sie ein allgemeineres Stichwort (z. B. Radweg, Schule, Haushalt)."
             )
         elif any(k in low_msg for k in ("stichpunkt", "rede", "argument", "zusammenfass")):
             pts = (base.get("summary_bullets") or [])[:4]
-            reply = "Hier sind die wichtigsten belegten Stichpunkte aus euren Unterlagen:\n" + "\n".join(f"• {p}" for p in pts)
+            reply = "Hier sind die wichtigsten belegten Stichpunkte aus Ihren Unterlagen:\n" + "\n".join(f"• {p}" for p in pts)
         elif any(k in low_msg for k in ("frage", "rückfrage", "ausschuss")):
             pts = (base.get("summary_bullets") or [])[:3]
             reply = (
-                "Mögliche Rückfragen für den Ausschuss auf Basis eurer Fundstellen:\n"
+                "Mögliche Rückfragen für den Ausschuss auf Basis Ihrer Fundstellen:\n"
                 + "\n".join(f"1. Wie ist der konkrete Umsetzungsstand zu: {p[:110]}?" for p in pts[:1])
                 + "\n2. Welche konkreten Haushaltsmittel und Förderquoten stehen im aktuellen Jahr bereit?\n"
                 + "3. Bis zu welchem verbindlichen Termin legt die Verwaltung einen Sachstandsbericht vor?"
@@ -340,9 +340,9 @@ def chat_faction_memory(
         else:
             pts = (base.get("summary_bullets") or [])[:5]
             reply = (
-                f"Ich habe {total_hits} passende Fundstelle(n) in euren Unterlagen gefunden:\n"
+                f"Ich habe {total_hits} passende Fundstelle(n) in Ihren Unterlagen gefunden:\n"
                 + "\n".join(f"• {p}" for p in pts)
-                + "\n\nTipp: Du kannst direkt nachfragen, z. B. „Mach daraus 3 Stichpunkte für meine Rede“ oder „Welche Rückfragen passen im Ausschuss?“."
+                + "\n\nTipp: Sie können direkt nachfragen, z. B. „Erstellen Sie daraus 3 Stichpunkte für meine Rede“ oder „Welche Rückfragen passen im Ausschuss?“."
             )
 
     return {

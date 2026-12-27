@@ -117,7 +117,7 @@ def save_radar_config(data: Dict[str, Any]) -> Dict[str, Any]:
         validate_public_url(str(data["webhook_url"]).strip())
     run_time = str(merged.get("run_time") or "07:30").strip()
     if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", run_time):
-        raise ValueError("Bitte gib eine gültige Uhrzeit zwischen 00:00 und 23:59 an (z. B. 07:30).")
+        raise ValueError("Bitte geben Sie eine gültige Uhrzeit zwischen 00:00 und 23:59 an (z. B. 07:30).")
     merged["run_time"] = run_time
     merged["enabled"] = bool(merged.get("enabled"))
     merged["updated_at"] = now

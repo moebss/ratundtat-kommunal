@@ -743,8 +743,21 @@ code {
 /* --- Formulare & Eingabefelder --- */
 .form-grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
+  align-items: end;
+}
+
+.form-grid-2 > * {
+  min-width: 0;
+}
+
+.form-grid-2 input,
+.form-grid-2 select,
+.form-grid-2 textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 @media (max-width: 560px) {
@@ -2524,10 +2537,15 @@ button:focus-visible {
 
 .cal-agenda-subgrid {
   display: grid;
-  grid-template-columns: 135px 105px 1fr auto auto;
-  gap: 6px;
+  grid-template-columns: minmax(140px, 1fr) minmax(130px, 180px) auto auto;
+  gap: 8px;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 8px;
+}
+
+.cal-agenda-subgrid [data-ag-field="notes"] {
+  grid-column: 1 / -1;
+  width: 100%;
 }
 
 .compact-control {
@@ -4528,9 +4546,14 @@ h2,
 
 .cal-two-col {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-columns: minmax(295px, 345px) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
+}
+
+.cal-col-grid {
+  position: sticky;
+  top: 76px;
 }
 
 /* --- 4. Kontaktbuch: 2-Column Business Cards --- */
@@ -4640,6 +4663,12 @@ h2,
   .tr-kanban-board,
   .cal-two-col {
     grid-template-columns: 1fr;
+  }
+  .cal-col-grid {
+    position: static;
+  }
+  #btnToggleWidePaper {
+    display: none !important;
   }
   .lib-finder-layout {
     grid-template-columns: 1fr;
@@ -5105,7 +5134,17 @@ h2,
     max-height: 100dvh;
     border-radius: 0;
     border: none;
-    padding: 14px 14px 16px;
+    padding: 10px 12px 12px;
+  }
+  #btnCloseRatssaalFoot {
+    display: none;
+  }
+  #btnRatssaalSaveResults {
+    width: 100% !important;
+    justify-content: center;
+  }
+  #btnToggleWidePaper {
+    display: none !important;
   }
   .rs-chip {
     min-height: 44px;
@@ -5847,4 +5886,24 @@ h2,
     box-shadow: none !important;
     padding: 0 !important;
   }
+}
+
+
+/* --- Welle 3: Mindest-Touch-Ziele (>= 44 px) & augenschonende Kicker-Schriftgrößen --- */
+.city-pill-btn,
+.action-drawer > summary,
+.lib-folder-nav .lib-folder-btn,
+.btn-advance-stage,
+.quick-task-card.home-alt-pill,
+.example-chip,
+.toast-undo-btn,
+.rs-chip {
+  min-height: 44px;
+}
+
+.doc-paper-kicker,
+.lib-sidebar-kicker,
+.gs-group-label,
+.lib-folder-cnt {
+  font-size: 0.85rem;
 }

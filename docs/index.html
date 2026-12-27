@@ -58,14 +58,14 @@
         </div>
 
         <ul class="landing-points">
-          <li><strong>Unterschriftsreife Anträge in Minuten:</strong> Passend zur Gemeinde- oder Kreisordnung Ihres Bundeslandes — direkt als fertiges Word-Schreiben mit Fraktions-Briefkopf.</li>
+          <li><strong>Fertig gegliederte Anträge in Minuten:</strong> Passend zur Gemeinde- oder Kreisordnung Ihres Bundeslandes — mit Quellenbelegen, markierten Prüfpunkten und Word-Briefkopf.</li>
           <li><strong>Vorlagen &amp; Haushalte in Sekunden gegenlesen:</strong> Findet versteckte Folgekosten, Fristen, passende Produktkonten und formuliert 5 konkrete Fragen für den Ausschuss.</li>
           <li><strong>Sitzungs-Spickzettel für Handy &amp; Laptop:</strong> Alle Tagesordnungspunkte, Rednerinnen/Redner und Voten Ihrer Fraktion griffbereit im Ratssaal.</li>
         </ul>
         <div class="landing-legal-footer">
           <button type="button" class="btn-link" data-legal-doc="impressum">Impressum</button>
           <button type="button" class="btn-link" data-legal-doc="datenschutz">Datenschutz (DSGVO)</button>
-          <button type="button" class="btn-link" data-legal-doc="avv">AVV-Hinweis für Kommunen</button>
+          <button type="button" class="btn-link" data-legal-doc="avv">Auftragsverarbeitung (Datenschutz)</button>
         </div>
       </div>
 
@@ -259,7 +259,8 @@
           <input
             id="homeQuickTopicInput"
             type="text"
-            placeholder="Thema eingeben &amp; direkt auf Briefpapier ausarbeiten — z. B. Tempo 30 vor Grundschule …"
+            maxlength="240"
+            placeholder="Thema eingeben — z. B. Tempo 30 vor der Grundschule …"
             aria-label="Thema für schnellen Antragsentwurf"
           />
         </div>
@@ -334,11 +335,12 @@
           </details>
         </div>
 
-        <!-- DIREKTE FRAGE AN DIE EIGENEN UNTERLAGEN (OHNE VERSTECKTE SCHUBLADE) -->
-        <div id="homeMemoryDetails" class="elevated-card" style="margin-top:16px;">
-          <div id="homeMemoryBox">
+        <!-- DIREKTE FRAGE AN DIE EIGENEN UNTERLAGEN (KOMPAKT EINGEKLAPPT FÜR RUHIGERES HEUTE) -->
+        <details id="homeMemoryDetails" class="action-drawer" style="margin-top:14px;">
+          <summary><strong>Frage an Ihre Unterlagen stellen</strong> <span class="helper-text" style="margin:0;">(Haushalt, Anträge &amp; Programm)</span></summary>
+          <div id="homeMemoryBox" style="margin-top:10px;">
             <div class="calm-card-head" style="margin-bottom:8px;">
-              <h3 style="margin:0;">Frage an Ihre Unterlagen</h3>
+              <span class="helper-text" style="margin:0;">Antwortet mit direkten Seitenbelegen aus Ihren Dokumenten:</span>
               <button type="button" id="btnClearMemoryChat" class="btn-link hidden">Verlauf leeren</button>
             </div>
             <div id="memoryChatThread" class="chat-thread hidden" aria-live="polite"></div>
@@ -353,7 +355,7 @@
               <button type="button" class="chat-starter-chip" data-chat-prompt="Erstellen Sie daraus 3 kurze Stichpunkte für meine Rede.">3 Rede-Punkte</button>
             </div>
           </div>
-        </div>
+        </details>
 
         <!-- SCHNELLLINKS DER KOMMUNE DIREKT GRIFFBEREIT -->
         <div id="homeQuicklinksDetails" class="home-quicklinks-inline" style="margin-top:14px;">
@@ -483,7 +485,8 @@
         <input
           id="topicInput"
           type="text"
-          placeholder="z. B. Schatten an Bushaltestellen, Tempo 30 vor Grundschule, Schultoiletten …"
+          maxlength="240"
+          placeholder="z. B. Schatten an Bushaltestellen, Tempo 30 vor Grundschule …"
         />
         <div class="example-chips-row">
           <span class="example-chips-label">Beispiel testen:</span>
@@ -503,7 +506,7 @@
         <textarea
           id="contextInput"
           rows="2"
-          placeholder="Was ist konkret aufgefallen? (Namen, Adressen & Mails werden automatisch geschwärzt)"
+          placeholder="Was ist konkret aufgefallen? (Typische Personendaten wie E-Mail, Telefon &amp; erkannte Namen/Adressen werden vorgeschwärzt)"
         ></textarea>
         <div id="piiNotice" class="pii-notice hidden"></div>
       </div>
@@ -763,7 +766,7 @@
       <div class="form-grid-2">
         <div class="field">
           <label for="vorlageTitleInput">Titel / Betreff (optional)</label>
-          <input id="vorlageTitleInput" type="text" placeholder="z. B. Neubau Kita Süd" />
+          <input id="vorlageTitleInput" type="text" maxlength="240" placeholder="z. B. Neubau Kita Süd" />
         </div>
         <div class="field">
           <label for="vorlageRefInput">Drucksachen-Nr. (optional)</label>
@@ -784,6 +787,10 @@
           <button type="button" class="example-chip" data-example-vorlage="parken">Parkgebühren Ortskern</button>
         </div>
       </div>
+      <label class="checkbox-row" for="vorlageIsNonPublic" style="margin:4px 0 10px;padding:8px 12px;border-radius:8px;background:var(--surface-subtle);border:1px solid var(--border);">
+        <input id="vorlageIsNonPublic" type="checkbox" />
+        <span><strong>Nichtöffentliche Vorlage (§ 30 GO)</strong> — nur lokal auswerten, niemals an externe KI senden</span>
+      </label>
       <div id="vorlageStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
       <button type="button" id="btnAnalyzeVorlage" class="btn-primary">Verwaltungsvorlage prüfen &amp; Änderungsantrag ableiten</button>
     </section>
@@ -1026,8 +1033,12 @@
         </section>
 
         <section class="elevated-card cal-col-agenda">
-          <div class="section-title-row" style="margin-bottom:10px;">
+          <div class="section-title-row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
             <h3 class="ui-subhead" style="margin:0;">Sitzungsdetails, Tagesordnung &amp; Spickzettel</h3>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnPrepFactionMeetingCal" class="btn-secondary btn-small" title="Tagesordnung für Ihre nächste Fraktionssitzung als Word-Datei erstellen">Fraktionssitzung (.docx)</button>
+              <button type="button" id="btnMailFactionMeetingCal" class="btn-link" title="Einladung zur Fraktionssitzung als Rundmail öffnen">✉ Einladung</button>
+            </div>
           </div>
           <div id="calSessionList" class="sources-audit-list"></div>
         </section>
@@ -1044,7 +1055,7 @@
           <span id="trackerCountBadge" class="count-pill">0 Anträge</span>
         </div>
         <div class="inline-mode-switch" role="tablist" aria-label="Ansicht für Unsere Anträge wählen" style="margin:0;">
-          <button type="button" id="btnTrViewBoard" class="active" data-tr-view="board">3-Spalten-Board</button>
+          <button type="button" id="btnTrViewBoard" class="active" data-tr-view="board">Nach Stand (3 Spalten)</button>
           <button type="button" id="btnTrViewGrid" data-tr-view="grid">2-Spalten-Raster</button>
         </div>
       </div>
@@ -1173,7 +1184,7 @@
         <span class="law-pill">Briefkopf &amp; Geschäftsordnung</span>
       </div>
       <p class="helper-text">
-        Diese Angaben werden sicher auf diesem Rechner gespeichert, beim Start automatisch geladen und für jeden Word-Briefkopf verwendet.
+        Diese Angaben werden dauerhaft für Ihre Fraktion gespeichert, beim Start automatisch geladen und für jeden Word-Briefkopf verwendet.
       </p>
       <div class="form-grid-2">
         <div class="field">
@@ -1431,6 +1442,7 @@
               <div class="field">
                 <label for="libUploadCategory">Kategorie</label>
                 <select id="libUploadCategory">
+                  <option value="auto" selected>Automatisch erkennen (empfohlen)</option>
                   <option value="haushalt">Haushaltsplan &amp; Stellenplan</option>
                   <option value="wahlprogramm">Wahlprogramm / Koalitionsvertrag</option>
                   <option value="geschaeftsordnung">Hauptsatzung &amp; Geschäftsordnung</option>

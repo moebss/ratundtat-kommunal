@@ -1501,11 +1501,98 @@ def run_verification() -> None:
         assert r_ql_add.status_code == 200 and any(q["label"] == "Fraktions-Cloud" for q in r_ql_add.json()["custom"])
         assert http.delete(f"{base}/api/quicklinks/0", headers={"X-Session-Token": tok_a}).status_code == 200
 
+        # 73. Expanded § 30 GO NÖ Marker Detection (inflected forms, § 30 GO, NÖ parens, line-break hyphenation)
+        from app.sources_engine import anonymize_pii, detect_non_public_markers
+        for no_sample in (
+            "§ 30 GO", "§ 30 Abs. 1 GO NRW", "Nichtöffentlicher Teil", "Nichtöffentliche Sitzungsvorlage",
+            "Vertrauliche Beratungsvorlage", "TOP 5 (NÖ)", "nicht-\nöffentlich",
+        ):
+            assert detect_non_public_markers(no_sample), f"Failed NÖ detection on: {no_sample}"
+
+        # 74. Sachkundig RBAC: NÖ Session Filtering, Destructive Delete Block & Safe Public Result PATCH
+        inv_a74 = http.get(f"{base}/api/auth/me", headers={"X-Session-Token": tok_a}).json()["faction"]["invite_code"]
+        r_sk74 = http.post(
+            f"{base}/api/auth/register",
+            json={"email": f"sk74_{int(time.time())}@test.de", "password": "Password123!", "display_name": "Sabine SK", "invite_code": inv_a74},
+        ).json()
+        tok_sk74 = r_sk74["token"]
+        uid_sk74 = r_sk74["user"]["id"]
+        assert http.patch(f"{base}/api/auth/members/{uid_sk74}/role", headers={"X-Session-Token": tok_a}, json={"member_role": "sachkundig"}).status_code == 200
+        sess74 = http.post(
+            f"{base}/api/calendar/sessions",
+            headers={"X-Session-Token": tok_a},
+            json={
+                "city": "Kerpen", "title": "RBAC Prüfausschuss", "session_date": "2027-04-14",
+                "agenda_items": [
+                    {"top": "TOP 1", "title": "Öffentlicher Radweg", "is_non_public": False, "position": "Zustimmung"},
+                    {"top": "TOP 2", "title": "NOE_GEHEIM_FLURSTUECK_74", "is_non_public": True, "notes": "NOE_KAUFPREIS_74"},
+                ],
+            },
+        ).json()
+        sk_sess_txt = http.get(f"{base}/api/calendar/sessions", headers={"X-Session-Token": tok_sk74}).text
+        assert "NOE_GEHEIM_FLURSTUECK_74" not in sk_sess_txt and "NOE_KAUFPREIS_74" not in sk_sess_txt
+        assert "NOE_GEHEIM_FLURSTUECK_74" not in http.post(f"{base}/api/memory/ask", headers={"X-Session-Token": tok_sk74}, json={"question": "FLURSTUECK"}).text
+        assert http.get(f"{base}/api/backup/handover.zip", headers={"X-Session-Token": tok_sk74}).status_code == 403
+        assert http.delete(f"{base}/api/calendar/sessions/{sess74['id']}", headers={"X-Session-Token": tok_sk74}).status_code == 403
+        http.patch(
+            f"{base}/api/calendar/sessions/{sess74['id']}",
+            headers={"X-Session-Token": tok_sk74},
+            json={"agenda_items": [{"top": "TOP 1", "title": "Öffentlicher Radweg", "is_non_public": False, "position": "Zustimmung", "result": "Beschlossen"}]},
+        )
+        adm_items74 = [s for s in http.get(f"{base}/api/calendar/sessions", headers={"X-Session-Token": tok_a}).json()["items"] if s["id"] == sess74["id"]][0]["agenda_items"]
+        assert len(adm_items74) == 2 and any("NOE_GEHEIM_FLURSTUECK_74" in a["title"] for a in adm_items74)
+
+        # 75. ICS Export § 30 GO Masking & RFC 5545 <= 75-octet Line Folding
+        ics75 = http.get(f"{base}/api/calendar/export.ics", headers={"X-Session-Token": tok_a}).text
+        ics75_unfolded = re.sub(r"\r?\n[ \t]", "", ics75)
+        assert "NOE_GEHEIM_FLURSTUECK_74" not in ics75_unfolded and "[Nichtöffentlich § 30 GO]" in ics75_unfolded
+        assert all(len(ln.encode("utf-8")) <= 75 for ln in ics75.splitlines())
+
+        # 76. Multi-Tenant App Settings Isolation (default_framing per faction)
+        http.put(f"{base}/api/settings", headers={"X-Session-Token": tok_a}, json={"default_framing": "sozial"})
+        assert http.get(f"{base}/api/settings", headers={"X-Session-Token": tok_b}).json()["default_framing"] != "sozial"
+
+        # 77. Expanded DSGVO Redaction & Clean Citizen Subject
+        for raw_pii, secret_tok in (
+            ("Frau Dr. Müller-Lüdenscheidt rief an.", "Müller-Lüdenscheidt"),
+            ("Mit freundlichen Grüßen\nHans Peter Schmidt", "Schmidt"),
+            ("Vor der Kölner Straße 101 und Am Markt 3 in 50171 Kerpen.", "Kölner Straße"),
+            ("Tel. +49 (0) 2237 / 123-45, Steuer-ID: 12 345 678 901.", "123-45"),
+        ):
+            assert secret_tok not in anonymize_pii(raw_pii)[0], raw_pii
+        assert "Herr Bürgermeister" in anonymize_pii("Herr Bürgermeister, wir beantragen Tempo 30.")[0]
+        r_cit77 = http.post(
+            f"{base}/api/citizen/reply",
+            json={"city": "Kerpen", "state_code": "NW", "inquiry_text": "Mein Name ist Hans Peter Schmidt, Kölner Straße 101. Vor der Grundschule wird gerast!"},
+        ).json()
+        assert "Schmidt" not in r_cit77["meta"]["suggested_subject"] and "Kölner" not in r_cit77["meta"]["suggested_subject"]
+
+        # 78. Vorlage Procurement Risk + ASCII Foerderung + Smart Filename Category Inference
+        r_vor78 = http.post(
+            f"{base}/api/vorlage/analyze",
+            json={"city": "Kerpen", "state_code": "NW", "raw_text": "DS 0301/2027. Kosten 500.000 EUR, Foerderung Land 60 %. Vergabe ohne erneute Ausschreibung."},
+        ).json()
+        rf_titles78 = [rf["title"] for rf in r_vor78["risk_flags"]]
+        assert any("Vergabe-" in t for t in rf_titles78) and not any("Fördermittelprüfung fehlt" in t for t in rf_titles78)
+        from app.main import _infer_pdf_category_from_filename
+        assert _infer_pdf_category_from_filename("Vorlage-Fahrradparkhaus.pdf") == "sitzungsvorlage"
+
+        # 79. Parliamentary DOCX Recipient Distinction (Internal Invitation vs. Council Motion)
+        import io as _io, zipfile as _zf, xml.etree.ElementTree as _ET
+        r_dx_int = http.post(f"{base}/api/export/docx", json={"markdown_text": "# Einladung\nMontag 19 Uhr", "doc_kind": "fraktionssitzung-einladung", "meta": {"city": "Kerpen"}})
+        txt_dx_int = "".join(e.text or "" for e in _ET.fromstring(_zf.ZipFile(_io.BytesIO(r_dx_int.content)).read("word/document.xml")).iter("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t"))
+        assert "Bürgermeister" not in txt_dx_int
+
+        # 80. Clean Official Motion Prose & Consistent Formal 'Sie' Address
+        r_gen80 = http.post(f"{base}/api/generate", json={"city": "Kerpen", "state_code": "NW", "topic": "Mehr Fahrradbügel an Grundschulen"}).json()
+        assert "ZUSTÄNDIGKEITSFALLE" not in r_gen80["documents"]["pruefantrag"]
+        assert "Ihren Unterlagen" in d71.get("engine_used", "") or "Ihren Unterlagen" in d71.get("reply", "")
+
         # Restore original profile & clean test archive
         http.put(f"{base}/api/profile", json={**orig_profile, "seed_base_sources": False})
         http.delete(f"{base}/api/archive/{test_city}")
 
-        print("ALL 72 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
+        print("ALL 80 VERIFICATION & SECURITY CHECKS PASSED SUCCESSFULLY!")
     finally:
         server.should_exit = True
         thread.join(timeout=3)

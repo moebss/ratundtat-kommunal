@@ -314,7 +314,7 @@ def run_auto_onboarding(
                 cur_ext["county_oparl_url"] = discovered_county_oparl
             save_profile({**cur_prof, "city": c, "state_code": st, "extended": cur_ext})
             if discovered_oparl_url:
-                steps_log.append(f"Ratsportal eurer Stadt automatisch verbunden ({c})")
+                steps_log.append(f"Ratsportal Ihrer Stadt automatisch verbunden ({c})")
             if discovered_county:
                 steps_log.append(f"Zuständiger Landkreis automatisch zugeordnet: {discovered_county}")
         except Exception:

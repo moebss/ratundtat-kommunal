@@ -226,8 +226,16 @@ def extract_inquiry_subject(cleaned_inquiry: str, fallback_title: str = "Bürger
         body,
     )
 
-    # Take first sentence / main clause
-    first_sentence = re.split(r"[.!?]+", body)[0].strip()
+    # Take first substantive sentence (skip pure personal-intro / contact-details sentences)
+    sentences = [s.strip() for s in re.split(r"[.!?]+", body) if len(s.strip()) >= 6]
+    first_sentence = ""
+    for cand in sentences:
+        if re.search(r"(?i)\b(?:mein\s+name\s+ist|ich\s+heiße|meine\s+anschrift|rückruf\s+unter|tel\.|mobil\s*:)\b", cand):
+            continue
+        first_sentence = cand
+        break
+    if not first_sentence and sentences:
+        first_sentence = sentences[0]
     if len(first_sentence) > 65 and " und " in first_sentence:
         part0 = first_sentence.split(" und ", 1)[0].strip()
         if len(part0) >= 22:

@@ -271,6 +271,16 @@ def _generate_local_grounded(
             "Haushaltslinie der Fraktion ist Konsolidierung: Deckungsvorschlag im Antrag ausdrücklich benennen."
         )
 
+    # Clean internal warning prefixes out of official parliamentary motion prose (full warning stays in competency_check.explanation)
+    official_competency_prose = re.sub(
+        r"^\s*(?:ZUSTÄNDIGKEITSFALLE\s+BEACHTEN|WICHTIGER?\s+HINWEIS|ACHTUNG)\s*:\s*",
+        "",
+        domain_info.get("competency_note") or "",
+        flags=re.IGNORECASE,
+    ).strip()
+    # Strip trailing exclamation-mark coaching sentences intended only for councillors
+    official_competency_prose = official_competency_prose.replace("!", ".")
+
     # Document 1: Anfrage an die Verwaltung
     doc_anfrage = f"""# Anfrage an die Verwaltung ({council_type} {city})
 
@@ -331,7 +341,7 @@ Der {council_type} beauftragt die Verwaltung, bis zur übernächsten Sitzung des
 {evidence_md}
 
 **Kommunalrechtliche Einordnung ({state_info['name']}):**  
-{domain_info['competency_note']} [{law_id}]
+{official_competency_prose} [{law_id}]
 {profile_md}
 Durch die Ausgestaltung als **Prüfantrag** wird sichergestellt, dass vor einer haushaltswirksamen Endentscheidung ({state_info['budget_basis']} [{law_id}]) belastbare Kostenzahlen der Fachverwaltung sowie sämtliche Förderoptionen {funding_ref_str} transparent auf dem Tisch liegen.
 
@@ -369,7 +379,7 @@ Der {council_type} beschließt:
 Die Notwendigkeit und Umsetzbarkeit ergibt sich aus den vorliegenden Unterlagen und Rechtsgrundlagen:
 {evidence_md}
 
-Hinweis zur Zuständigkeit: {domain_info['competency_note']}
+Zur kommunalen Zuständigkeit: {official_competency_prose}
 {profile_md}
 ---
 
@@ -698,33 +708,47 @@ def generate_faction_dossier(payload: Dict[str, Any]) -> Dict[str, Any]:
     # Hard block for external Cloud LLMs if non-public (NÖ) session markers are detected
     llm_config = payload.get("llm_config") or {"provider": "local"}
     provider = (llm_config.get("provider") or "local").strip().lower()
-    if non_public_markers and provider in ("openai", "gemini", "openrouter"):
+    if non_public_markers and provider not in ("local", "ollama", ""):
         raise ValueError(
-            "Verschwiegenheits- & DSGVO-Schutz: In den Eingaben oder Unterlagen wurden Hinweise auf nicht-öffentliche "
+            "Verschwiegenheits- & DSGVO-Schutz: In den Eingaben oder Unterlagen wurden Hinweise auf nichtöffentliche "
             f"Sitzungsvorlagen erkannt ({', '.join(non_public_markers)}). Die Übermittlung an externe Cloud-KI-Anbieter "
-            f"({provider}) ist gesperrt. Bitte nutze den lokalen Modus oder lokales Ollama."
+            f"({provider}) ist technisch gesperrt. Bitte nutzen Sie den lokalen Modus."
         )
 
-    # Auto-enrich with local SQLite FTS5 municipal & 4-level archive hits (Kommune + Kreis/Land/Bund)
-    auto_search_archive = bool(payload.get("auto_search_archive", True))
-    archive_hits_added = 0
-    if auto_search_archive:
-        existing_titles = {str(s.get("title") or "").strip().lower() for s in user_sources if isinstance(s, dict)}
-        archive_hits = search_archive(city=city, query=cleaned_topic, limit=4, include_higher_levels=True)
-        for hit in archive_hits:
-            if hit["title"].strip().lower() not in existing_titles:
-                user_sources.append(hit)
-                existing_titles.add(hit["title"].strip().lower())
-                archive_hits_added += 1
-
-    include_legal = bool(payload.get("include_legal_sources", True))
-
-    extra_source_text = " ".join(
+    # Classify policy domain primarily from user's topic + local context BEFORE pulling archive hits so tangential archive snippets cannot hijack domain classification
+    explicit_source_text = " ".join(
         str(s.get("title") or "") + " " + str(s.get("excerpt") or "")
         for s in user_sources
         if isinstance(s, dict)
     )
-    domain_info = classify_policy_domain(cleaned_topic, f"{cleaned_context} {extra_source_text}")
+    domain_info = classify_policy_domain(cleaned_topic, f"{cleaned_context} {explicit_source_text}")
+
+    # Auto-enrich with local SQLite FTS5 municipal & 4-level archive hits (only keep hits that match the core topic, not generic location words like 'Grundschulen' alone)
+    auto_search_archive = bool(payload.get("auto_search_archive", True))
+    archive_hits_added = 0
+    if auto_search_archive:
+        existing_titles = {str(s.get("title") or "").strip().lower() for s in user_sources if isinstance(s, dict)}
+        generic_place_words = {
+            "stadt", "gemeinde", "kreis", "ortsteil", "grundschule", "grundschulen", "schule", "schulen",
+            "bahnhof", "rathaus", "marktplatz", "ortschaft", "mehr", "neue", "neuer", "neues", "prüfung",
+        }
+        topic_words = [w.lower() for w in re.findall(r"[A-Za-zÄÖÜäöüß]{4,}", cleaned_topic)]
+        specific_words = [w for w in topic_words if w not in generic_place_words]
+        archive_hits = search_archive(city=city, query=cleaned_topic, limit=6, include_higher_levels=True)
+        for hit in archive_hits:
+            h_title = hit["title"].strip().lower()
+            if h_title in existing_titles:
+                continue
+            hay = f"{h_title} {(hit.get('excerpt') or '').lower()}"
+            if specific_words and not any(sw[:6] in hay for sw in specific_words):
+                continue
+            user_sources.append(hit)
+            existing_titles.add(h_title)
+            archive_hits_added += 1
+            if archive_hits_added >= 4:
+                break
+
+    include_legal = bool(payload.get("include_legal_sources", True))
 
     use_profile = bool(payload.get("use_profile", True))
     framing_intensity = str(payload.get("framing_intensity") or "aus").strip().lower()

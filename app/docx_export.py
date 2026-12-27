@@ -109,17 +109,24 @@ def build_parliamentary_docx(
     r_sub.font.color.rgb = MUTED_COLOR
     _add_bottom_border(lh_sub)
 
-    # 2. Recipient Block (Empfänger)
-    rec = doc.add_paragraph()
-    rec.paragraph_format.space_before = Pt(8)
-    rec.paragraph_format.space_after = Pt(8)
-    recipient_lines = (
-        f"An die Landrätin / den Landrat\n{city}\n– Kreistagsbüro / Sitzungsdienst –"
-        if is_county
-        else f"An die Bürgermeisterin / den Bürgermeister\nder Stadt / Gemeinde {city}\n– Ratsbüro / Sitzungsdienst –"
+    # 2. Recipient Block (nur für offizielle Eingaben an Verwaltung / Rat, nicht für interne Einladungen, Übergabe oder Presse)
+    dk_low = (doc_kind or "antrag").strip().lower()
+    internal_or_other = any(
+        k in dk_low
+        for k in ("fraktionssitzung", "einladung", "uebergabe", "übergabe", "infoblatt", "oeffentlichkeit", "buerger", "bürger", "briefing")
     )
-    r_rec = rec.add_run(recipient_lines)
-    r_rec.font.size = Pt(10.5)
+    body_has_recipient = bool(re.search(r"(?m)^\s*\*?\*?An\s+(?:die|den)\s+(?:Bürgermeister|Oberbürgermeister|Landr)", markdown_text or ""))
+    if not internal_or_other and not body_has_recipient:
+        rec = doc.add_paragraph()
+        rec.paragraph_format.space_before = Pt(8)
+        rec.paragraph_format.space_after = Pt(8)
+        recipient_lines = (
+            f"An die Landrätin / den Landrat\n{city}\n– Kreistagsbüro / Sitzungsdienst –"
+            if is_county
+            else f"An die Bürgermeisterin / den Bürgermeister\nder Stadt / Gemeinde {city}\n– Ratsbüro / Sitzungsdienst –"
+        )
+        r_rec = rec.add_run(recipient_lines)
+        r_rec.font.size = Pt(10.5)
 
     # 3. Date line right-aligned
     p_date = doc.add_paragraph()
@@ -202,8 +209,8 @@ def build_parliamentary_docx(
         p.paragraph_format.space_after = Pt(5)
         _add_formatted_runs(p, line.replace("`", ""))
 
-    # 5. Signature block (Unterschriftenzeile)
-    if doc_kind != "oeffentlichkeit":
+    # 5. Signature block (Unterschriftenzeile – nicht bei Pressemitteilungen, Infoblatt oder Übergabebericht)
+    if not any(k in dk_low for k in ("oeffentlichkeit", "infoblatt", "uebergabe", "übergabe")):
         p_close = doc.add_paragraph()
         p_close.paragraph_format.space_before = Pt(16)
         p_close.paragraph_format.space_after = Pt(22)

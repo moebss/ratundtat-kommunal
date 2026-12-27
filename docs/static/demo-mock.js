@@ -1358,7 +1358,7 @@
 
     if (path === "/api/library" && method === "GET") {
       const q = (u.searchParams.get("q") || "").trim().toLowerCase();
-      const sType = u.searchParams.get("source_type") || "";
+      const sType = u.searchParams.get("type") || u.searchParams.get("source_type") || "";
       const lvl = u.searchParams.get("level") || "";
       const onlyBud = u.searchParams.get("only_budgets") === "true";
       const roleFiltered = filterLibraryForRole(st.library || [], st);
@@ -1420,7 +1420,17 @@
         sitzungsvorlage: { st: "vorlage_pdf", bud: false, pt: "Sitzungsvorlage" },
         beschluss: { st: "beschluss_pdf", bud: false, pt: "Ratsbeschluss" },
       };
-      const cm = catMap[body.category] || { st: "archive_pdf", bud: false, pt: "Unterlage" };
+      let effCat = String(body.category || "auto").toLowerCase();
+      const fnLow = String(body.filename || "").toLowerCase();
+      if (effCat === "auto" || (effCat === "haushalt" && /vorlage|drucksache|\bds[\s_-]?\d/.test(fnLow))) {
+        if (/vorlage|drucksache|\bds[\s_-]?\d/.test(fnLow)) effCat = "sitzungsvorlage";
+        else if (/haushalt|stellenplan|etat/.test(fnLow)) effCat = "haushalt";
+        else if (/wahlprogramm|koalition/.test(fnLow)) effCat = "wahlprogramm";
+        else if (/satzung|gescho|geschäftsordnung/.test(fnLow)) effCat = "geschaeftsordnung";
+        else if (/antrag|beschluss|protokoll/.test(fnLow)) effCat = "beschluss";
+        else effCat = "sitzungsvorlage";
+      }
+      const cm = catMap[effCat] || { st: "archive_pdf", bud: false, pt: "Unterlage" };
       const nid = ++st.nextId;
       st.library.unshift({
         id: nid,

@@ -81,7 +81,7 @@ def check_login_rate_limit(client_ip: str) -> None:
     now = time.time()
     recent = [t for t in _LOGIN_ATTEMPTS.get(ip, []) if now - t < LOGIN_RATE_WINDOW_SEC]
     if len(recent) >= LOGIN_RATE_MAX_ATTEMPTS:
-        raise ValueError("Zu viele Anmeldeversuche. Bitte warte 5 Minuten und versuche es dann erneut.")
+        raise ValueError("Zu viele Anmeldeversuche. Bitte warten Sie 5 Minuten und versuchen Sie es dann erneut.")
     recent.append(now)
     _LOGIN_ATTEMPTS[ip] = recent
 
@@ -184,7 +184,7 @@ def resolve_tenant_context(
             }
 
     if is_auth_required():
-        raise PermissionError("Anmeldung erforderlich. Bitte melde dich mit deinem Fraktionskonto an.")
+        raise PermissionError("Anmeldung erforderlich. Bitte melden Sie sich mit Ihrem Fraktionskonto an.")
 
     return dict(_DEFAULT_GUEST_TENANT)
 
@@ -238,7 +238,7 @@ def check_and_log_ai_usage(
     if enforce_limit and is_paid and usage["used_cloud_calls"] >= usage["monthly_limit"]:
         raise ValueError(
             f"Monatliches KI-Kontingent erreicht ({usage['used_cloud_calls']}/{usage['monthly_limit']} Entwürfe). "
-            "Du kannst weiter kostenlos mit den eingebauten Vorlagen arbeiten oder den Tarif erweitern."
+            "Sie können weiter kostenlos mit den eingebauten Vorlagen arbeiten oder den Tarif erweitern."
         )
     now = dt.datetime.now().isoformat(timespec="seconds")
     with _conn() as conn:
