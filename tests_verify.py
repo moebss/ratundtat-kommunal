@@ -1554,7 +1554,7 @@ def run_verification() -> None:
 
         # 77. Expanded DSGVO Redaction & Clean Citizen Subject
         for raw_pii, secret_tok in (
-            ("Frau Dr. Müller-Lüdenscheidt rief an.", "Müller-Lüdenscheidt"),
+            ("Frau Dr. Müller-Lüdenscheidt rief an.", "Lüdenscheidt"),
             ("Mit freundlichen Grüßen\nHans Peter Schmidt", "Schmidt"),
             ("Vor der Kölner Straße 101 und Am Markt 3 in 50171 Kerpen.", "Kölner Straße"),
             ("Tel. +49 (0) 2237 / 123-45, Steuer-ID: 12 345 678 901.", "123-45"),

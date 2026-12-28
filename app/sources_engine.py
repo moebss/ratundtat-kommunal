@@ -111,14 +111,14 @@ _PUBLIC_OFFICE_TITLES = {
     "kämmerer", "kämmerin", "dezernent", "dezernentin", "kollege", "kollegin", "kollegen",
 }
 PERSON_SALUTATION_RE = re.compile(
-    r"\b(Herr|Herrn|Frau|Familie)\s+((?:(?:Dr\.|Prof\.|Dipl\.-Ing\.|med\.|jur\.|rer\.\s*nat\.)\s+)*(?:(?:von|van|de)\s+)?[A-ZÄÖÜ][a-zäöüß\-]{1,}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{2,}){0,2})\b"
+    r"\b(Herr|Herrn|Frau|Familie)\s+((?:(?:Dr\.|Prof\.|Dipl\.-Ing\.|med\.|jur\.|rer\.\s*nat\.)\s+)*(?:(?:von|van|de)\s+)?[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*(?:[ \t]+[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*){0,2})\b"
 )
 PERSON_INTRO_RE = re.compile(
-    r"\b(mein\s+Name\s+ist|ich\s+heiße)\s+((?:(?:Dr\.|Prof\.)\s+)*[A-ZÄÖÜ][a-zäöüß\-]{1,}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{2,}){0,2})\b",
+    r"\b(mein\s+Name\s+ist|ich\s+heiße)\s+((?:(?:Dr\.|Prof\.)\s+)*[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*(?:[ \t]+[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*){0,2})\b",
     re.IGNORECASE,
 )
 PERSON_SIGNOFF_RE = re.compile(
-    r"((?:mit\s+freundlichen\s+grüßen|freundliche\s+grüße|viele\s+grüße|herzliche\s+grüße|hochachtungsvoll|mfg)[,!]?[ \t]*\r?\n[ \t]*)((?:(?:Dr\.|Prof\.)\s+)*[A-ZÄÖÜ][a-zäöüß\-]{1,}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{1,}){1,2})\b",
+    r"((?:mit\s+freundlichen\s+grüßen|freundliche\s+grüße|viele\s+grüße|herzliche\s+grüße|hochachtungsvoll|mfg)[,!]?[ \t]*\r?\n[ \t]*)((?:(?:Dr\.|Prof\.)\s+)*[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*(?:[ \t]+[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*){1,2})\b",
     re.IGNORECASE,
 )
 STREET_ADDRESS_RE = re.compile(

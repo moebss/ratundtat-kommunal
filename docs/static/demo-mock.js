@@ -639,6 +639,10 @@
     }
 
     if (href.startsWith("/api/backup/handover.zip") || href.startsWith("/api/backup/zip")) {
+      if (isSachkundigRole(st)) {
+        window.alert("Rollenvorschau (§ 30 GO): Das vollständige Übergabe-Paket ist nur für Fraktionsvorsitz oder Geschäftsführung freigegeben.");
+        return;
+      }
       const reportMd =
         `# Übergabebericht – ${prof.faction_name || "Ratsfraktion"} (${prof.city || "Kommune"})\n\n` +
         `## 1. Eckdaten & Geschäftsordnung\n` +
@@ -674,6 +678,55 @@
       triggerBlobDownload(sql, "ratundtat-schema.sql", "text/plain;charset=utf-8");
     }
   });
+
+  const DEMO_OFFICE_TITLES = new Set([
+    "bürgermeister", "bürgermeisterin", "oberbürgermeister", "oberbürgermeisterin",
+    "landrat", "landrätin", "stadtrat", "stadträtin", "gemeinderat", "gemeinderätin",
+    "ratsmitglied", "vorsitzende", "vorsitzender", "beigeordnete", "beigeordneter",
+    "kämmerer", "kämmerin", "dezernent", "dezernentin", "kollege", "kollegin", "kollegen",
+  ]);
+
+  function anonymizeDemoPii(rawText) {
+    let count = 0;
+    let cleaned = String(rawText || "")
+      .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, () => { count += 1; return "[E-MAIL GESCHWÄRZT]"; })
+      .replace(/\b[A-Z]{2}\d{2}(?:\s?\d{4}){4,5}(?:\s?\d{1,2})?\b/g, () => { count += 1; return "[IBAN GESCHWÄRZT]"; })
+      .replace(/\b(Steuer-?ID|Steueridentifikationsnummer|IdNr\.?)\s*[:\-]?\s*(?:\d[\s\-]?){11}\b/gi, (_, lbl) => { count += 1; return `${lbl}: [STEUER-ID GESCHWÄRZT]`; })
+      .replace(/(?<!\d)(?:\+49|0049|0)\s*(?:\(0\)\s*)?(?:\(\d{2,5}\)|\d{2,5})(?:[\s/\-]+\d{2,9}){1,4}(?!\d)/g, (m) => {
+        if (/^\d{4}[\-/]\d{2,4}$/.test(m.trim())) return m;
+        count += 1;
+        return "[TELEFON GESCHWÄRZT]";
+      })
+      .replace(/((?:mit\s+freundlichen\s+grüßen|freundliche\s+grüße|viele\s+grüße|herzliche\s+grüße|hochachtungsvoll|mfg)[,!]?[ \t]*\r?\n[ \t]*)((?:(?:Dr\.|Prof\.)\s+)*[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*(?:[ \t]+[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*){1,2})(?![A-Za-zÄÖÜäöüß])/gi, (full, g1, g2) => {
+        if (g2.split(/\s+/).some((w) => DEMO_OFFICE_TITLES.has(w.toLowerCase()) || /fraktion/i.test(w))) return full;
+        count += 1;
+        return `${g1}[NAME GESCHWÄRZT]`;
+      })
+      .replace(/\b(mein\s+Name\s+ist|ich\s+heiße)\s+((?:(?:Dr\.|Prof\.)\s+)*[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*(?:[ \t]+[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*){0,2})(?![A-Za-zÄÖÜäöüß])/gi, (_, pfx) => {
+        count += 1;
+        return `${pfx} [NAME GESCHWÄRZT]`;
+      })
+      .replace(/\b(Herr|Herrn|Frau|Familie)\s+((?:(?:Dr\.|Prof\.|Dipl\.-Ing\.)\s+)*(?:(?:von|van|de)\s+)?[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*(?:[ \t]+[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜa-zäöüß]+)*){0,2})(?![A-Za-zÄÖÜäöüß])/g, (full, sal, captured) => {
+        const fw = (captured.trim().split(/\s+/)[0] || "").toLowerCase().replace(/[.,;:]/g, "");
+        if (DEMO_OFFICE_TITLES.has(fw)) return full;
+        count += 1;
+        return `${sal} [NAME GESCHWÄRZT]`;
+      })
+      .replace(/(?:\b(?:Am|An\s+der|An\s+den|Auf\s+dem|Auf\s+der|Im|In\s+der|Zum|Zur)\s+[A-ZÄÖÜ][a-zäöüß\-]{2,}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{2,})?[ \t]+\d{1,4}[a-zA-Z]?\b|\b[A-ZÄÖÜ][a-zäöüß\-]{2,}(?:(?:[ \t]+[A-ZÄÖÜ][a-zäöüß\-]{2,})?[ \t]+(?:Straße|Strasse|Str\.|Weg|Allee|Platz|Gasse|Ring|Damm|Ufer|Markt)|(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|markt))[ \t]+\d{1,4}[a-zA-Z]?\b)/g, () => {
+        count += 1;
+        return "[ADRESSE GESCHWÄRZT]";
+      })
+      .replace(/\b\d{5}[ \t]+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]{2,}\b/g, () => { count += 1; return "[ADRESSE GESCHWÄRZT]"; })
+      .replace(/\b(geb\.|geboren\s+am|geburtsdatum\s*:?)\s*(\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}|\d{1,2}\.\d{1,2}\.\d{2})\b/gi, (_, lbl) => { count += 1; return `${lbl} [DATUM GESCHWÄRZT]`; })
+      .replace(/\b[A-ZÄÖÜ]{1,3}-[A-Z]{1,2}\s?\d{1,4}[EH]?\b/g, () => { count += 1; return "[KENNZEICHEN GESCHWÄRZT]"; });
+    return { cleaned, count };
+  }
+
+  function detectDemoNonPublic(rawText, explicitFlag) {
+    if (explicitFlag) return true;
+    const norm = String(rawText || "").replace(/-\s*[\r\n]+\s*/g, "");
+    return /(?:\bnicht[\s\-]*öffentlich\w*|\bnö(?:\s*-\s*teil|\s+vorlage\w*|\s+sitzung\w*)?\b|\(\s*nö\s*\)|\bvertraulich\w*|\bverschwiegenheit\w*|(?:§|\bparagraf\w*)\s*(?:30|48\s*abs\.?\s*2|20|52)\b)/i.test(norm);
+  }
 
   function isSachkundigRole(st) {
     return (st && st.demoRole) === "sachkundig";
@@ -988,11 +1041,20 @@
       if (method === "PATCH") {
         const s = st.sessions.find((x) => x.id === sid);
         if (!s) return jsonResp({ detail: "Sitzung nicht gefunden." }, 404);
-        Object.assign(s, body);
+        if (isSachkundigRole(st) && Array.isArray(body.agenda_items)) {
+          const preservedNo = (s.agenda_items || []).filter((a) => a.is_non_public);
+          const publicOnly = body.agenda_items.filter((a) => !a.is_non_public).map((a) => ({ ...a, is_non_public: false }));
+          Object.assign(s, { ...body, agenda_items: [...publicOnly, ...preservedNo] });
+        } else {
+          Object.assign(s, body);
+        }
         saveState(st);
-        return jsonResp(enrichSession(s, st.motions, dlDays));
+        return jsonResp(applyRoleToSession(enrichSession(s, st.motions, dlDays), st));
       }
       if (method === "DELETE") {
+        if (isSachkundigRole(st)) {
+          return jsonResp({ detail: "Diese Aktion ist nur für Fraktionsvorsitz oder Geschäftsführung freigegeben." }, 403);
+        }
         st.sessions = st.sessions.filter((x) => x.id !== sid);
         saveState(st);
         return jsonResp({ deleted: true });
@@ -1284,17 +1346,21 @@
         }
       }
       const docTitle = body.title || (fname ? fname.replace(/\.pdf$/i, "") : "Verwaltungsvorlage");
-      const isNo = /nichtöffentlich|nicht-öffentlich|vertraulich|§\s*30/i.test(`${txt} ${docTitle}`);
+      const isNo = detectDemoNonPublic(`${txt} ${docTitle}`, Boolean(body.is_non_public));
+      const txtNorm = txt.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
       const amounts = (txt.match(/\b\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:€|EUR|Euro)\b/gi) || []).slice(0, 6);
       const dates = (txt.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/g) || []).slice(0, 4);
       const accounts = (txt.match(/\b\d{2,4}\.\d{2,6}(?:\.\d{2})?\b/g) || []).slice(0, 4);
       const riskFlags = [
         isNo
-          ? { title: "Nichtöffentliche Vorlage (§ 30 GO)", severity: "Hoch", detail: "Vertrauliche Beratung erkannt — Weitergabe an externe Cloud-KI ist technisch gesperrt." }
-          : { title: "Folgekosten & laufende Unterhaltung prüfen", severity: "Mittel", detail: "Jährliche Betriebskosten ab Folgejahr und Deckung im Ergebnishaushalt konkret beziffern lassen." },
+          ? { title: "Nichtöffentliche Vorlage (§ 30 GO)", severity: "hoch", detail: "Vertrauliche Beratung erkannt — Weitergabe an externe Cloud-KI ist technisch gesperrt." }
+          : { title: "Folgekosten & laufende Unterhaltung prüfen", severity: "mittel", detail: "Jährliche Betriebskosten ab Folgejahr und Deckung im Ergebnishaushalt konkret beziffern lassen." },
       ];
-      if (/ohne\s+erneute\s+ausschreibung|freihändig|dringlich/i.test(txt)) {
-        riskFlags.push({ title: "Vergabe- und Ausschreibungsverfahren prüfen", severity: "Hoch", detail: "Abweichung von regulärer Ausschreibung erwähnt — vergaberechtliche Begründung im Ausschuss abfragen." });
+      if (!/foerder|zuschuss|zuwendung|kofinanzierung/.test(txtNorm)) {
+        riskFlags.push({ title: "Fördermittelprüfung fehlt in der Vorlage", severity: "mittel", detail: "Die Vorlage enthält keinen Hinweis darauf, ob Landes-, Bundes- oder EU-Förderprogramme geprüft wurden." });
+      }
+      if (/ohne\s+erneute\s+ausschreibung|ohne\s+ausschreibung|freihaendig|direktvergabe|dringlich/.test(txtNorm)) {
+        riskFlags.push({ title: "Vergabe- bzw. Dringlichkeitsverfahren kritisch prüfen", severity: "hoch", detail: "Abweichung von regulärer Ausschreibung erwähnt — vergaberechtliche Begründung und Vergleichsangebote im Ausschuss nachfordern." });
       }
       return jsonResp({
         meta: {
@@ -1328,11 +1394,7 @@
 
     if (path === "/api/citizen/reply" && method === "POST") {
       const rawInq = String(body.inquiry_text || "");
-      let redactedCnt = 0;
-      const cleaned = rawInq
-        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => { redactedCnt += 1; return "[E-MAIL GESCHWÄRZT]"; })
-        .replace(/(?:\+49|0)\s?\d{2,5}[\s/\-]?\d{3,8}/g, () => { redactedCnt += 1; return "[TELEFON GESCHWÄRZT]"; })
-        .replace(/\b[A-ZÄÖÜ][a-zäöüß]+\s+(?:Straße|Str\.|Weg|Platz|Allee)\s*\d+[a-z]?\b/g, () => { redactedCnt += 1; return "[ADRESSE GESCHWÄRZT]"; });
+      const { cleaned, count: redactedCnt } = anonymizeDemoPii(rawInq);
       const isTraffic = /schule|tempo|straße|radweg|verkehr|bus/i.test(rawInq);
       return jsonResp({
         meta: {
@@ -1498,11 +1560,7 @@
       return jsonResp({ saved: true, id: nid, message: "Entwurf in den Unterlagen gespeichert ✓" });
     }
     if (path === "/api/anonymize" && method === "POST") {
-      let redacted = 0;
-      const cleaned = String(body.text || "")
-        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => { redacted += 1; return "[E-MAIL GESCHWÄRZT]"; })
-        .replace(/(?:\+49|0)\s?\d{2,5}[\s/\-]?\d{3,8}/g, () => { redacted += 1; return "[TELEFON GESCHWÄRZT]"; })
-        .replace(/\b[A-ZÄÖÜ][a-zäöüß]+\s+(?:Straße|Str\.|Weg|Platz|Allee)\s*\d+[a-z]?\b/g, () => { redacted += 1; return "[ADRESSE GESCHWÄRZT]"; });
+      const { cleaned, count: redacted } = anonymizeDemoPii(body.text || "");
       return jsonResp({ cleaned_text: cleaned, redacted_count: redacted, total_redacted: redacted });
     }
     if (path === "/api/archive/stats") {
