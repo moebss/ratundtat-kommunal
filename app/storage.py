@@ -1472,6 +1472,28 @@ def seed_showcase_demo(force: bool = False) -> Dict[str, Any]:
             "message": "Es sind bereits eigene aktuelle Sitzungen oder Anträge vorhanden.",
         }
 
+    if force:
+        demo_sess_titles = {"Bau- und Verkehrsausschuss", "Rat der Stadt"}
+        for s in existing_sessions:
+            if (s.get("title") or "").strip() in demo_sess_titles and s.get("id"):
+                delete_calendar_session(int(s["id"]))
+        demo_mot_titles = {
+            "Sichere Querungshilfe & Tempo 30 vor der Grundschule West",
+            "Sanierungsplan für Schultoiletten an allen Grundschulen",
+            "Trinkwasserbrunnen am Bahnhof und im Stadtpark",
+        }
+        for m in existing_motions:
+            if (m.get("title") or "").strip() in demo_mot_titles and m.get("id"):
+                delete_tracked_motion(int(m["id"]))
+        demo_task_titles = {
+            "Vertretung im Bauausschuss beim Ratsbüro melden",
+            "Elternbeirat Grundschule West wegen Tempo-30-Antrag anrufen",
+            "Pressemitteilung zur Radweg-Sanierung vorbereiten",
+        }
+        for t in list_tasks(include_done=True):
+            if (t.get("title") or "").strip() in demo_task_titles and t.get("id"):
+                delete_task(int(t["id"]))
+
     prof = get_profile()
     city = str(prof.get("city") or "Kerpen").strip()
     state_code = str(prof.get("state_code") or "NW").strip().upper() or "NW"
@@ -1718,7 +1740,7 @@ def get_weekly_overview() -> Dict[str, Any]:
 
     upcoming_sessions = [
         s for s in sessions
-        if s.get("days_until_session") is not None and 0 <= s["days_until_session"] <= 28
+        if s.get("days_until_session") is not None and 0 <= s["days_until_session"] <= 60
     ][:6]
     urgent_deadlines = [
         s for s in sessions

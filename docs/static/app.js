@@ -2421,7 +2421,7 @@ async function init() {
               </ul>
               ${
                 (l.no_examples || []).length
-                  ? `<strong style="color:var(--warn-ink);">✗ Andere Ebene:</strong>
+                  ? `<strong style="color:var(--warn-ink);">✕ Andere Ebene:</strong>
                      <ul style="margin:2px 0 4px;padding-left:16px;">
                        ${l.no_examples.slice(0, 2).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
                      </ul>`
@@ -3508,7 +3508,7 @@ async function init() {
             : `<span class="inline-muted-meta">Antrag oben über „Anträge zuordnen“ auswählen oder auf die Sitzung ziehen.</span>`;
 
           const attendanceSummary = s.attendance_notes
-            ? `<div class="helper-text" style="margin:4px 0 6px;padding:6px 10px;background:var(--surface-subtle);border-left:3px solid var(--accent);border-radius:4px;color:var(--ink);"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
+            ? `<div class="helper-text" style="margin:4px 0 6px;padding:6px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:5px;color:var(--ink);"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
             : "";
           const agendaSummaryBadge = agendaItems.length
             ? ` · ${agendaItems.length} TOP${agendaItems.length === 1 ? "" : "s"}`
@@ -4116,7 +4116,7 @@ async function init() {
         escapeHtml(it.committee || "Gremium"),
         it.owner ? escapeHtml(it.owner) : "",
         it.reference ? escapeHtml(it.reference) : "",
-        it.followup_date ? `Wiedervorlage: ${escapeHtml(formatDateDe(it.followup_date))}` : "",
+        it.followup_date ? `Frist: ${escapeHtml(formatDateDe(it.followup_date))}` : "",
       ].filter(Boolean);
 
       const nextStage = ["Entwurf", "In Abstimmung", "Freigegeben"].includes(it.status)
@@ -4133,33 +4133,37 @@ async function init() {
           <span class="${dl.cls}">${dl.text}</span>
         </div>
         <strong class="tr-card-title">${escapeHtml(it.title)}</strong>
-        <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} ${comments.length === 1 ? "Kommentar" : "Kommentare"}` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
-        ${
-          nextStage
-            ? `<div class="tr-card-advance-row">
-                <button type="button" class="btn-advance-stage" data-tr-advance="${it.id}" data-next-status="${escapeHtml(nextStage.status)}" title="${escapeHtml(nextStage.title)}">${escapeHtml(nextStage.label)}</button>
-              </div>`
-            : ""
-        }
+        <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} ${comments.length === 1 ? "Komm." : "Komm."}` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
         <div class="tr-card-actions">
-          <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="flex:1 1 120px;min-width:0;">
-            ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
-          </select>
           ${
             it.draft_text || it.notes
-              ? `<button type="button" class="btn-secondary btn-small" data-tr-read="${it.id}" title="Antragstext oben auf Briefpapier lesen">Lesen</button>
-                 <button type="button" class="btn-secondary btn-small btn-docx" data-tr-docx="${it.id}" title="Als Word-Dokument herunterladen">Word</button>`
+              ? `<button type="button" class="btn-secondary btn-small" data-tr-read="${it.id}" title="Antragstext oben auf Briefpapier lesen">Lesen</button>`
+              : `<button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}" title="Sachstandsanfrage an die Verwaltung erstellen">Sachstand</button>`
+          }
+          ${
+            nextStage
+              ? `<button type="button" class="btn-advance-stage" data-tr-advance="${it.id}" data-next-status="${escapeHtml(nextStage.status)}" title="${escapeHtml(nextStage.title)}">${escapeHtml(nextStage.label)}</button>`
               : ""
           }
-          <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}" title="Sachstandsanfrage an die Verwaltung erstellen">Sachstand</button>
         </div>
         <details class="tr-dossier-drawer">
-          <summary>Text, Antwort &amp; Kommentare (${comments.length})</summary>
+          <summary>Bearbeiten, Status &amp; Word${comments.length ? ` (${comments.length})` : ""}</summary>
           <div style="margin-top:10px;">
+            <div class="tr-drawer-quickrow">
+              <select class="select-compact compact-control" data-tr-status="${it.id}" aria-label="Status für ${escapeHtml(it.title)}" style="flex:1 1 140px;min-width:0;">
+                ${statuses.map((st) => `<option value="${st}" ${st === it.status ? "selected" : ""}>${st}</option>`).join("")}
+              </select>
+              ${
+                it.draft_text || it.notes
+                  ? `<button type="button" class="btn-secondary btn-small btn-docx" data-tr-docx="${it.id}" title="Als Word-Dokument herunterladen">Word (.docx)</button>
+                     <button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}" title="Sachstandsanfrage an die Verwaltung erstellen">Sachstand</button>`
+                  : ""
+              }
+            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-              <button type="button" class="btn-secondary btn-small" data-tr-open-editor="${it.id}">In Schreiben &amp; Prüfen weiterbearbeiten →</button>
-              <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse &amp; Kurzmeldung</button>
-              <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:var(--danger-ink);margin-left:auto;">Antrag löschen</button>
+              <button type="button" class="btn-secondary btn-small" data-tr-open-editor="${it.id}">Im Editor öffnen →</button>
+              <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse</button>
+              <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:var(--danger-ink);margin-left:auto;">Löschen</button>
             </div>
             <div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
               <strong class="ui-subhead" style="display:block;margin-bottom:6px;">Fraktions-Kommentare</strong>
@@ -4191,15 +4195,18 @@ async function init() {
       </article>`;
     };
 
-    const useKanban = (window.__trackerViewMode || "board") === "board" && !stGroup;
+    const isBoardMode = (window.__trackerViewMode || "board") === "board";
+    if (el("trackerFilterBar")) {
+      el("trackerFilterBar").classList.toggle("hidden", isBoardMode && !stGroup);
+    }
+    const useKanban = isBoardMode && !stGroup;
     if (useKanban) {
       const colPrep = filtered.filter((x) => ["Entwurf", "In Abstimmung", "Freigegeben"].includes(x.status));
       const colCouncil = filtered.filter((x) => ["Eingereicht", "Im Ausschuss"].includes(x.status));
       const colDone = filtered.filter((x) => !["Entwurf", "In Abstimmung", "Freigegeben", "Eingereicht", "Im Ausschuss"].includes(x.status));
-      const renderCol = (title, dotCls, targetStatus, list, emptyHint) => `
+      const renderCol = (title, targetStatus, list, emptyHint) => `
         <section class="tr-kanban-col" data-kanban-drop-status="${escapeHtml(targetStatus)}">
           <header class="tr-kanban-head">
-            <span class="tr-kanban-dot ${dotCls}"></span>
             <strong>${escapeHtml(title)}</strong>
             <span class="count-pill" style="margin-left:auto;">${list.length}</span>
           </header>
@@ -4208,9 +4215,9 @@ async function init() {
           </div>
         </section>`;
       el("trackerList").innerHTML = `<div class="tr-kanban-board">
-        ${renderCol("In Vorbereitung", "tr-dot--prep", "In Abstimmung", colPrep, "Keine offenen Entwürfe — Karte hierher ziehen.")}
-        ${renderCol("Im Rat & Ausschuss", "tr-dot--council", "Eingereicht", colCouncil, "Karte hierher ziehen, sobald eingereicht.")}
-        ${renderCol("Beschlossen & Wiedervorlage", "tr-dot--done", "Beschlossen", colDone, "Karte hierher ziehen, sobald beschlossen.")}
+        ${renderCol("In Vorbereitung", "In Abstimmung", colPrep, "Keine offenen Entwürfe — Karte hierher ziehen.")}
+        ${renderCol("Im Rat & Ausschuss", "Eingereicht", colCouncil, "Karte hierher ziehen, sobald eingereicht.")}
+        ${renderCol("Beschlossen & Wiedervorlage", "Beschlossen", colDone, "Karte hierher ziehen, sobald beschlossen.")}
       </div>`;
     } else {
       el("trackerList").innerHTML = `<div class="tr-cards-grid">${filtered.map(buildMotionCardHtml).join("")}</div>`;
@@ -4523,8 +4530,24 @@ async function init() {
   document.querySelectorAll("[data-tr-view]").forEach((vb) => {
     vb.addEventListener("click", () => {
       window.__trackerViewMode = vb.getAttribute("data-tr-view") || "board";
+      if (window.__trackerViewMode === "board" && el("trFilterStatus")) {
+        el("trFilterStatus").value = "";
+      }
       document.querySelectorAll("[data-tr-view]").forEach((b) => b.classList.toggle("active", b === vb));
       renderTrackerItems();
+    });
+  });
+
+  // Auto-close "Mehr ▾" document menu after clicking a menu item or clicking outside
+  document.querySelectorAll(".doc-more-menu .doc-more-item").forEach((item) => {
+    item.addEventListener("click", () => {
+      const menu = item.closest("details.doc-more-menu");
+      if (menu) menu.open = false;
+    });
+  });
+  document.addEventListener("click", (ev) => {
+    document.querySelectorAll("details.doc-more-menu[open]").forEach((menu) => {
+      if (!menu.contains(ev.target)) menu.open = false;
     });
   });
   if (el("btnCloseFollowupBox")) {
@@ -6121,7 +6144,7 @@ async function init() {
           reachParts.push(`<a class="cnt-reach-chip" href="${escapeHtml(telHref)}">Tel. ${escapeHtml(c.phone)}</a>`);
         }
         if (c.email) {
-          reachParts.push(`<a class="cnt-reach-chip" href="mailto:${escapeHtml(c.email)}">✉ ${escapeHtml(c.email)}</a>`);
+          reachParts.push(`<a class="cnt-reach-chip" href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
         }
         return `<article class="cnt-card">
           <div class="cnt-card-top">
