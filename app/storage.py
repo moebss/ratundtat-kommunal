@@ -1508,11 +1508,26 @@ def seed_showcase_demo(force: bool = False) -> Dict[str, Any]:
             d += dt.timedelta(days=1)
         return d.isoformat()
 
+    def _next_workday(base: dt.date, min_days: int) -> str:
+        d = base + dt.timedelta(days=min_days)
+        for _ in range(20):
+            is_off = (
+                d.weekday() >= 5
+                or (d.month == 1 and d.day == 1)
+                or (d.month == 12 and d.day in (24, 25, 26, 31))
+                or (d.month == 5 and d.day == 1)
+                or (d.month == 10 and d.day == 3)
+            )
+            if not is_off:
+                return d.isoformat()
+            d += dt.timedelta(days=1)
+        return d.isoformat()
+
     today = dt.date.today()
-    s1_date = _next_council_day(today, 8)
+    s1_date = _next_council_day(today, 16)
     s2_date = _next_council_day(dt.date.fromisoformat(s1_date), 12)
     overdue_date = (today - dt.timedelta(days=12)).isoformat()
-    due_soon_date = (today + dt.timedelta(days=4)).isoformat()
+    due_soon_date = _next_workday(today, 3)
 
     # 1. Realistic Contacts (Fraktion, Sachkundige, Ratsbüro, Kämmerei)
     existing_names = {c.get("name", "").lower() for c in list_contacts()}

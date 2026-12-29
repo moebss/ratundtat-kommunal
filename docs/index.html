@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="./static/styles.css" />
 </head>
 <body>
-  <div id="ghDemoBanner" style="background:#1b3b5f;color:#ffffff;font-size:14px;padding:7px 14px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;text-align:center;line-height:1.4;"><span><strong>Interaktive Demo</strong> · Daten bleiben lokal im Browser. <a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#f4d58d;text-decoration:underline;margin-left:4px;">Infos &amp; Server-Betrieb →</a></span><span class="demo-role-switch" role="group" aria-label="Rollenvorschau § 30 GO" style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.22);border-radius:999px;padding:3px 6px;"><span style="font-size:12px;color:#dbe7f5;padding:0 4px;">Ansicht:</span><button type="button" data-demo-role="vorsitz" aria-pressed="true" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole('vorsitz')" style="background:#f4d58d;color:#1b3b5f;border:1px solid #f4d58d;border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12.5px;font-weight:700;line-height:1.3;">Fraktionsvorsitz</button><button type="button" data-demo-role="sachkundig" aria-pressed="false" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole('sachkundig')" style="background:rgba(255,255,255,0.12);color:#ffffff;border:1px solid rgba(255,255,255,0.3);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12.5px;font-weight:500;line-height:1.3;">Sachkundige Bürgerin (§ 30 GO)</button></span><button type="button" onclick="window.__resetRatUndTatDemo && window.__resetRatUndTatDemo()" style="background:rgba(244,213,141,0.18);border:1px solid rgba(244,213,141,0.55);color:#fff7e0;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:13px;font-weight:600;line-height:1.3;">Zurücksetzen ↺</button><button type="button" onclick="this.parentElement.remove()" aria-label="Hinweis ausblenden" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:6px;padding:3px 9px;cursor:pointer;font-size:13px;line-height:1.3;">×</button></div>
+  <div id="ghDemoBanner" class="gh-demo-banner"><span><strong>Interaktive Vorschau</strong><span class="gh-demo-desktop-hint"> · Lokal im Browser</span> · <a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer">Server-Version ↗</a></span><span class="demo-role-switch" role="group" aria-label="Rollenvorschau § 30 GO"><span class="gh-demo-role-lbl">Rolle (§ 30 GO):</span><button type="button" class="gh-demo-role-btn" data-demo-role="vorsitz" aria-pressed="true" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole('vorsitz')">Fraktionsvorsitz</button><button type="button" class="gh-demo-role-btn" data-demo-role="sachkundig" aria-pressed="false" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole('sachkundig')">Sachkundige Bürgerin</button></span><button type="button" class="gh-demo-action-btn gh-demo-reset-btn" onclick="window.__resetRatUndTatDemo && window.__resetRatUndTatDemo()">Zurücksetzen</button></div>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
   <div id="landingGate" class="landing-gate">
     <div class="landing-inner">
@@ -30,7 +30,7 @@
           Für ehrenamtliche Mandatsträgerinnen, Mandatsträger und Geschäftsstellen: Jede Aussage verweist auf Ihre eigenen Unterlagen oder Gesetze — fehlende Zahlen werden transparent markiert statt erfunden.
         </p>
 
-        <!-- Einzelnes authentisches Briefpapier-Muster (ohne schrägen Kartenstapel) -->
+        <!-- Einzelnes authentisches Briefpapier-Muster (zeigt Quellenbeleg [Q1] UND ehrliche [OFFEN]-Markierung) -->
         <div class="landing-preview-stack" aria-hidden="true">
           <div class="lp-sheet lp-sheet-front">
             <div class="lp-paper-head">
@@ -41,15 +41,15 @@
               <span class="lp-docx-pill">Word (.docx)</span>
             </div>
             <p class="lp-paper-body">
-              <strong>Beschlussvorschlag:</strong> Die Verwaltung prüft bis zur nächsten Sitzung des Bau- und Verkehrsausschusses eine Querungshilfe vor der Grundschule West. Deckung über Produktkonto <code>1201.785200</code> (480.000 €, S. 142) <span class="lp-cite">[Q1]</span>.
+              <strong>Beschlussvorschlag:</strong> Die Verwaltung prüft bis zur nächsten Sitzung des Bau- und Verkehrsausschusses eine Querungshilfe vor der Grundschule West. Deckung über Produktkonto <code>1201.785200</code> (480.000 €, S. 142) <span class="lp-cite">[Q1]</span>; Baukosten vor Beschluss beziffern <span class="open-pill" style="font-size:0.82rem;padding:0 5px;">[OFFEN: Tiefbauamt]</span>.
             </p>
           </div>
         </div>
 
         <ul class="landing-points">
-          <li><strong>Anträge auf Briefpapier:</strong> Passend zur Gemeinde- oder Kreisordnung Ihres Bundeslandes mit festen Quellenbelegen.</li>
-          <li><strong>Vorlagen gegenlesen:</strong> Erkennt Folgekosten, Fristen sowie Haushaltsstellen und formuliert 5 Ausschuss-Fragen.</li>
-          <li><strong>Spickzettel im Ratssaal:</strong> Tagesordnung, Rednerinnen/Redner und Fraktionsvoten griffbereit auf Handy und Laptop.</li>
+          <li><strong>Anträge ohne Halluzinationen:</strong> Passend zur Gemeindeordnung Ihres Bundeslandes — Zahlen stammen aus Ihren Quellen, Fehlendes wird als <code>[OFFEN]</code> markiert.</li>
+          <li><strong>Vorlagen in Sekunden gegenlesen:</strong> Erkennt Folgekosten, Fristen sowie Haushaltsstellen und formuliert 5 konkrete Fragen für den Ausschuss.</li>
+          <li><strong>Spickzettel im Ratssaal &amp; § 30 GO:</strong> Tagesordnung, Redner/innen und Fraktionsvoten griffbereit — nichtöffentliche Vorlagen technisch geschützt.</li>
         </ul>
         <div class="landing-legal-footer">
           <button type="button" class="btn-link" data-legal-doc="impressum">Impressum</button>
@@ -60,12 +60,18 @@
 
       <div class="landing-card panel">
         <div class="landing-demo-spotlight">
-          <div class="landing-demo-badge">Sofort ausprobieren · Keine Anmeldung nötig</div>
+          <div class="landing-demo-badge">Keine Anmeldung nötig</div>
+          <h2 class="landing-card-heading">Direkt im Browser testen</h2>
           <button type="button" id="btnEnterGuestDemo" class="btn-primary landing-demo-btn">
             Muster-Fraktion öffnen →
           </button>
+          <div class="landing-trust-row">
+            <span>✓ Quellengebunden</span>
+            <span>✓ § 30 GO NÖ-Schutz</span>
+            <span>✓ Word-Briefkopf</span>
+          </div>
           <p class="landing-jumps-label">
-            Oder direkt in eine typische Aufgabe starten:
+            Oder direkt in eine Aufgabe springen:
           </p>
           <div class="landing-direct-jumps" aria-label="Direkt in eine Aufgabe starten">
             <button type="button" class="landing-jump-btn" data-demo-jump="antrag">
@@ -976,7 +982,7 @@
           </details>
 
           <details id="calImportDetails" class="action-drawer">
-            <summary><strong>Kalender / Ratsportal übernehmen</strong></summary>
+            <summary><strong>Kalender (.ics / Ratsportal)</strong></summary>
             <div style="margin-top:10px;">
               <div style="margin-bottom:10px;">
                 <button type="button" id="btnImportOparlSessions" class="btn-secondary btn-small">

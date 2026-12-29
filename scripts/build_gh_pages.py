@@ -18,16 +18,15 @@ def main() -> None:
     html = html.replace('"/static/', '"./static/')
     demo_banner = (
         '<body>\n'
-        '  <div id="ghDemoBanner" style="background:#1b3b5f;color:#ffffff;font-size:14px;padding:7px 14px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;text-align:center;line-height:1.4;">'
-        '<span><strong>Interaktive Demo</strong> · Daten bleiben lokal im Browser. '
-        '<a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer" style="color:#f4d58d;text-decoration:underline;margin-left:4px;">Infos &amp; Server-Betrieb →</a></span>'
-        '<span class="demo-role-switch" role="group" aria-label="Rollenvorschau § 30 GO" style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.22);border-radius:999px;padding:3px 6px;">'
-        '<span style="font-size:12px;color:#dbe7f5;padding:0 4px;">Ansicht:</span>'
-        '<button type="button" data-demo-role="vorsitz" aria-pressed="true" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole(\'vorsitz\')" style="background:#f4d58d;color:#1b3b5f;border:1px solid #f4d58d;border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12.5px;font-weight:700;line-height:1.3;">Fraktionsvorsitz</button>'
-        '<button type="button" data-demo-role="sachkundig" aria-pressed="false" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole(\'sachkundig\')" style="background:rgba(255,255,255,0.12);color:#ffffff;border:1px solid rgba(255,255,255,0.3);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12.5px;font-weight:500;line-height:1.3;">Sachkundige Bürgerin (§ 30 GO)</button>'
+        '  <div id="ghDemoBanner" class="gh-demo-banner">'
+        '<span><strong>Interaktive Vorschau</strong><span class="gh-demo-desktop-hint"> · Lokal im Browser</span> · '
+        '<a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer">Server-Version ↗</a></span>'
+        '<span class="demo-role-switch" role="group" aria-label="Rollenvorschau § 30 GO">'
+        '<span class="gh-demo-role-lbl">Rolle (§ 30 GO):</span>'
+        '<button type="button" class="gh-demo-role-btn" data-demo-role="vorsitz" aria-pressed="true" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole(\'vorsitz\')">Fraktionsvorsitz</button>'
+        '<button type="button" class="gh-demo-role-btn" data-demo-role="sachkundig" aria-pressed="false" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole(\'sachkundig\')">Sachkundige Bürgerin</button>'
         '</span>'
-        '<button type="button" onclick="window.__resetRatUndTatDemo && window.__resetRatUndTatDemo()" style="background:rgba(244,213,141,0.18);border:1px solid rgba(244,213,141,0.55);color:#fff7e0;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:13px;font-weight:600;line-height:1.3;">Zurücksetzen ↺</button>'
-        '<button type="button" onclick="this.parentElement.remove()" aria-label="Hinweis ausblenden" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:6px;padding:3px 9px;cursor:pointer;font-size:13px;line-height:1.3;">×</button>'
+        '<button type="button" class="gh-demo-action-btn gh-demo-reset-btn" onclick="window.__resetRatUndTatDemo && window.__resetRatUndTatDemo()">Zurücksetzen</button>'
         '</div>'
     )
     html = html.replace("<body>", demo_banner, 1)

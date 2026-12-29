@@ -2202,7 +2202,7 @@ textarea:focus {
 }
 .votum-pill--zustimmung { background: #e8f5ec; color: #166534; border: 1px solid #b7e1c4; }
 .votum-pill--zustimmung::before { content: "✓ "; }
-.votum-pill--ablehnung { background: #fdecec; color: #991b1b; border: 1px solid #f5c2c2; border-left: 3px solid var(--danger-ink); }
+.votum-pill--ablehnung { background: #fdecec; color: #991b1b; border: 1px solid #f5c2c2; }
 .votum-pill--ablehnung::before { content: "✕ "; }
 .votum-pill--aenderung { background: #fef5e7; color: #9a5b13; border: 1px solid #f3d5a5; }
 .votum-pill--aenderung::before { content: "± "; }
@@ -7112,4 +7112,201 @@ body,
 
 .rs-chip {
   border-radius: 5px;
+}
+
+/* ==========================================================================
+   Vorstands-Feinschliff: Startseiten-Überzeugungskraft, Aufgaben-Typografie,
+   breiteres Fraktionsprofil (ohne Feld-Anschnitt) & dezente Demo-Kopfleiste
+   ========================================================================== */
+
+.landing-card-heading {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-size: 1.38rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.landing-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--cite-ink);
+}
+
+.landing-jumps-label {
+  margin: 12px 0 6px;
+}
+
+.task-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.task-item-text {
+  font-weight: 550;
+  color: var(--ink);
+  line-height: 1.38;
+}
+
+.task-item-sub {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.task-item-row.is-done .task-item-sub {
+  text-decoration: none;
+}
+
+.cal-session-top-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.cal-session-foot-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #ece8df;
+}
+
+/* Breitere linke Spalte in Fraktionsprofil & Einstellungen, damit kein Input abgeschnitten wirkt */
+@media (min-width: 1121px) {
+  #mode-profil.workspace,
+  #mode-settings.workspace {
+    max-width: 1280px;
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
+    gap: 24px;
+  }
+}
+
+/* Ruhige architektonische GitHub-Pages-Vorschauleiste (#ghDemoBanner) */
+.gh-demo-banner {
+  background: #eae5da;
+  border-bottom: 1px solid #d4cec0;
+  color: var(--ink-secondary);
+  font-size: 0.92rem;
+  padding: 6px 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  line-height: 1.35;
+}
+
+.gh-demo-banner a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gh-demo-banner .demo-role-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  background: #dfd9cc;
+  border: 1px solid #cbc4b5;
+  border-radius: 5px;
+  padding: 2px;
+}
+
+.gh-demo-role-lbl {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  padding: 0 6px;
+}
+
+.gh-demo-role-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 3px 9px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.gh-demo-role-btn[aria-pressed="true"] {
+  background: #ffffff;
+  border-color: #c5beb0;
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(20, 26, 36, 0.06);
+}
+
+.gh-demo-action-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid #c7c0b1;
+  border-radius: 4px;
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.gh-demo-action-btn:hover {
+  background: #ffffff;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Auf der Startseite Rollenumschalter & Reset ruhig ausblenden — erscheint erst im Arbeitsbereich */
+body:has(#landingGate:not(.hidden)) .gh-demo-banner .demo-role-switch,
+body:has(#landingGate:not(.hidden)) .gh-demo-banner .gh-demo-reset-btn {
+  display: none !important;
+}
+
+body:has(.gh-demo-banner) .landing-gate {
+  min-height: calc(100dvh - 35px);
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+@media (max-width: 760px) {
+  .gh-demo-banner {
+    padding: 5px 8px;
+    gap: 5px 8px;
+    font-size: 0.88rem;
+  }
+  .gh-demo-desktop-hint,
+  .gh-demo-role-lbl {
+    display: none;
+  }
+  .gh-demo-banner .demo-role-switch {
+    flex-wrap: nowrap;
+  }
+  .gh-demo-role-btn,
+  .gh-demo-action-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 4px 8px;
+  }
 }

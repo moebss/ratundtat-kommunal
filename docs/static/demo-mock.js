@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "ratundtat_ghpages_demo_v1";
+  const STORAGE_KEY = "ratundtat_ghpages_demo_v2";
   const todayIso = () => new Date().toISOString().slice(0, 10);
   const addDaysIso = (days) => {
     const d = new Date();
@@ -29,11 +29,31 @@
     return d.toISOString().slice(0, 10);
   }
 
+  function nextWorkdayIso(minDays) {
+    const d = new Date();
+    d.setDate(d.getDate() + minDays);
+    for (let i = 0; i < 20; i++) {
+      const wd = d.getDay();
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const isOff =
+        wd === 0 ||
+        wd === 6 ||
+        (m === 1 && day === 1) ||
+        (m === 12 && (day === 24 || day === 25 || day === 26 || day === 31)) ||
+        (m === 5 && day === 1) ||
+        (m === 10 && day === 3);
+      if (!isOff) return d.toISOString().slice(0, 10);
+      d.setDate(d.getDate() + 1);
+    }
+    return d.toISOString().slice(0, 10);
+  }
+
   function defaultState() {
-    const s1 = nextCouncilDayIso(16);
+    const s1 = nextCouncilDayIso(18);
     const s2 = nextCouncilDayIso(14, s1);
     const overdue = addDaysIso(-12);
-    const soon = addDaysIso(4);
+    const soon = nextWorkdayIso(3);
     return {
       nextId: 100,
       demoRole: "vorsitz",
@@ -166,10 +186,13 @@
         { id: 3, title: "Pressemitteilung zur Radweg-Sanierung vorbereiten", assignee: "Markus Weber", due_date: s1, done: false },
       ],
       library: [
-        { id: 1, first_id: 1, pages: 1, city: "Kerpen", source_type: "archive_pdf", reference: "Haushalt 2026", paper_type: "Haushaltsplan · Kommune", title: "Haushaltsplan 2026 – Produktbereich 12 (Verkehrsflächen & Radwege)", publisher: "Kämmerei", doc_date: "2026-01-15", page_no: 142, level: "kommune", is_budget: true, fiscal_year: "2026", excerpt: "Produktkonto 1201.785200: Investitionen Radwege & Schulwegsicherheit Ansatz 2026: 480.000 EUR (davon 80 % Landeszuweisung). Produktkonto 0301.524100: Bauunterhaltung Grundschulen & Schultoiletten: 620.000 EUR." },
-        { id: 2, first_id: 2, pages: 1, city: "Kerpen", source_type: "manifesto_pdf", reference: "Wahlprogramm", paper_type: "Wahlprogramm", title: "Kommunalwahlprogramm 2025–2030 – Sichere Schulwege & starke Stadtteile", publisher: "Ratsfraktion", doc_date: "2025-09-01", page_no: 8, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Wir setzen uns für Tempo 30 vor allen Grundschulen, moderne Schultoiletten, sichere Radwege und solide Kommunalfinanzen ohne neue Steuererhöhungen ein." },
-        { id: 3, first_id: 3, pages: 1, city: "Kerpen", source_type: "satzung_pdf", reference: "GeschO", paper_type: "Geschäftsordnung", title: "Geschäftsordnung des Rates (Antragsfristen & § 30 GO NÖ-Schutz)", publisher: "Ratsbüro", doc_date: "2025-11-01", page_no: 4, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Anträge müssen spätestens 14 Tage vor der Sitzung schriftlich beim Bürgermeister eingehen. Nichtöffentliche Vorlagen unterliegen der Verschwiegenheitspflicht." },
-        { id: 4, first_id: 4, pages: 1, city: "Kerpen", source_type: "vorlage_pdf", reference: "DS 0228/2026", paper_type: "Sitzungsvorlage (NÖ)", title: "DS 0228/2026 – Grundstücksankauf Erweiterungsfläche Grundschule West (Nichtöffentlich § 30 GO)", publisher: "Ratsbüro · Vertraulich", doc_date: "2026-01-20", page_no: 2, level: "kommune", is_budget: false, is_confidential: true, fiscal_year: "", excerpt: "Nichtöffentliche Vorlage (§ 30 GO): Kaufpreisverhandlung Flurstück 114/8 im Rahmen des Bodenrichtwerts. Streng vertraulich — nur für stimmberechtigte Ratsmitglieder, keine Weitergabe an externe Cloud-KI." },
+        { id: 1, first_id: 1, pages: 4, city: "Kerpen", source_type: "archive_pdf", reference: "Haushalt 2026", paper_type: "Haushaltsplan · Kommune", title: "Haushaltsplan 2026 – Produktbereich 12 (Verkehrsflächen & Radwege)", publisher: "Kämmerei", doc_date: "2026-01-15", page_no: 142, level: "kommune", is_budget: true, fiscal_year: "2026", excerpt: "Produktkonto 1201.785200: Investitionen Radwege & Schulwegsicherheit Ansatz 2026: 480.000 EUR (davon bis zu 80 % Landeszuweisung nach Foerderprogramm Nahmobilitaet). Produktkonto 0301.524100: Bauunterhaltung Grundschulen & Schultoiletten: 620.000 EUR." },
+        { id: 2, first_id: 2, pages: 12, city: "Kerpen", source_type: "manifesto_pdf", reference: "Wahlprogramm", paper_type: "Wahlprogramm", title: "Kommunalwahlprogramm 2025–2030 – Sichere Schulwege & starke Stadtteile", publisher: "Ratsfraktion", doc_date: "2025-09-01", page_no: 8, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Kapitel 2 (Schule & Verkehr): Wir setzen uns für Tempo 30 und sichere Querungshilfen vor allen Grundschulen, einen verbindlichen Sanierungsfahrplan für Schultoiletten, sichere Radwege zwischen den Ortsteilen und solide Kommunalfinanzen ohne Steuererhöhungen ein." },
+        { id: 3, first_id: 3, pages: 6, city: "Kerpen", source_type: "satzung_pdf", reference: "GeschO", paper_type: "Geschäftsordnung", title: "Geschäftsordnung des Rates (Antragsfristen, Anfragen & § 30 GO NÖ-Schutz)", publisher: "Ratsbüro", doc_date: "2025-11-01", page_no: 4, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "§ 4 Anträge der Fraktionen: Sachanträge zur Tagesordnung müssen spätestens 14 Tage vor der Sitzung schriftlich beim Bürgermeister eingehen. § 18 Nichtöffentliche Sitzungen: Beratungsunterlagen des nichtöffentlichen Teils (§ 30 GO) unterliegen der gesetzlichen Verschwiegenheitspflicht." },
+        { id: 4, first_id: 4, pages: 2, city: "Kerpen", source_type: "vorlage_pdf", reference: "DS 0228/2026", paper_type: "Sitzungsvorlage (NÖ)", title: "DS 0228/2026 – Grundstücksankauf Erweiterungsfläche Grundschule West (Nichtöffentlich § 30 GO)", publisher: "Ratsbüro · Vertraulich", doc_date: "2026-01-20", page_no: 2, level: "kommune", is_budget: false, is_confidential: true, fiscal_year: "", excerpt: "Nichtöffentliche Vorlage (§ 30 GO): Kaufpreisverhandlung Flurstück 114/8 im Rahmen des Bodenrichtwerts. Streng vertraulich — nur für stimmberechtigte Ratsmitglieder, keine Weitergabe an externe Cloud-KI." },
+        { id: 5, first_id: 5, pages: 18, city: "Kerpen", source_type: "konzept_pdf", reference: "Mobilitätskonzept", paper_type: "Fachkonzept", title: "Kommunales Schulweg- und Nahmobilitätskonzept 2025", publisher: "Amt für Stadtplanung & Verkehr", doc_date: "2025-06-12", page_no: 27, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Maßnahmenblatt M-04 (Grundschule West): Hohes Konfliktpotenzial im Bring- und Holverkehr zwischen 07:30 und 08:15 Uhr. Empfohlen wird eine Mittelinsel/Querungshilfe in Kombination mit streckenbezogenem Tempo 30 gemäß § 45 Abs. 9 Satz 4 Nr. 6 StVO." },
+        { id: 6, first_id: 6, pages: 2, city: "Kerpen", source_type: "beschluss_pdf", reference: "DS 0142/2025", paper_type: "Ratsbeschluss", title: "Ratsbeschluss DS 0142/2025 – Prioritätenplan Sanierung der Schultoiletten", publisher: "Rat der Stadt", doc_date: "2025-06-18", page_no: 1, level: "kommune", is_budget: false, fiscal_year: "", excerpt: "Einstimmiger Beschluss: Die Verwaltung legt dem Schul- und Kitaausschuss innerhalb von sechs Monaten einen schulscharfen Sanierungs- und Kostenplan für alle Grundschultoiletten vor." },
+        { id: 7, first_id: 7, pages: 3, city: "Kerpen", source_type: "base_source", reference: "Förderrichtlinie", paper_type: "Landesförderung", title: "Förderrichtlinie Nahmobilität & Kommunale Klimaanpassung (80 % Zuschussquote)", publisher: "Landesministerium", doc_date: "2026-01-10", page_no: 5, level: "land", is_budget: false, url: "https://recht.nrw.de", fiscal_year: "2026", excerpt: "Zuwendungsfähig mit bis zu 80 % der anrechenbaren Baukosten sind barrierefreie Querungshilfen im Umfeld von Schulen und Kitas, Lückenschlüsse im Radwegenetz sowie öffentliche Trinkwasserbrunnen." },
       ],
       briefing: {
         id: 1,
@@ -457,13 +480,13 @@
     const dateDe = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
     const paras = [];
-    // Fraktions-Briefkopf (Navy + Gold-Linie)
+    // Ruhiger Fraktions-Briefkopf (seriöse Linie statt gelber Dekobalken)
     paras.push(
       `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>` +
-        `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="1B3B5F"/><w:sz w:val="28"/></w:rPr><w:t>${xmlEsc(faction.toUpperCase())}</w:t></w:r></w:p>`
+        `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:color w:val="1B3B5F"/><w:sz w:val="26"/></w:rPr><w:t>${xmlEsc(faction.toUpperCase())}</w:t></w:r></w:p>`
     );
     paras.push(
-      `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="6" w:color="E0A946"/></w:pBdr><w:spacing w:before="0" w:after="180"/></w:pPr>` +
+      `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="6" w:color="B8B1A3"/></w:pBdr><w:spacing w:before="0" w:after="180"/></w:pPr>` +
         `<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="526071"/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${xmlEsc(`${council} ${city} · ${addr}`)}</w:t></w:r></w:p>`
     );
     paras.push(
@@ -757,10 +780,6 @@
     document.querySelectorAll("[data-demo-role]").forEach((btn) => {
       const isAct = btn.getAttribute("data-demo-role") === cur;
       btn.setAttribute("aria-pressed", isAct ? "true" : "false");
-      btn.style.background = isAct ? "#f4d58d" : "rgba(255,255,255,0.12)";
-      btn.style.color = isAct ? "#1b3b5f" : "#ffffff";
-      btn.style.borderColor = isAct ? "#f4d58d" : "rgba(255,255,255,0.3)";
-      btn.style.fontWeight = isAct ? "700" : "500";
     });
   }
 
@@ -861,11 +880,14 @@
       return jsonResp({
         bundeslaender: BUNDESLAENDER,
         parties: PARTIES,
+        party_profiles: PARTIES,
         municipalities: MUNIS,
+        profile: { ...st.profile, completeness: { percent: 85, missing: [] } },
         glossary: [
-          { term: "Prüfantrag", explanation: "Beauftragt die Verwaltung, eine Idee fachlich, rechtlich und finanziell zu prüfen, bevor endgültig entschieden wird." },
-          { term: "Nichtöffentlich (NÖ)", explanation: "Beratungspunkte nach § 30 GO (z. B. Grundstücks- oder Personalfragen), die streng vertraulich sind." },
-          { term: "Wiedervorlage", explanation: "Erinnerungsdatum, ab dem die Fraktion den Umsetzungsstand eines Beschlusses bei der Verwaltung abfragt." },
+          { term: "Prüfantrag", explanation: "Beauftragt die Verwaltung, eine Maßnahme fachlich, rechtlich und finanziell zu prüfen und dem Fachausschuss beschlussreif vorzulegen." },
+          { term: "Nichtöffentlich (NÖ)", explanation: "Beratungspunkte nach § 30 GO (z. B. Grundstücks-, Vertrags- oder Personalfragen), die der gesetzlichen Verschwiegenheitspflicht unterliegen." },
+          { term: "Wiedervorlage", explanation: "Termin, ab dem die Fraktion kontrolliert, ob ein gefasster Ratsbeschluss von der Verwaltung tatsächlich umgesetzt wurde." },
+          { term: "Eigener Wirkungskreis", explanation: "Angelegenheiten der örtlichen Gemeinschaft (Art. 28 Abs. 2 GG), über die der Rat in eigener Verantwortung entscheiden kann." },
         ],
       });
     }
@@ -1295,24 +1317,185 @@
     }
 
     if (path === "/api/generate" && method === "POST") {
-      const topic = body.topic || "Maßnahme vor Ort";
-      const city = body.city || st.profile.city;
-      const faction = body.faction_name || st.profile.faction_name;
+      const topic = String(body.topic || "Maßnahme vor Ort").trim();
+      const context = String(body.context || "").trim();
+      const city = String(body.city || st.profile.city || "Kerpen").trim();
+      const stateCode = String(body.state_code || st.profile.state_code || "NW").trim().toUpperCase();
+      const council = String(body.council_type || st.profile.council_type || "Rat der Stadt").trim();
+      const faction = String(body.faction_name || st.profile.faction_name || "Ratsfraktion").trim();
+      const signatory = st.profile.signatory_name || `${faction}`;
+      const dateDe = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+      const LAW_BY_STATE = {
+        NW: { short: "GO NRW", cite: "§ 48 Abs. 1 GO NRW (Antragsrecht der Fraktionen zur Tagesordnung)", head: "An den Bürgermeister / die Bürgermeisterin" },
+        BY: { short: "BayGO", cite: "Art. 60 BayGO i.V.m. der Geschäftsordnung des Stadtrats/Gemeinderats", head: "An den Ersten Bürgermeister / Oberbürgermeister" },
+        BW: { short: "GemO BW", cite: "§ 34 Abs. 1 Satz 4 GemO BW (Verhandlungsgegenstände auf Antrag einer Fraktion)", head: "An den Bürgermeister / Oberbürgermeister" },
+        NI: { short: "NKomVG", cite: "§ 56 NKomVG (Antrags- und Auskunftsrecht der Fraktionen)", head: "An den Hauptverwaltungsbeamten / die Hauptverwaltungsbeamtin" },
+        HE: { short: "HGO", cite: "§ 50 Abs. 1 u. § 56 HGO (Antragsrecht und Kontrolle durch die Gemeindevertretung)", head: "An den Vorsitzenden der Stadtverordnetenversammlung / Gemeindevertretung" },
+        RP: { short: "GemO RP", cite: "§ 35 Abs. 1 GemO RP (Aufnahme von Beratungsgegenständen auf Fraktionsantrag)", head: "An den Bürgermeister / Oberbürgermeister" },
+        SN: { short: "SächsGemO", cite: "§ 36 Abs. 5 SächsGemO (Verhandlungsgegenstände auf Antrag einer Fraktion)", head: "An den Bürgermeister / Oberbürgermeister" },
+        SH: { short: "GO SH", cite: "§ 34 Abs. 4 GO SH (Antragsrecht zur Tagesordnung der Gemeindevertretung)", head: "An die Bürgervorsteherin / den Bürgervorsteher" },
+        BB: { short: "BbgKVerf", cite: "§ 34 Abs. 4 BbgKVerf (Aufnahme auf die Tagesordnung der Gemeindevertretung)", head: "An den Vorsitzenden der Gemeindevertretung / Stadtverordnetenversammlung" },
+        TH: { short: "ThürKO", cite: "§ 35 Abs. 4 ThürKO (Antragsrecht im Gemeinderat / Stadtrat)", head: "An den Bürgermeister / Oberbürgermeister" },
+        ST: { short: "KVG LSA", cite: "§ 43 Abs. 3 KVG LSA (Antragsrecht der Fraktionen im Gemeinderat)", head: "An den Vorsitzenden des Gemeinderates / Stadtrates" },
+        MV: { short: "KV M-V", cite: "§ 29 Abs. 3 KV M-V (Verhandlungsgegenstände der Gemeindevertretung)", head: "An die Stadtpräsidentin / den Bürgervorsteher" },
+        SL: { short: "KSVG", cite: "§ 41 Abs. 3 KSVG (Antragsrecht im Gemeinderat / Stadtrat)", head: "An den Bürgermeister / Oberbürgermeister" },
+        BE: { short: "BezVG", cite: "§ 13 BezVG Berlin (Anträge und Anfragen in der Bezirksverordnetenversammlung)", head: "An die Vorsteherin / den Vorsteher der BVV" },
+        HH: { short: "BezVG HH", cite: "§ 21 BezVG Hamburg (Antragsrecht in der Bezirksversammlung)", head: "An das vorsitzende Mitglied der Bezirksversammlung" },
+        HB: { short: "Ortsgesetz", cite: "§ 19 Ortsgesetz über Beiräte und Ortsämter Bremen", head: "An das Ortsamt / die Beiratsleitung" },
+      };
+      const lawInfo = LAW_BY_STATE[stateCode] || LAW_BY_STATE.NW;
+      const tLow = `${topic} ${context}`.toLowerCase();
+      const isSchool = /schul|toilette|kita|mensa|turnhalle|jugend/.test(tLow);
+      const isTraffic = /tempo|querung|radweg|straße|bus|verkehr|park|ampel|gehweg/.test(tLow);
+      const isClimate = /brunnen|trinkwasser|hitze|baum|schatten|klima|grün|hochwasser/.test(tLow);
+
+      const committee = isTraffic
+        ? "Bau-, Planungs- und Verkehrsausschuss"
+        : isSchool
+          ? "Schul-, Jugend- und Gebäudewirtschaftsausschuss"
+          : isClimate
+            ? "Ausschuss für Umwelt, Klima und Stadtgrün"
+            : "Haupt- und Finanzausschuss";
+
+      const accountHint = isSchool && !isTraffic
+        ? "Produktkonto 0301.524100 (Bauunterhaltung Schulen, Ansatz 620.000 EUR)"
+        : "Produktkonto 1201.785200 (Verkehrsflächen, Radwege & Schulwegsicherheit, Ansatz 480.000 EUR)";
+
+      const contextParagraph = context
+        ? `**Ausgangslage vor Ort in ${city}:** ${context}\n\n`
+        : `**Ausgangslage vor Ort in ${city}:** Aus der Bürgerschaft und bei Ortsterminen wird zum Thema „${topic}“ konkreter kommunaler Handlungsbedarf gemeldet, der mit überschaubarem baulichem bzw. organisatorischem Aufwand gelöst werden kann.\n\n`;
+
+      const sources = [
+        {
+          id: "Q1",
+          source_type: "archive_pdf",
+          title: (st.library[0] && st.library[0].title) || `Haushaltsplan 2026 ${city}`,
+          publisher: `Kämmerei ${city}`,
+          date: "2026-01-15",
+          citation_label: `Haushaltsplan 2026 (${city}), S. 142`,
+          primary_quote: (st.library[0] && st.library[0].excerpt) || accountHint,
+          primary_page: 142,
+        },
+        {
+          id: "Q2",
+          source_type: "base_source",
+          title: `${lawInfo.short} – Kommunalverfassungsrecht & Förderrichtlinie`,
+          publisher: "Landesrecht",
+          date: "2026-01-10",
+          citation_label: `${lawInfo.cite}`,
+          primary_quote: `${lawInfo.cite}. Zuwendungsfähig über Landesförderprogramme mit bis zu 80 % der anrechenbaren Maßnahmenkosten.`,
+          primary_page: 5,
+        },
+        {
+          id: "Q3",
+          source_type: "manifesto_pdf",
+          title: (st.library[1] && st.library[1].title) || `Arbeitsprogramm ${faction}`,
+          publisher: faction,
+          date: "2025-09-01",
+          citation_label: `Wahlprogramm 2025–2030, S. 8`,
+          primary_quote: (st.library[1] && st.library[1].excerpt) || "Pragmatische Verbesserungen im Alltag mit solider Gegenfinanzierung.",
+          primary_page: 8,
+        },
+      ];
+
       return jsonResp({
-        meta: { city, state_code: st.profile.state_code, council_type: st.profile.council_type, faction_name: faction, topic, engine_used: "Interaktive Browser-Demo (quellengebunden)" },
-        jurisdiction: { level: "Kommune (eigener Wirkungskreis)", law: "GO NRW", warning: "", summary: `Kommunale Zuständigkeit in ${city} geprüft.` },
+        meta: {
+          city,
+          state_code: stateCode,
+          council_type: council,
+          faction_name: faction,
+          topic,
+          engine_used: `Quellengebundener Entwurf (${lawInfo.short})`,
+        },
+        jurisdiction: {
+          level: `Kommune · ${committee}`,
+          law: lawInfo.short,
+          warning: "",
+          summary: `Kommunale Selbstverwaltungsaufgabe in ${city} geprüft (${lawInfo.cite}).`,
+        },
         ideas: [
-          { title: `Prüfauftrag: ${topic}`, instrument: "Prüfantrag", summary: "Verwaltung prüft Machbarkeit, Fördermittel und konkrete Kosten bis zur nächsten Ausschusssitzung." },
-          { title: `Sachstand & Zahlen zu „${topic}“`, instrument: "Anfrage", summary: "Klärung bestehender Haushaltsmittel und laufender Planungen vor einem Beschluss." },
+          {
+            title: `Stufenweiser Prüfauftrag: ${topic}`,
+            instrument: "Prüfantrag",
+            horizon: "Nächste Ausschusssitzung",
+            summary: `Verwaltung legt bis zur nächsten Sitzung des ${committee} Standort-/Umsetzungsvarianten, Förderquote und Kostenschätzung vor.`,
+            open_point: "Konkrete Baukosten durch Fachamt beziffern [OFFEN]",
+          },
+          {
+            title: `Sachstands- und Haushaltsanfrage: ${topic}`,
+            instrument: "Anfrage",
+            horizon: "Kurzfristig (auch nach Antragsfrist)",
+            summary: "Klärt laufende Verwaltungsplanungen, verfügbare Haushaltsreste und abrufbare Förderprogramme ohne formellen Finanzierungsbeschluss.",
+          },
         ],
         documents: {
-          pruefantrag: `# Prüfantrag: ${topic}\n\n**An den Bürgermeister / die Bürgermeisterin der Stadt ${city}**\n\n## Beschlussvorschlag\nDie Verwaltung wird beauftragt, bis zur nächsten Sitzung des zuständigen Fachausschusses ein Konzept sowie eine Kostenschätzung zur Umsetzung von **„${topic}“** vorzulegen [Q1]. Dabei sind mögliche Förderprogramme von Land und Bund zu prüfen.\n\n## Begründung\nDie Maßnahme entspricht dem kommunalen Handlungsbedarf vor Ort und knüpft an unsere hinterlegten Unterlagen [Q1] an.\n\n*${faction}*`,
-          anfrage: `# Anfrage nach Geschäftsordnung: ${topic}\n\n1. Welche Maßnahmen oder Planungen bestehen in ${city} bereits zum Thema **${topic}**?\n2. Welche Mittel stehen im aktuellen Haushalt [Q1] dafür bereit?\n3. Welche Förderprogramme kommen in Betracht?`,
-          beschlussantrag: `# Beschlussantrag: ${topic}\n\nDer ${st.profile.council_type} ${city} beschließt die Umsetzung von **${topic}** im Rahmen der verfügbaren Haushaltsmittel [Q1] und beauftragt die Verwaltung mit dem Bericht zum Umsetzungsstand in 6 Monaten.`,
-          oeffentlichkeit: `# 2-Minuten-Rede & Presse: ${topic}\n\nSehr geehrter Herr Bürgermeister, liebe Kolleginnen und Kollegen,\n\nbei **${topic}** geht es um eine ganz konkrete Verbesserung im Alltag der Menschen in ${city}. Mit unserem Antrag sorgen wir dafür, dass zügig geprüft, sauber finanziert und transparent entschieden wird.`,
+          pruefantrag:
+            `# Prüfantrag (${council} ${city})\n\n` +
+            `**Antragsteller:** ${faction} im ${council} ${city}  \n` +
+            `**Adressat:** ${lawInfo.head} (${city})  \n` +
+            `**Beratungsfolge:** ${committee} → ${council}  \n` +
+            `**Datum:** ${dateDe}  \n` +
+            `**Rechtsgrundlage:** ${lawInfo.cite} [Q2]\n\n` +
+            `**Betreff:** Prüfauftrag zur zeitnahen Umsetzung und Fördermittelprüfung im Bereich „${topic}“\n\n` +
+            `## Beschlussvorschlag\n\n` +
+            `Der ${council} beauftragt die Verwaltung, bis zur übernächsten Sitzung des **${committee}** schriftlich zu prüfen und beschlussreif darzustellen:\n\n` +
+            `1. mit welchen konkreten, kurzfristig umsetzbaren Maßnahmen das Vorhaben **„${topic}“** in ${city} realisiert werden kann (inklusive Priorisierung besonders betroffener Standorte),\n` +
+            `2. welche einmaligen Investitions- sowie jährlichen Folgekosten hierfür entstehen [OFFEN: Kostenschätzung durch die Fachverwaltung] und inwieweit eine Deckung über **${accountHint}** [Q1] darstellbar ist,\n` +
+            `3. welche Landes- oder Bundesförderprogramme (insbesondere Förderquoten bis 80 %) [Q2] fristgerecht beantragt werden können und wie hoch der verbleibende kommunale Eigenanteil ausfällt,\n` +
+            `4. in welchem verbindlichen Zeitplan eine Umsetzung — gegebenenfalls zunächst an einem Pilotstandort — erfolgen kann.\n\n` +
+            `## Begründung\n\n` +
+            contextParagraph +
+            `Ein strukturierter Prüfauftrag stellt sicher, dass der ${committee} auf Grundlage belastbarer Zahlen entscheidet, ohne den Haushalt durch ungeprüfte Mehrausgaben zu belasten. Im hinterlegten Haushaltsplan sind unter ${accountHint} bereits einschlägige Mittel veranschlagt [Q1], die bei Nutzung der Landesförderung [Q2] mit geringem Eigenanteil gehebelt werden können.\n\n` +
+            `Die Initiative setzt zudem ein zentrales Ziel unseres kommunalpolitischen Arbeitsprogramms für ${city} konsequent um [Q3].\n\n` +
+            `Mit freundlichen Grüßen\n\n**${signatory}**`,
+          anfrage:
+            `# Anfrage nach Geschäftsordnung (${council} ${city})\n\n` +
+            `**Fragesteller:** ${faction}  \n` +
+            `**Gremium:** ${committee}  \n` +
+            `**Datum:** ${dateDe}  \n` +
+            `**Rechtsgrundlage:** ${lawInfo.cite} [Q2]\n\n` +
+            `**Betreff:** Sachstand, Haushaltsmittel und Zeitplan zu „${topic}“\n\n` +
+            `Sehr geehrte Damen und Herren,\n\n` +
+            `wir bitten die Verwaltung um schriftliche Beantwortung der folgenden Fragen zur nächsten Sitzung des ${committee}:\n\n` +
+            `1. Welche Erkenntnisse, Bürgerhinweise oder eigenen Planungen liegen der Verwaltung in ${city} aktuell zum Thema **„${topic}“** vor?\n` +
+            `2. Welche Mittel sind im laufenden Haushaltsjahr unter **${accountHint}** [Q1] noch frei verfügbar bzw. bereits gebunden?\n` +
+            `3. Wurde eine Förderung über einschlägige Landes- oder Bundesprogramme [Q2] geprüft und wann enden die nächsten Antragsfristen?\n` +
+            `4. Welche rechtlichen oder technischen Hürden sieht die Fachverwaltung derzeit, und wie lassen sich diese kurzfristig ausräumen?\n` +
+            `5. Bis wann kann dem ${committee} ein konkreter Umsetzungsvorschlag vorgelegt werden?\n\n` +
+            `Mit freundlichen Grüßen\n\n**${signatory}**`,
+          beschlussantrag:
+            `# Beschlussantrag (${council} ${city})\n\n` +
+            `**Antragsteller:** ${faction} im ${council} ${city}  \n` +
+            `**Beratungsfolge:** ${committee} → Haupt- und Finanzausschuss → ${council}  \n` +
+            `**Datum:** ${dateDe}  \n` +
+            `**Rechtsgrundlage:** ${lawInfo.cite} [Q2]\n\n` +
+            `**Betreff:** Umsetzung von „${topic}“ unter Ausschöpfung der Landesförderung\n\n` +
+            `## Beschlussvorschlag\n\n` +
+            `1. Der ${council} beschließt die Umsetzung der Maßnahme **„${topic}“** gemäß den Zielsetzungen der kommunalen Fachplanung [Q3].\n` +
+            `2. Die Finanzierung in Höhe von [OFFEN: Konkreten Kostenbetrag nach Rückmeldung der Kämmerei eintragen] erfolgt im Rahmen der verfügbaren Ansätze aus **${accountHint}** [Q1].\n` +
+            `3. Die Verwaltung wird beauftragt, vor Vergabe alle einschlägigen Fördermittel (bis zu 80 % Zuschussquote) [Q2] zu beantragen und dem ${committee} in sechs Monaten über den Umsetzungsstand zu berichten.\n\n` +
+            `## Begründung\n\n` +
+            contextParagraph +
+            `Durch die Verknüpfung vorhandener Haushaltsansätze [Q1] mit der Landesförderung [Q2] bleibt der kommunale Eigenanteil verantwortbar. Die verbindliche Wiedervorlage nach sechs Monaten sichert die parlamentarische Umsetzungskontrolle.\n\n` +
+            `Mit freundlichen Grüßen\n\n**${signatory}**`,
+          oeffentlichkeit:
+            `# 2-Minuten-Rede im Rat & Pressemitteilung\n\n` +
+            `## 1. Stichwortzettel für die Sitzung (ca. 120 Sekunden)\n\n` +
+            `- **Anrede & Einstieg:** Sehr geehrte Sitzungsleitung, liebe Kolleginnen und Kollegen — wer morgens in ${city} vor Ort hinschaut, sieht beim Thema **„${topic}“** sofort, warum wir heute handeln sollten.\n` +
+            (context ? `- **Konkreter Anlass vor Ort:** ${context}\n` : "") +
+            `- **Was wir vorschlagen:** Kein teures Luftschloss, sondern ein sauberer Prüfauftrag im ${committee} — inklusive Fördermittelcheck mit bis zu 80 % Zuschussquote [Q2].\n` +
+            `- **Solide Finanzen:** Wir verweisen konkret auf ${accountHint} im Haushalt [Q1]; offene Einzelkosten soll die Fachverwaltung transparent vorlegen, bevor wir endgültig Geld freigeben.\n` +
+            `- **Appell:** Stimmen Sie unserem Prüfantrag zu, damit wir in der übernächsten Sitzung auf Basis klarer Fakten entscheiden können.\n\n` +
+            `## 2. Kurzmeldung für Lokalpresse & Website\n\n` +
+            `**${faction} bringt Initiative zu „${topic}“ in den ${council} ${city} ein**\n\n` +
+            `${city}. Mit einem Antrag für den ${committee} stößt die ${faction} konkrete Verbesserungen beim Thema „${topic}“ an. Ziel ist eine zügige fachliche Prüfung samt Kostenschätzung und die gezielte Nutzung von Fördermitteln, um den städtischen Haushalt zu schonen [Q1] [Q2].`,
         },
-        sources: [{ id: "Q1", source_type: "archive_pdf", title: st.library[0].title, publisher: "Kämmerei", date: "2026-01-15", citation_label: `${st.library[0].title}, S. 142`, primary_quote: st.library[0].excerpt, primary_page: 142 }],
-        open_checks: ["Konkrete Maßnahmenkosten vor Beschluss durch Kämmerei beziffern lassen [OFFEN]."],
+        sources,
+        open_checks: [
+          "Konkrete Maßnahmen- und Folgekosten vor endgültigem Baubeschluss durch Fachverwaltung beziffern lassen [OFFEN].",
+          `Aktuelle Antragsfrist im Ratsbüro ${city} (${dlDays} Tage vor Sitzung laut Geschäftsordnung) beachten.`,
+        ],
       });
     }
 

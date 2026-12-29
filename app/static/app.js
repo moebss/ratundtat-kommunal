@@ -3397,40 +3397,8 @@ async function init() {
 
       const nextBar = el("calNextSessionBar");
       if (nextBar) {
-        const upcoming = sessions.find((x) => x.days_until_session !== null && x.days_until_session >= 0);
-        if (!upcoming) {
-          nextBar.classList.add("hidden");
-        } else {
-          const topCnt = (upcoming.agenda_items || []).length;
-          nextBar.classList.remove("hidden");
-          nextBar.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-              <div>
-                <div class="inline-muted-meta" style="font-weight:600;text-transform:uppercase;letter-spacing:0.03em;">Nächste Sitzung</div>
-                <strong class="ui-subhead" style="margin:0;">${escapeHtml(upcoming.title)}</strong>
-                <span class="badge-subtle" style="margin-left:6px;">${escapeHtml(formatDateDe(upcoming.session_date, true))} · ${escapeHtml(upcoming.start_time || "18:00")} Uhr</span>
-                ${topCnt ? `<span class="helper-text" style="margin-left:6px;">${topCnt} TOP${topCnt === 1 ? "" : "s"}</span>` : ""}
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-next-ratssaal="${upcoming.id}">Im Ratssaal (Spickzettel)</button>
-                <button type="button" class="btn-secondary btn-small" data-next-jump="${upcoming.id}">TOPs öffnen ↓</button>
-              </div>
-            </div>`;
-          const rsBtn = nextBar.querySelector("[data-next-ratssaal]");
-          if (rsBtn) rsBtn.addEventListener("click", () => openRatssaalModal(upcoming));
-          const jmpBtn = nextBar.querySelector("[data-next-jump]");
-          if (jmpBtn) {
-            jmpBtn.addEventListener("click", () => {
-              const card = document.getElementById(`cal-session-${upcoming.id}`);
-              if (card) {
-                if (card.tagName === "DETAILS") card.open = true;
-                const det = card.querySelector("details");
-                if (det) det.open = true;
-                card.scrollIntoView({ behavior: "smooth", block: "center" });
-              }
-            });
-          }
-        }
+        // Die nächste Sitzung ist direkt darunter in #calSessionList bereits aufgeklappt — kein doppeltes Banner
+        nextBar.classList.add("hidden");
       }
 
       const votumClass = (pos) => {
@@ -3545,19 +3513,25 @@ async function init() {
               </div>
             </summary>
             <div class="cal-session-body">
-              <div class="inline-muted-meta" style="margin-bottom:6px;">
-                ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
+              <div class="cal-session-top-actions">
+                <div class="inline-muted-meta">
+                  ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}" data-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
+                  <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
+                </div>
               </div>
               ${attendanceSummary}
               ${votumQuickStrip}
               ${
                 Number(s.non_public_hidden_count) > 0
-                  ? `<div class="helper-text" style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:#fef7e6;border:1px solid #e6c675;color:#6c4a08;"><strong>§ 30 GO aktiv:</strong> ${Number(s.non_public_hidden_count)} nichtöffentliche${Number(s.non_public_hidden_count) === 1 ? "r Punkt" : " Punkte"} für sachkundige Bürgerinnen und Bürger ausgeblendet.</div>`
+                  ? `<div class="helper-text" style="margin:6px 0 8px;padding:7px 10px;border-radius:6px;background:#fef7e6;border:1px solid #e6c675;color:#6c4a08;"><strong>§ 30 GO aktiv:</strong> ${Number(s.non_public_hidden_count)} nichtöffentliche${Number(s.non_public_hidden_count) === 1 ? "r Punkt" : " Punkte"} für sachkundige Bürgerinnen und Bürger ausgeblendet.</div>`
                   : ""
               }
               <div class="cal-attached-list">${attachedHtml}</div>
               <details class="prof-group" style="margin-top:10px;margin-bottom:4px;"${idx === 0 && agendaItems.length ? " open" : ""}>
-                <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung bei Ausfall${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
+                <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
                 <div style="margin-top:8px;">
                   <div class="field" style="margin-bottom:10px;">
                     <label>Teilnahme &amp; Vertretung bei Ausfall</label>
@@ -3584,15 +3558,13 @@ async function init() {
                   </div>
                 </div>
               </details>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
-                <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
-                <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
+              <div class="cal-session-foot-actions">
                 <button type="button" class="btn-secondary btn-small btn-docx" data-cal-protokoll="${s.id}">Fraktionsprotokoll (.docx)</button>
                 <a href="${escapeHtml(s.google_calendar_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-small" style="text-decoration:none;">
                   In Google Kalender ↗
                 </a>
                 <button type="button" class="btn-secondary btn-small" data-edit-session="${s.id}">Termin ändern</button>
-                <button type="button" class="btn-link" data-del-session="${s.id}" style="color:var(--danger-ink);">Sitzung löschen</button>
+                <button type="button" class="btn-link" data-del-session="${s.id}" style="color:var(--danger-ink);margin-left:auto;">Löschen</button>
               </div>
             </div>
           </details>`;
@@ -4956,9 +4928,9 @@ async function init() {
             if (s.location) metaBits.push(escapeHtml(s.location));
             if (topCount) metaBits.push(`${topCount} ${topCount === 1 ? "TOP" : "TOPs"}`);
             if (motCount > 0) metaBits.push(`${motCount} ${motCount === 1 ? "eigener Antrag" : "eigene Anträge"}`);
-            if (s.attendance_notes) metaBits.push(escapeHtml(s.attendance_notes));
+            if (s.attendance_notes) metaBits.push("Vertretung geregelt ✓");
             const btnCls = idx === 0 ? "btn-primary btn-small" : "btn-secondary btn-small";
-            const btnLbl = topCount ? `Spickzettel öffnen (${topCount} TOPs)` : "Im Ratssaal →";
+            const btnLbl = topCount ? `Spickzettel (${topCount} TOPs)` : "Spickzettel →";
             return `<div class="week-session-row ${idx === 0 ? "is-primary" : ""}">
               <div class="week-session-main">
                 <div class="week-session-top">
@@ -6811,15 +6783,22 @@ async function init() {
       }
       listEl.innerHTML = items
         .slice(0, 12)
-        .map(
-          (t) => `<div class="task-item-row ${t.done ? "is-done" : ""}">
-            <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;margin:0;">
-              <input type="checkbox" data-task-toggle="${t.id}" ${t.done ? "checked" : ""} />
-              <span><strong>${escapeHtml(t.title)}</strong>${t.assignee ? ` <span class="badge-subtle">${escapeHtml(t.assignee)}</span>` : ""}${t.due_date ? ` <span class="inline-muted-meta">bis ${escapeHtml(formatDateDe(t.due_date))}</span>` : ""}</span>
+        .map((t) => {
+          const subBits = [
+            t.assignee ? escapeHtml(t.assignee) : "",
+            t.due_date ? `Fällig: ${escapeHtml(formatDateDe(t.due_date))}` : "",
+          ].filter(Boolean);
+          return `<div class="task-item-row ${t.done ? "is-done" : ""}">
+            <label style="display:flex;align-items:flex-start;gap:10px;flex:1;cursor:pointer;margin:0;">
+              <input type="checkbox" data-task-toggle="${t.id}" ${t.done ? "checked" : ""} style="margin-top:3px;" />
+              <span class="task-item-copy">
+                <span class="task-item-text">${escapeHtml(t.title)}</span>
+                ${subBits.length ? `<span class="task-item-sub">${subBits.join(" · ")}</span>` : ""}
+              </span>
             </label>
             <button type="button" class="btn-remove" data-task-del="${t.id}" title="Aufgabe löschen" aria-label="Aufgabe löschen">&times;</button>
-          </div>`
-        )
+          </div>`;
+        })
         .join("");
       listEl.querySelectorAll("[data-task-toggle]").forEach((cb) => {
         cb.addEventListener("change", async () => {
