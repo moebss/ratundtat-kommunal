@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261229e" />
 </head>
 <body>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
@@ -20,36 +20,43 @@
           <img src="/static/favicon.svg?v=2" alt="RatUndTat" class="brand-mark-svg" />
           <div>
             <div class="landing-brand-title">RatUndTat <span class="badge-subtle">Kommunal</span></div>
-            <p class="subtitle">Digitaler Arbeitstisch für Rats- und Kreistagsfraktionen</p>
           </div>
         </div>
-        <div class="landing-eyebrow">Alle 16 Gemeindeordnungen · Quellengebunden · § 30 GO Vertraulichkeit</div>
-        <h1 class="landing-headline">Weniger Aktenwälzen. Fundierte Anträge und Sitzungen für Ihre Kommune.</h1>
+        <div class="landing-eyebrow">Für Rats- und Kreistagsfraktionen · Alle 16 Gemeindeordnungen</div>
+        <h1 class="landing-headline">Gute Anträge und gut vorbereitete Sitzungen — ohne Aktenberge.</h1>
         <p class="landing-lead">
-          Für ehrenamtliche Mandatsträgerinnen, Mandatsträger und Geschäftsstellen: Jede Aussage verweist auf Ihre eigenen Unterlagen oder Gesetze — fehlende Zahlen werden transparent markiert statt erfunden.
+          Vorlagen in Sekunden gegenlesen, Anträge auf Ihrem Briefkopf entwerfen und im Ratssaal alle Voten griffbereit haben — fest belegt aus Ihren eigenen Unterlagen.
         </p>
 
-        <!-- Einzelnes authentisches Briefpapier-Muster (zeigt Quellenbeleg [Q1] UND ehrliche [OFFEN]-Markierung) -->
+        <!-- Taktiles Briefpapier-Muster + angedockter Ratssaal-Spickzettel -->
         <div class="landing-preview-stack" aria-hidden="true">
           <div class="lp-sheet lp-sheet-front">
             <div class="lp-paper-head">
               <div>
-                <div class="lp-paper-faction">RATSFRAKTION VOR ORT · ANTRAG AN DEN RAT</div>
+                <div class="lp-paper-faction">RATSFRAKTION VOR ORT · DRUCKSACHE</div>
                 <div class="lp-paper-title">Prüfantrag: Sichere Querungshilfe Grundschule West</div>
               </div>
               <span class="lp-docx-pill">Word (.docx)</span>
             </div>
             <p class="lp-paper-body">
-              <strong>Beschlussvorschlag:</strong> Die Verwaltung prüft bis zur nächsten Sitzung des Bau- und Verkehrsausschusses eine Querungshilfe vor der Grundschule West. Deckung über Produktkonto <code>1201.785200</code> (480.000 €, S. 142) <span class="lp-cite">[Q1]</span>; Baukosten vor Beschluss beziffern <span class="open-pill" style="font-size:0.82rem;padding:0 5px;">[OFFEN: Tiefbauamt]</span>.
+              <strong>Beschlussvorschlag:</strong> Die Verwaltung prüft bis zur nächsten Ausschusssitzung eine Querungshilfe vor der Grundschule West. Deckung über Produktkonto <code>1201.785200</code> (480.000 €, S. 142) <span class="lp-cite">[Q1]</span>; Baukosten vor Beschluss beziffern <span class="open-pill" style="font-size:0.84rem;padding:0 6px;">[OFFEN: Tiefbauamt]</span>.
             </p>
+            <div class="lp-spickzettel-dock">
+              <span class="lp-dock-kicker">IM RATSSAAL · TOP 1</span>
+              <span class="lp-dock-meta">Redner: M. Weber</span>
+              <span class="votum-pill votum-pill--zustimmung" style="margin-left:auto;">Zustimmung</span>
+            </div>
           </div>
         </div>
 
-        <ul class="landing-points">
-          <li><strong>Anträge ohne Halluzinationen:</strong> Passend zur Gemeindeordnung Ihres Bundeslandes — Zahlen stammen aus Ihren Quellen, Fehlendes wird als <code>[OFFEN]</code> markiert.</li>
-          <li><strong>Vorlagen in Sekunden gegenlesen:</strong> Erkennt Folgekosten, Fristen sowie Haushaltsstellen und formuliert 5 konkrete Fragen für den Ausschuss.</li>
-          <li><strong>Spickzettel im Ratssaal &amp; § 30 GO:</strong> Tagesordnung, Redner/innen und Fraktionsvoten griffbereit — nichtöffentliche Vorlagen technisch geschützt.</li>
-        </ul>
+        <div class="landing-pillars-strip">
+          <span><strong>Quellengebunden</strong> statt Halluzinationen</span>
+          <span class="lp-dot-sep" aria-hidden="true">·</span>
+          <span><strong>5 Ausschuss-Fragen</strong> je Vorlage</span>
+          <span class="lp-dot-sep" aria-hidden="true">·</span>
+          <span><strong>§ 30 GO</strong> NÖ-Schutz</span>
+        </div>
+
         <div class="landing-legal-footer">
           <button type="button" class="btn-link" data-legal-doc="impressum">Impressum</button>
           <button type="button" class="btn-link" data-legal-doc="datenschutz">Datenschutz (DSGVO)</button>
@@ -59,18 +66,14 @@
 
       <div class="landing-card panel">
         <div class="landing-demo-spotlight">
-          <div class="landing-demo-badge">Keine Anmeldung nötig</div>
+          <div class="landing-demo-badge">Sofort startklar · Ohne Anmeldung</div>
           <h2 class="landing-card-heading">Direkt im Browser testen</h2>
+          <p class="landing-card-sub">Erkunden Sie die fertig eingerichtete Muster-Fraktion mit echten Sitzungen, Haushaltsstellen und Briefkopf-Export.</p>
           <button type="button" id="btnEnterGuestDemo" class="btn-primary landing-demo-btn">
             Muster-Fraktion öffnen →
           </button>
-          <div class="landing-trust-row">
-            <span>✓ Quellengebunden</span>
-            <span>✓ § 30 GO NÖ-Schutz</span>
-            <span>✓ Word-Briefkopf</span>
-          </div>
           <p class="landing-jumps-label">
-            Oder direkt in eine Aufgabe springen:
+            Oder direkt in einen Arbeitsbereich springen:
           </p>
           <div class="landing-direct-jumps" aria-label="Direkt in eine Aufgabe starten">
             <button type="button" class="landing-jump-btn" data-demo-jump="antrag">
@@ -2031,6 +2034,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=20261229e"></script>
 </body>
 </html>

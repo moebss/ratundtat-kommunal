@@ -3482,7 +3482,7 @@ async function init() {
             ? ` · ${agendaItems.length} TOP${agendaItems.length === 1 ? "" : "s"}`
             : "";
           const votumQuickStrip = agendaItems.length
-            ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 4px;">${agendaItems
+            ? `<div class="cal-votum-quickstrip">${agendaItems
                 .slice(0, 6)
                 .map(
                   (ag) =>
@@ -4101,16 +4101,16 @@ async function init() {
 
       return `<article id="tr-card-${it.id}" class="tr-motion-card ${it.due_state === "ueberfaellig" ? "is-overdue" : ""}" draggable="true" data-drag-tr="${it.id}">
         <div class="tr-card-top">
-          <span class="badge-subtle">${escapeHtml(it.motion_type)}</span>
+          <span class="tr-card-kicker">${escapeHtml(it.motion_type)}</span>
           <span class="${dl.cls}">${dl.text}</span>
         </div>
         <strong class="tr-card-title">${escapeHtml(it.title)}</strong>
-        <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} ${comments.length === 1 ? "Komm." : "Komm."}` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
+        <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} Komm.` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
         <div class="tr-card-actions">
           ${
             it.draft_text || it.notes
-              ? `<button type="button" class="btn-secondary btn-small" data-tr-read="${it.id}" title="Antragstext oben auf Briefpapier lesen">Lesen</button>`
-              : `<button type="button" class="btn-secondary btn-small" data-tr-followup="${it.id}" title="Sachstandsanfrage an die Verwaltung erstellen">Sachstand</button>`
+              ? `<button type="button" class="btn-link tr-read-link" data-tr-read="${it.id}" title="Antragstext oben auf Briefpapier lesen">Lesen</button>`
+              : `<button type="button" class="btn-link tr-read-link" data-tr-followup="${it.id}" title="Sachstandsanfrage an die Verwaltung erstellen">Sachstand</button>`
           }
           ${
             nextStage
@@ -4176,20 +4176,20 @@ async function init() {
       const colPrep = filtered.filter((x) => ["Entwurf", "In Abstimmung", "Freigegeben"].includes(x.status));
       const colCouncil = filtered.filter((x) => ["Eingereicht", "Im Ausschuss"].includes(x.status));
       const colDone = filtered.filter((x) => !["Entwurf", "In Abstimmung", "Freigegeben", "Eingereicht", "Im Ausschuss"].includes(x.status));
-      const renderCol = (title, targetStatus, list, emptyHint) => `
-        <section class="tr-kanban-col" data-kanban-drop-status="${escapeHtml(targetStatus)}">
+      const renderCol = (title, stageCls, targetStatus, list, emptyHint) => `
+        <section class="tr-kanban-col ${stageCls}" data-kanban-drop-status="${escapeHtml(targetStatus)}">
           <header class="tr-kanban-head">
             <strong>${escapeHtml(title)}</strong>
-            <span class="count-pill" style="margin-left:auto;">${list.length}</span>
+            <span class="tr-col-count">${list.length}</span>
           </header>
           <div class="tr-kanban-stack">
             ${list.length ? list.map(buildMotionCardHtml).join("") : `<div class="tr-kanban-empty">${escapeHtml(emptyHint)}</div>`}
           </div>
         </section>`;
       el("trackerList").innerHTML = `<div class="tr-kanban-board">
-        ${renderCol("In Vorbereitung", "In Abstimmung", colPrep, "Keine offenen Entwürfe — Karte hierher ziehen.")}
-        ${renderCol("Im Rat & Ausschuss", "Eingereicht", colCouncil, "Karte hierher ziehen, sobald eingereicht.")}
-        ${renderCol("Beschlossen & Wiedervorlage", "Beschlossen", colDone, "Karte hierher ziehen, sobald beschlossen.")}
+        ${renderCol("In Vorbereitung", "tr-col--prep", "In Abstimmung", colPrep, "Keine offenen Entwürfe — Karte hierher ziehen.")}
+        ${renderCol("Im Rat & Ausschuss", "tr-col--council", "Eingereicht", colCouncil, "Karte hierher ziehen, sobald eingereicht.")}
+        ${renderCol("Beschlossen & Wiedervorlage", "tr-col--done", "Beschlossen", colDone, "Karte hierher ziehen, sobald beschlossen.")}
       </div>`;
     } else {
       el("trackerList").innerHTML = `<div class="tr-cards-grid">${filtered.map(buildMotionCardHtml).join("")}</div>`;
@@ -4909,34 +4909,51 @@ async function init() {
       }
 
       const parts = [];
+      const MONTHS_SHORT_DE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
       const upcoming = d.upcoming_sessions || [];
       if (upcoming.length) {
         const sessRows = upcoming
           .map((s, idx) => {
             const topCount = (s.agenda_items || []).length;
             const motCount = (s.attached_motions || []).length;
-            let dlPill = "";
+            const isoParts = String(s.session_date || "").split("-");
+            const dayNum = isoParts.length === 3 ? String(Number(isoParts[2])) : "";
+            const monLbl = isoParts.length === 3 ? (MONTHS_SHORT_DE[Number(isoParts[1]) - 1] || "") : "";
+
+            let dlInline = "";
+            let expiredLink = "";
             if (s.deadline_state === "ueberfaellig") {
-              dlPill = `<span class="badge-subtle" style="color:var(--danger-ink);border-color:#e5b9b3;background:#fdf3f2;">Antragsfrist abgelaufen (${escapeHtml(formatDateDe(s.deadline_date))})</span> <button type="button" class="btn-link expired-anfrage-link" data-expired-anfrage="${escapeHtml(s.title)}">→ Stattdessen Anfrage stellen</button>`;
+              dlInline = `<span class="week-dl-text week-dl-text--expired">Antragsfrist abgelaufen (${escapeHtml(formatDateDe(s.deadline_date))})</span>`;
+              expiredLink = ` <button type="button" class="btn-link expired-anfrage-link" data-expired-anfrage="${escapeHtml(s.title)}">→ Anfrage stellen</button>`;
             } else if (typeof s.days_until_deadline === "number" && s.days_until_deadline >= 0 && s.days_until_deadline <= 7) {
-              const dTxt = s.days_until_deadline === 0 ? "Frist endet heute!" : s.days_until_deadline === 1 ? "Frist: noch 1 Tag" : `Frist: noch ${s.days_until_deadline} Tage`;
-              dlPill = `<span class="open-pill">${escapeHtml(dTxt)}</span>`;
+              const dTxt = s.days_until_deadline === 0 ? "Antragsfrist endet heute" : s.days_until_deadline === 1 ? "Antragsfrist: noch 1 Tag" : `Antragsfrist: noch ${s.days_until_deadline} Tage`;
+              dlInline = `<span class="week-dl-text week-dl-text--soon">${escapeHtml(dTxt)}</span>`;
             } else if (s.deadline_date) {
-              dlPill = `<span class="badge-subtle">Frist bis ${escapeHtml(formatDateDe(s.deadline_date))}</span>`;
+              dlInline = `<span>Frist bis ${escapeHtml(formatDateDe(s.deadline_date))}</span>`;
             }
+
             const metaBits = [];
             if (s.location) metaBits.push(escapeHtml(s.location));
             if (topCount) metaBits.push(`${topCount} ${topCount === 1 ? "TOP" : "TOPs"}`);
             if (motCount > 0) metaBits.push(`${motCount} ${motCount === 1 ? "eigener Antrag" : "eigene Anträge"}`);
-            if (s.attendance_notes) metaBits.push("Vertretung geregelt ✓");
+            if (dlInline) metaBits.push(dlInline);
+
             const btnCls = idx === 0 ? "btn-primary btn-small" : "btn-secondary btn-small";
-            const btnLbl = topCount ? `Spickzettel (${topCount} TOPs)` : "Spickzettel →";
+            const btnLbl = topCount ? `Spickzettel (${topCount})` : "Spickzettel →";
             return `<div class="week-session-row ${idx === 0 ? "is-primary" : ""}">
+              ${
+                dayNum
+                  ? `<div class="week-cal-leaf" aria-hidden="true">
+                      <span class="week-cal-day">${escapeHtml(dayNum)}.</span>
+                      <span class="week-cal-mon">${escapeHtml(monLbl)}</span>
+                    </div>`
+                  : ""
+              }
               <div class="week-session-main">
                 <div class="week-session-top">
-                  <span class="week-date-badge">${escapeHtml(formatDateDe(s.session_date, true))} · ${escapeHtml(s.start_time || "18:00")} Uhr</span>
-                  <strong>${escapeHtml(s.title)}</strong>
-                  ${dlPill}
+                  <strong class="week-session-title">${escapeHtml(s.title)}</strong>
+                  <span class="week-session-time">${escapeHtml(s.start_time || "18:00")} Uhr</span>
+                  ${expiredLink}
                 </div>
                 <div class="week-session-meta">${metaBits.join(" · ")}</div>
               </div>

@@ -7278,7 +7278,549 @@ body,
   border-color: var(--accent);
 }
 
-/* Auf der Startseite Rollenumschalter & Reset ruhig ausblenden — erscheint erst im Arbeitsbereich */
+/* ==========================================================================
+   CUSTOMER-FIRST DESIGN ELEVATION:
+   Parlamentarisches Mitternachts-Masthead, klares Alabaster-Papier,
+   kalenderblatt-gegliederte Sitzungen, rahmenfreie Aktionsleisten &
+   freistehendes DIN-A4-Briefblatt
+   ========================================================================== */
+
+:root {
+  --bg: #f3f2ee;
+  --surface: #ffffff;
+  --surface-subtle: #f7f6f2;
+  --surface-hover: #eeece5;
+  --border: #e3e0d7;
+  --border-strong: #c5bfb2;
+  --accent: #16324f;
+  --accent-hover: #0f243a;
+}
+
+body,
+.landing-gate {
+  background-color: var(--bg);
+}
+
+/* 1. Einheitliche Serif-Editorial-Stimme für alle Bereichs-Überschriften */
+#mode-tracker .tracker-top-bar h2,
+#mode-kalender .cal-split-top h2,
+#mode-bibliothek .lib-stage-top h2,
+#mode-kontakte .tracker-top-bar h2,
+#mode-radar .home-top-bar h2 {
+  font-family: var(--font-serif);
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #101e2e;
+}
+
+/* Taktiler Glanz auf Primär-Buttons */
+.btn-primary {
+  background: linear-gradient(180deg, #1b3b5e 0%, #142d49 100%);
+  border-color: #122841;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(15, 28, 46, 0.18);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #15304d 0%, #0e2137 100%);
+  border-color: #0e2137;
+}
+
+/* 2. Charakterstarkes Parlamentarisches Navy-Masthead (#13263b) */
+.topbar {
+  background: #13263b;
+  border-bottom: 1px solid #0c1928;
+  box-shadow: 0 1px 3px rgba(10, 20, 32, 0.14);
+}
+
+.topbar .brand h1 {
+  color: #ffffff;
+  font-size: 1.26rem;
+}
+
+.topbar .brand .badge-subtle {
+  background: #1e3754;
+  border-color: #315073;
+  color: #d7e3f0;
+}
+
+@media (min-width: 761px) {
+  .topbar-inner.navbar-main {
+    min-height: 58px;
+  }
+
+  .topbar .navbar-links .group-btn {
+    color: #d4e0ed;
+    border-bottom: 2.5px solid transparent;
+    padding: 0 13px;
+    font-weight: 500;
+  }
+
+  .topbar .navbar-links .group-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom-color: #557496;
+  }
+
+  .topbar .navbar-links .group-btn.active {
+    color: #ffffff;
+    background: transparent;
+    font-weight: 700;
+    border-bottom-color: #e6b046;
+  }
+}
+
+.topbar #btnGlobalSearch,
+.topbar #btnFontScaleQuick,
+.topbar .profile-pill-btn {
+  background: #1d3550;
+  border: 1px solid #304e6e;
+  color: #f1f5fa;
+  box-shadow: none;
+}
+
+.topbar #btnGlobalSearch:hover,
+.topbar #btnFontScaleQuick:hover,
+.topbar .profile-pill-btn:hover {
+  background: #254363;
+  border-color: #54779c;
+  color: #ffffff;
+}
+
+.topbar #btnOpenTutorial {
+  color: #d8e4f0;
+}
+
+.topbar #btnOpenTutorial:hover {
+  color: #ffffff;
+}
+
+.topbar .profile-avatar-circle {
+  background: #13263b;
+  border-color: #365678;
+  color: #d8e4f0;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    background: #13263b;
+  }
+  .topbar #btnOpenTutorial {
+    background: #1d3550;
+    border: 1px solid #304e6e;
+    color: #f1f5fa;
+  }
+  /* Mobile Bottom-Tab-Bar bleibt hell & nativ am Daumen */
+  .topbar .navbar-links {
+    background: #ffffff;
+    border-top: 1px solid #dbd6ca;
+  }
+  .topbar .navbar-links .group-btn {
+    color: var(--ink-muted);
+  }
+  .topbar .navbar-links .group-btn.active {
+    color: var(--accent);
+    border-top-color: var(--accent);
+  }
+}
+
+/* Nahtlose dunkle Vorschau-Kopfleiste (#ghDemoBanner) passend zum Masthead */
+.gh-demo-banner {
+  background: #0d1c2c;
+  border-bottom: 1px solid #1e354f;
+  color: #dbe6f2;
+  padding: 5px 16px;
+}
+
+.gh-demo-banner strong {
+  color: #ffffff;
+}
+
+.gh-demo-banner a {
+  color: #f4cb6b;
+}
+
+.gh-demo-banner .demo-role-switch {
+  background: #162b42;
+  border-color: #2b4766;
+}
+
+.gh-demo-role-lbl {
+  color: #cbd8e6;
+}
+
+.gh-demo-role-btn {
+  color: #d9e4f0;
+}
+
+.gh-demo-role-btn[aria-pressed="true"] {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #13263b;
+}
+
+.gh-demo-action-btn {
+  border-color: #345273;
+  color: #e3ecf5;
+  background: #162b42;
+}
+
+.gh-demo-action-btn:hover {
+  background: #233f5e;
+  border-color: #6387ad;
+  color: #ffffff;
+}
+
+/* 3. Startseite: Weniger Text, größere Typo-Präsenz, Briefblatt + Spickzettel-Dock */
+.landing-inner {
+  max-width: 1140px;
+  grid-template-columns: minmax(0, 1.22fr) 415px;
+  gap: 48px;
+}
+
+.landing-headline {
+  font-size: clamp(27px, 2.75vw, 35px);
+  line-height: 1.15;
+  letter-spacing: -0.024em;
+  color: #0f1d2d;
+  margin-bottom: 12px;
+}
+
+.landing-lead {
+  font-size: 1.05rem;
+  line-height: 1.56;
+  max-width: 54ch;
+  margin-bottom: 18px;
+}
+
+.lp-sheet-front {
+  border-radius: 8px;
+  border: 1px solid #d9d4c7;
+  border-left: 3px solid #16324f;
+  padding: 16px 18px 14px;
+  box-shadow: 0 2px 6px rgba(16, 28, 44, 0.05), 0 16px 36px -12px rgba(16, 28, 44, 0.11);
+}
+
+.lp-spickzettel-dock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #ece8df;
+  font-size: 0.9rem;
+}
+
+.lp-dock-kicker {
+  font-weight: 700;
+  font-size: 0.84rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.lp-dock-meta {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.landing-pillars-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  margin: 14px 0 10px;
+  font-size: 0.95rem;
+  color: var(--ink-secondary);
+}
+
+.lp-dot-sep {
+  color: var(--border-strong);
+}
+
+.landing-card.panel {
+  border-radius: 10px;
+  padding: 26px 26px 22px;
+  border: 1px solid #dbd6ca;
+  border-top: 3px solid #13263b;
+  box-shadow: 0 4px 12px rgba(16, 28, 44, 0.05), 0 20px 44px -16px rgba(16, 28, 44, 0.13);
+}
+
+.landing-card-heading {
+  font-size: 1.48rem;
+  margin-bottom: 6px;
+}
+
+.landing-card-sub {
+  margin: 0 0 16px;
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.landing-demo-btn {
+  min-height: 48px;
+  font-size: 1.05rem;
+}
+
+.landing-auth-drawer {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px 2px 0;
+  margin-top: 14px;
+}
+
+/* 4. Heute: Rahmenfreie Schnellstart-Subbar + Kalenderblatt-Sitzungszeilen */
+.home-composer-card {
+  border-radius: 10px;
+  border: 1px solid #dedad0;
+  padding: 18px 20px 14px;
+  box-shadow: 0 2px 5px rgba(16, 28, 44, 0.03), 0 10px 26px -10px rgba(16, 28, 44, 0.07);
+}
+
+@media (min-width: 761px) {
+  .quick-task-card.home-alt-pill {
+    background: transparent;
+    border: none;
+    padding: 4px 9px;
+    min-height: 32px;
+    border-radius: 5px;
+  }
+
+  .quick-task-card.home-alt-pill strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .quick-task-card.home-alt-pill:hover {
+    background: #edf2f8;
+  }
+
+  .home-composer-subbar .example-chip {
+    background: transparent;
+    border: none;
+    padding: 4px 7px;
+    min-height: 32px;
+    color: var(--ink-secondary);
+    text-decoration: underline;
+    text-decoration-color: #cbc5b8;
+    text-underline-offset: 3px;
+  }
+
+  .home-composer-subbar .example-chip:hover {
+    background: transparent;
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+}
+
+.elevated-card,
+.elevated-card--accent,
+.calm-card {
+  border-radius: 10px;
+  border: 1px solid #e1ddd3;
+  box-shadow: 0 1px 3px rgba(16, 28, 44, 0.03), 0 8px 22px -10px rgba(16, 28, 44, 0.06);
+}
+
+.count-pill {
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+  font-weight: 600;
+  padding: 2px 4px;
+}
+
+.week-session-row,
+.week-session-row.is-primary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+}
+
+.week-cal-leaf {
+  width: 52px;
+  min-height: 52px;
+  padding: 5px 4px;
+  border-radius: 7px;
+  background: #f6f4ee;
+  border: 1px solid #dfdbd0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1.1;
+}
+
+.week-session-row.is-primary .week-cal-leaf {
+  background: #edf2f8;
+  border-color: #c5d4e6;
+}
+
+.week-cal-day {
+  font-size: 1.15rem;
+  font-weight: 750;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-cal-mon {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.week-session-title {
+  font-size: 1.04rem;
+  color: #101e2e;
+}
+
+.week-session-time {
+  font-size: 0.94rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-dl-text--soon {
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+
+.week-dl-text--expired {
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+
+#homeTaskAddDetails:not([open]) {
+  background: transparent;
+  border: none;
+  padding: 4px 2px 0;
+}
+
+/* 5. Schreiben & Prüfen: Freistehendes weißes Briefblatt auf der warmen Tischfläche */
+@media (min-width: 1121px) {
+  .panel.panel-output.panel-paper-stage {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+
+.doc-paper-sheet {
+  border-radius: 6px;
+  border: 1px solid #dad5c8;
+  padding: 34px 40px 38px;
+  box-shadow: 0 2px 6px rgba(16, 28, 44, 0.05), 0 18px 38px -12px rgba(16, 28, 44, 0.09);
+}
+
+@media (max-width: 720px) {
+  .doc-paper-sheet {
+    padding: 18px 16px 22px;
+  }
+}
+
+/* 6. Unsere Anträge & Sitzungen: Kompakte Trigger statt leerer 1200px-Balken + klare Spalten-Akzente */
+#trManualAddDetails:not([open]) {
+  width: fit-content;
+  background: #ffffff;
+  border: 1px solid #d7d2c6;
+  border-radius: 6px;
+  padding: 4px 14px;
+  box-shadow: 0 1px 2px rgba(16, 28, 44, 0.04);
+}
+
+.tr-kanban-col {
+  background: #ebe9e1;
+  border: 1px solid #dedad0;
+  border-radius: 9px;
+  padding: 13px;
+}
+
+.tr-kanban-head {
+  padding: 2px 2px 10px;
+  border-bottom: 2px solid #c9c3b6;
+}
+
+.tr-col--prep .tr-kanban-head {
+  border-bottom-color: #1b3b5f;
+}
+
+.tr-col--council .tr-kanban-head {
+  border-bottom-color: #c28218;
+}
+
+.tr-col--done .tr-kanban-head {
+  border-bottom-color: #1f6b46;
+}
+
+.tr-col-count {
+  margin-left: auto;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-motion-card,
+.tr-motion-card.is-overdue {
+  border-radius: 8px;
+  border: 1px solid #dfdbd0;
+  padding: 14px 15px;
+  box-shadow: 0 1px 3px rgba(16, 28, 44, 0.04), 0 6px 14px -8px rgba(16, 28, 44, 0.06);
+}
+
+.tr-card-kicker {
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.tr-read-link {
+  font-weight: 600;
+  padding: 4px 2px;
+}
+
+.cal-split-top .calm-drawers.calm-drawers-inline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 1 auto !important;
+}
+
+.cal-split-top .calm-drawers.calm-drawers-inline > .action-drawer:not([open]) {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 4px 13px;
+  box-shadow: 0 1px 2px rgba(16, 28, 44, 0.04);
+}
+
+.cal-split-top .calm-drawers.calm-drawers-inline > .action-drawer[open] {
+  flex: 1 1 100%;
+  min-width: min(560px, 100%);
+}
+
+/* Doppelte Votum-Pillenreihe ausblenden, sobald die TOP-Liste direkt darunter aufgeklappt ist */
+.cal-votum-quickstrip {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 6px 0 4px;
+}
+
+.cal-session-body:has(> details.prof-group[open]) > .cal-votum-quickstrip {
+  display: none !important;
+}
+
 body:has(#landingGate:not(.hidden)) .gh-demo-banner .demo-role-switch,
 body:has(#landingGate:not(.hidden)) .gh-demo-banner .gh-demo-reset-btn {
   display: none !important;
@@ -7292,12 +7834,16 @@ body:has(.gh-demo-banner) .landing-gate {
 
 @media (max-width: 760px) {
   .gh-demo-banner {
-    padding: 5px 8px;
-    gap: 5px 8px;
-    font-size: 0.88rem;
+    padding: 4px 8px;
+    gap: 4px 6px;
+    font-size: 0.85rem;
   }
   .gh-demo-desktop-hint,
-  .gh-demo-role-lbl {
+  .gh-demo-role-lbl,
+  .gh-demo-reset-btn {
+    display: none !important;
+  }
+  body:not(:has(#landingGate:not(.hidden))) .gh-demo-banner > span:first-child {
     display: none;
   }
   .gh-demo-banner .demo-role-switch {
@@ -7307,6 +7853,7 @@ body:has(.gh-demo-banner) .landing-gate {
   .gh-demo-action-btn {
     min-height: 44px;
     min-width: 44px;
-    padding: 4px 8px;
+    padding: 4px 10px;
+    font-size: 0.84rem;
   }
 }
