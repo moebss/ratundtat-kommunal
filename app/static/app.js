@@ -2097,6 +2097,8 @@ async function init() {
         const exChip = document.querySelector('[data-example-vorlage="kita"]');
         if (exChip) exChip.click();
         if (el("btnAnalyzeVorlage")) el("btnAnalyzeVorlage").click();
+      } else if (target === "radar") {
+        activateMode("radar");
       } else if (target === "spickzettel") {
         try {
           const rs = await fetch("/api/calendar/sessions");
@@ -2307,96 +2309,110 @@ async function init() {
   function renderRadarBriefing(b) {
     currentRadarBriefing = b;
     el("radarBriefingEmpty").classList.add("hidden");
-    const cards = [];
+    const sections = [];
 
     const newCount = (b.meta && typeof b.meta.new_hits_count === "number") ? b.meta.new_hits_count : 0;
     const newsItems = b.news_impulses || [];
-    const newsNote = (b.meta && b.meta.news_note) ? `<div class="inline-muted-meta" style="margin-top:4px;">${escapeHtml(b.meta.news_note)}</div>` : "";
-    const newsLbl = newsItems.length === 1 ? "1 Zeitungsmeldung" : `${newsItems.length} Zeitungsmeldungen`;
-    const hitsLbl = newCount === 1 ? "1 neuer Treffer in Unterlagen" : `${newCount} neue Treffer in Unterlagen`;
-    cards.push(
-      `<div class="jurisdiction-card" style="margin-bottom:14px;">
-        <strong>Tages-Übersicht vom ${escapeHtml(formatDateDe(b.meta?.briefing_date || ""))} (${escapeHtml(b.meta?.city || "")})</strong> ·
-        <span class="cite-pill">${newsLbl}</span>
-        <span class="badge-subtle">${hitsLbl}</span>
-        ${newsNote}
-      </div>`
-    );
+    const dateTxt = formatDateDe(b.meta?.briefing_date || "");
+    const cityTxt = b.meta?.city || "";
+    const newsLbl = newsItems.length === 1 ? "1 regionale Meldung" : `${newsItems.length} regionale Meldungen`;
+    const hitsLbl = newCount === 1 ? "1 Abgleich in Ihren Unterlagen" : `${newCount} Abgleiche in Ihren Unterlagen`;
 
     if (newsItems.length) {
-      cards.push(`<h3 class="ui-subhead" style="margin:6px 0 8px;">Aus Lokalpresse &amp; Regionalnachrichten</h3>`);
-      newsItems.forEach((ni, nidx) => {
-        const sm = ni.suggested_measure;
-        const libHtml = (ni.library_hits || []).length
-          ? `<div class="helper-text" style="margin:6px 0 0;color:var(--ink-secondary);"><strong>Passend in Ihren Unterlagen:</strong> ${ni.library_hits
-              .map((h) => `${h.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}<span class="badge-subtle">${escapeHtml(h.title)}</span>`)
-              .join(" ")}</div>`
-          : "";
-        cards.push(
-          `<div class="audit-source-card news-card">
-            <div class="audit-source-head">
-              <div>
-                <span class="cite-pill">${escapeHtml(ni.source || "Presse")}</span>
-                ${sm ? `<span class="idea-instrument">${escapeHtml(sm.instrument)}</span>` : ""}
-              </div>
-              <button type="button" class="btn-secondary btn-small" data-news-open="${nidx}">Als Antrag übernehmen →</button>
+      const newsRows = newsItems
+        .map((ni, nidx) => {
+          const sm = ni.suggested_measure;
+          const instr = sm && sm.instrument ? sm.instrument : "Antrag";
+          const btnLbl = instr.toLowerCase().includes("anfrage") ? "Anfrage entwerfen" : `${instr} entwerfen`;
+          const libTxt = (ni.library_hits || []).length
+            ? `Passend in Unterlagen: ${(ni.library_hits || []).map((h) => h.title).join(", ")}`
+            : "";
+          const metaParts = [
+            escapeHtml(ni.source || "Lokalpresse"),
+            ni.committee ? escapeHtml(ni.committee) : "",
+            ni.competency_status ? escapeHtml(ni.competency_status) : "",
+            libTxt ? escapeHtml(libTxt) : "",
+          ].filter(Boolean);
+          const titleHtml = ni.url
+            ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" class="home-radar-link">${escapeHtml(ni.headline)}</a>`
+            : escapeHtml(ni.headline);
+          return `<div class="home-radar-row">
+            <div class="home-radar-copy">
+              <strong class="home-radar-title">${titleHtml}</strong>
+              ${ni.summary ? `<div class="helper-text" style="margin:3px 0;color:var(--ink-secondary);">${escapeHtml(ni.summary)}</div>` : ""}
+              <div class="home-radar-meta">${metaParts.join(" · ")}</div>
             </div>
-            <div class="ui-subhead" style="margin:4px 0;">
-              ${ni.url ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--border-strong);">${escapeHtml(ni.headline)} ↗</a>` : escapeHtml(ni.headline)}
-            </div>
-            ${ni.summary ? `<div class="helper-text" style="margin:0 0 6px;color:var(--ink-secondary);">${escapeHtml(ni.summary)}</div>` : ""}
-            <div class="inline-muted-meta" style="margin-bottom:4px;">${escapeHtml(ni.committee || "")} · ${escapeHtml(ni.competency_status || "")}</div>
-            ${sm ? `<div class="audit-quote"><strong>Mögliche Initiative:</strong> ${escapeHtml(sm.title)} — ${escapeHtml(sm.summary)}</div>` : ""}
-            ${libHtml}
-          </div>`
-        );
-      });
-    }
+            <button type="button" class="btn-secondary btn-small home-radar-cta" data-news-open="${nidx}">${escapeHtml(btnLbl)}</button>
+          </div>`;
+        })
+        .join("");
 
-    if ((b.due_motions || []).length) {
-      cards.push(
-        `<div class="open-checks-box">
-          <h4>Fällige Wiedervorlagen in „Unsere Anträge“ (${b.due_motions.length})</h4>
-          <ul>${b.due_motions
-            .map((m) => `<li><strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.status)}, Wiedervorlage: ${escapeHtml(formatDateDe(m.followup_date))})</li>`)
-            .join("")}</ul>
-        </div>`
-      );
+      sections.push(`<section class="home-calm-section">
+        <div class="home-section-bar">
+          <div class="home-section-title-group">
+            <h3>Lokalpresse &amp; Förderprogramme</h3>
+            <span class="home-section-sub">${escapeHtml([cityTxt, dateTxt, newsLbl].filter(Boolean).join(" · "))}</span>
+          </div>
+        </div>
+        <div class="home-calm-surface">${newsRows}</div>
+      </section>`);
     }
 
     if ((b.impulses || []).length) {
-      cards.push(`<h3 class="ui-subhead" style="margin:14px 0 8px;">Ihre laufenden Schwerpunktthemen</h3>`);
+      const impRows = (b.impulses || [])
+        .map((imp, idx) => {
+          const sm = imp.suggested_measure;
+          const instr = sm && sm.instrument ? sm.instrument : "Antrag";
+          const btnLbl = instr.toLowerCase().includes("anfrage") ? "Anfrage entwerfen" : `${instr} entwerfen`;
+          const budTxt = (imp.budget_hits || []).length
+            ? (imp.budget_hits || []).map((bh) => `${bh.level_label}: ${bh.title}`).join(", ")
+            : "";
+          const metaParts = [
+            imp.committee ? escapeHtml(imp.committee) : "",
+            imp.competency_status ? escapeHtml(imp.competency_status) : "",
+            budTxt ? `Haushalt: ${escapeHtml(budTxt)}` : "",
+          ].filter(Boolean);
+          return `<div class="home-radar-row">
+            <div class="home-radar-copy">
+              <strong class="home-radar-title">${escapeHtml(sm ? sm.title : imp.topic)}</strong>
+              ${sm && sm.summary ? `<div class="helper-text" style="margin:3px 0;color:var(--ink-secondary);">${escapeHtml(sm.summary)}</div>` : ""}
+              <div class="home-radar-meta">${metaParts.join(" · ")}</div>
+            </div>
+            <button type="button" class="btn-secondary btn-small home-radar-cta" data-radar-open="${idx}">${escapeHtml(btnLbl)}</button>
+          </div>`;
+        })
+        .join("");
+
+      sections.push(`<section class="home-calm-section">
+        <div class="home-section-bar">
+          <div class="home-section-title-group">
+            <h3>Schwerpunktthemen &amp; Haushaltsabgleich</h3>
+            <span class="home-section-sub">${escapeHtml(hitsLbl)}</span>
+          </div>
+        </div>
+        <div class="home-calm-surface">${impRows}</div>
+      </section>`);
     }
 
-    (b.impulses || []).forEach((imp, idx) => {
-      const sm = imp.suggested_measure;
-      const budHtml = (imp.budget_hits || []).length
-        ? `<div class="helper-text" style="margin:6px 0 0;color:var(--ink);"><strong>Haushaltsstellen:</strong><ul>${imp.budget_hits
-            .map((bh) => `<li>${bh.is_new ? '<span class="open-pill">NEU</span> ' : ''}<span class="cite-pill">${escapeHtml(bh.level_label)}</span> <strong>${escapeHtml(bh.title)}</strong>: ${escapeHtml(bh.excerpt)}</li>`)
-            .join("")}</ul></div>`
-        : "";
-      const papHtml = (imp.paper_hits || []).length
-        ? `<div class="helper-text" style="margin:4px 0 0;color:var(--ink);"><strong>Drucksachen:</strong> ${imp.paper_hits
-            .map((ph) => `${ph.is_new ? '<span class="open-pill">NEU</span> ' : ''}<span class="badge-subtle">${escapeHtml(ph.level_label)}: ${escapeHtml(ph.title)}</span>`)
-            .join(" ")}</div>`
-        : "";
-
-      cards.push(
-        `<div class="audit-source-card">
-          <div class="audit-source-head">
-            <div><span class="idea-instrument">${escapeHtml(sm ? sm.instrument : "Impuls")}</span> <strong>${escapeHtml(imp.topic)}</strong></div>
-            <button type="button" class="btn-secondary btn-small" data-radar-open="${idx}">Als Antrag in „Schreiben &amp; Prüfen“ öffnen →</button>
-          </div>
-          <div class="inline-muted-meta" style="margin-bottom:6px;">${escapeHtml(imp.committee)} · ${escapeHtml(imp.competency_status)}</div>
-          ${sm ? `<div class="audit-quote"><strong>${escapeHtml(sm.title)}:</strong> ${escapeHtml(sm.summary)}</div>` : ""}
-          ${budHtml}
-          ${papHtml}
-        </div>`
-      );
-    });
+    if ((b.due_motions || []).length) {
+      const dueRows = b.due_motions
+        .map(
+          (m) => `<div class="home-matter-row">
+            <div class="home-matter-copy">
+              <strong class="home-matter-title">${escapeHtml(m.title)}</strong>
+              <div class="home-matter-meta"><span class="week-dl-text--soon">Wiedervorlage fällig seit ${escapeHtml(formatDateDe(m.followup_date))}</span> · ${escapeHtml(m.status)}</div>
+            </div>
+          </div>`
+        )
+        .join("");
+      sections.push(`<section class="home-calm-section">
+        <div class="home-section-bar"><h3>Fällige Wiedervorlagen (${b.due_motions.length})</h3></div>
+        <div class="home-calm-surface">${dueRows}</div>
+      </section>`);
+    }
 
     const box = el("radarBriefingCards");
-    box.innerHTML = cards.join("");
+    box.innerHTML = sections.join("");
     box.querySelectorAll("[data-news-open]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const ni = (b.news_impulses || [])[Number(btn.getAttribute("data-news-open"))];
@@ -2804,8 +2820,11 @@ async function init() {
         const dateTxt = it.doc_date ? formatDateDe(it.doc_date) : "";
         const scopeMeta = [pagesTxt, dateTxt].filter(Boolean).join(" · ");
         const subMeta = [
+          escapeHtml(shortTag),
           escapeHtml(it.city || ""),
           libLevelLabel[it.level] && it.level !== "kommune" ? escapeHtml(libLevelLabel[it.level]) : "",
+          escapeHtml(pagesTxt),
+          dateTxt ? escapeHtml(dateTxt) : "",
         ]
           .filter(Boolean)
           .join(" · ");
@@ -2815,10 +2834,8 @@ async function init() {
               ${it.is_confidential ? `<span class="open-pill" title="Nichtöffentlich nach § 30 GO">NÖ § 30 GO</span>` : ""}
               <strong class="lib-doc-title">${escapeHtml(it.title)}</strong>
             </div>
-            <div class="lib-doc-meta">${subMeta}${it.url ? `${subMeta ? " · " : ""}<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Quelle ↗</a>` : ""}</div>
+            <div class="lib-doc-meta">${subMeta}${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Quelle ↗</a>` : ""}</div>
           </div>
-          <div class="lib-ledger-cat">${escapeHtml(shortTag)}</div>
-          <div class="lib-ledger-date">${escapeHtml(scopeMeta)}</div>
           <div class="lib-ledger-actions">
             <button type="button" class="btn-secondary btn-small" data-lib-view="${it.first_id}">Lesen</button>
             <button type="button" class="btn-secondary btn-small" data-lib-use="${it.first_id}">Als Quelle</button>
@@ -2830,12 +2847,6 @@ async function init() {
     el("libList").innerHTML =
       noBanner +
       `<div class="lib-ledger-sheet">
-        <div class="lib-ledger-head" aria-hidden="true">
-          <span>Dokument</span>
-          <span>Bereich</span>
-          <span>Umfang &amp; Stand</span>
-          <span class="lib-ledger-head-act">Aktionen</span>
-        </div>
         ${rowsHtml}
       </div>`;
 
@@ -3563,7 +3574,7 @@ async function init() {
                   ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                  <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}" data-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
+                  <button type="button" class="${idx === 0 ? "btn-primary" : "btn-secondary"} btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}" data-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
                   <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
                 </div>
               </div>
@@ -6201,44 +6212,38 @@ async function init() {
       return;
     }
 
-    box.innerHTML = filtered
+    const rowsHtml = filtered
       .map((c) => {
-        const catPillCls = c.category === "verwaltung" ? "open-pill" : c.category === "fraktion" ? "cite-pill" : "badge-subtle";
-        const avCls = c.category === "verwaltung" ? "cnt-av--amber" : c.category === "fraktion" ? "cnt-av--navy" : "cnt-av--sage";
-        const initials = String(c.name || "K")
-          .split(/\s+/)
-          .filter((w) => /[A-Za-zÄÖÜäöüß]/.test(w))
-          .slice(0, 2)
-          .map((w) => w[0].toUpperCase())
-          .join("") || "K";
         const reachParts = [];
         if (c.phone) {
           const telHref = "tel:" + c.phone.replace(/[^+\d]/g, "");
-          reachParts.push(`<a class="cnt-reach-chip" href="${escapeHtml(telHref)}">Tel. ${escapeHtml(c.phone)}</a>`);
+          reachParts.push(`<a class="cnt-inline-link" href="${escapeHtml(telHref)}">Tel. ${escapeHtml(c.phone)}</a>`);
         }
         if (c.email) {
-          reachParts.push(`<a class="cnt-reach-chip" href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
+          reachParts.push(`<a class="cnt-inline-link" href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
         }
-        return `<article class="cnt-card">
-          <div class="cnt-card-top">
-            <span class="cnt-avatar ${avCls}" aria-hidden="true">${escapeHtml(initials)}</span>
-            <div class="cnt-card-main">
-              <div class="cnt-card-head">
-                <strong>${escapeHtml(c.name)}</strong>
-                <span class="${catPillCls}">${escapeHtml(contactCatLabels[c.category] || "Kontakt")}</span>
-              </div>
-              <div class="cnt-card-sub">${[escapeHtml(c.role_or_department || ""), escapeHtml(c.committee || "")].filter(Boolean).join(" · ") || "Keine Funktion hinterlegt"}</div>
-            </div>
+        const subMeta = [
+          escapeHtml(contactCatLabels[c.category] || "Kontakt"),
+          escapeHtml(c.role_or_department || ""),
+          escapeHtml(c.committee || ""),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return `<article class="cnt-ledger-row">
+          <div class="cnt-ledger-main">
+            <strong class="cnt-ledger-name">${escapeHtml(c.name)}</strong>
+            <div class="cnt-ledger-meta">${subMeta}</div>
+            ${c.notes ? `<div class="cnt-ledger-notes">${escapeHtml(c.notes)}</div>` : ""}
           </div>
-          ${reachParts.length ? `<div class="cnt-reach-row">${reachParts.join("")}</div>` : ""}
-          ${c.notes ? `<div class="helper-text" style="margin:6px 0 4px;">${escapeHtml(c.notes)}</div>` : ""}
-          <div class="cnt-card-foot">
+          <div class="cnt-ledger-reach">${reachParts.join(" · ") || `<span class="inline-muted-meta">Keine Durchwahl</span>`}</div>
+          <div class="cnt-ledger-actions">
             <button type="button" class="btn-secondary btn-small" data-cnt-edit="${c.id}">Bearbeiten</button>
             <button type="button" class="btn-link" data-cnt-del="${c.id}" style="color:var(--danger-ink);">Löschen</button>
           </div>
         </article>`;
       })
       .join("");
+    box.innerHTML = `<div class="home-calm-surface cnt-ledger-sheet">${rowsHtml}</div>`;
 
     box.querySelectorAll("[data-cnt-edit]").forEach((btn) => {
       btn.addEventListener("click", () => {

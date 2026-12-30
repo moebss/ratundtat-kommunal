@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261230b" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261230d" />
 </head>
 <body>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
@@ -47,6 +47,8 @@
               <button type="button" class="landing-jump-btn" data-demo-jump="antrag">Neuer Antrag</button>
               <span class="lp-dot-sep" aria-hidden="true">·</span>
               <button type="button" class="landing-jump-btn" data-demo-jump="vorlage">Vorlage gegenlesen</button>
+              <span class="lp-dot-sep" aria-hidden="true">·</span>
+              <button type="button" class="landing-jump-btn" data-demo-jump="radar">Themen-Radar</button>
               <span class="lp-dot-sep" aria-hidden="true">·</span>
               <button type="button" class="landing-jump-btn" data-demo-jump="spickzettel">Ratssaal-Spickzettel</button>
             </div>
@@ -470,7 +472,7 @@
       </div>
       <div class="panel-header">
         <h2>Neuer Antrag</h2>
-        <span id="lawBadge" class="law-pill">GO NRW erkannt</span>
+        <span id="lawBadge" class="home-section-count">GO NRW erkannt</span>
       </div>
 
       <div class="field">
@@ -655,9 +657,6 @@
     <!-- RIGHT COLUMN: OUTPUT WORKBOOK (DOKUMENT AUF BRIEFPAPIER ZUERST!) -->
     <section class="panel panel-output panel-paper-stage">
       <div id="emptyState" class="empty-state empty-state-crafted">
-        <div class="empty-illus-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        </div>
         <h2>Ihr fertiges Schreiben erscheint hier auf Briefpapier</h2>
         <p>
           Geben Sie links ein Thema vor Ort ein oder wählen Sie ein Beispiel. RatUndTat erstellt Prüfantrag, Anfrage, Beschlussantrag und Rede passend zu Ihrer Gemeindeordnung und Ihren Unterlagen.
@@ -714,7 +713,7 @@
               <select id="draftAssignSession" class="select-compact" aria-label="Ziel-Sitzung auswählen" style="max-width:none;">
                 <option value="">Ziel-Sitzung (optional später)</option>
               </select>
-              <button type="button" id="btnSendToTracker" class="btn-primary compact-control" style="width:auto;margin:0;">In „Unsere Anträge“ übernehmen</button>
+              <button type="button" id="btnSendToTracker" class="btn-secondary compact-control" style="width:auto;margin:0;">In „Unsere Anträge“ übernehmen</button>
             </div>
           </div>
         </div>
@@ -752,10 +751,9 @@
       </div>
       <div class="panel-header">
         <h2>Verwaltungsvorlage prüfen</h2>
-        <span class="law-pill">Kosten · Fristen · Risiken</span>
       </div>
       <p class="helper-text">
-        PDF auswählen oder Text einfügen — erkennt Beträge, Fristen und Risiken und erstellt 5 Ausschuss-Fragen samt Änderungsantrag.
+        PDF auswählen oder Text einfügen. Erkennt Beträge, Fristen und Risiken und erstellt 5 Ausschuss-Fragen samt Änderungsantrag.
       </p>
       <div class="form-grid-2">
         <div class="field">
@@ -781,21 +779,18 @@
           <button type="button" class="example-chip" data-example-vorlage="parken">Parkgebühren Ortskern</button>
         </div>
       </div>
-      <label class="checkbox-row" for="vorlageIsNonPublic" style="margin:4px 0 10px;padding:8px 12px;border-radius:8px;background:var(--surface-subtle);border:1px solid var(--border);">
+      <label class="checkbox-row" for="vorlageIsNonPublic" style="margin:4px 0 10px;padding:9px 12px;border-radius:6px;background:var(--warn-bg);border:1px solid #e2c485;color:var(--ink);">
         <input id="vorlageIsNonPublic" type="checkbox" />
-        <span><strong>Nichtöffentliche Vorlage (§ 30 GO)</strong> — nur lokal auswerten, niemals an externe KI senden</span>
+        <span><strong>Nichtöffentliche Vorlage (§ 30 GO)</strong>: nur lokal auswerten, niemals an externe KI senden</span>
       </label>
       <div id="vorlageStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-      <button type="button" id="btnAnalyzeVorlage" class="btn-primary">Verwaltungsvorlage prüfen &amp; Änderungsantrag ableiten</button>
+      <button type="button" id="btnAnalyzeVorlage" class="btn-primary">Vorlage prüfen &amp; Änderungsantrag erstellen</button>
     </section>
 
     <section class="panel panel-output panel-paper-stage">
       <div id="vorlageEmpty" class="empty-state empty-state-crafted">
-        <div class="empty-illus-badge empty-illus-badge--amber" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="12"/><line x1="11" y1="15" x2="11.01" y2="15"/></svg>
-        </div>
-        <h2>Verwaltungsvorlage in Sekunden gegenlesen</h2>
-        <p>Laden Sie links ein PDF hoch oder testen Sie ein <strong>1-Klick-Beispiel</strong> — Sie erhalten sofort kritische Punkte, 5 fertige Fragen für den Ausschuss und einen Änderungsantrag auf Briefpapier.</p>
+        <h2>Verwaltungsvorlage gegenlesen</h2>
+        <p>Laden Sie links ein PDF hoch oder wählen Sie ein Beispiel. Sie erhalten kritische Prüfpunkte, 5 Fragen für den Ausschuss und einen fertigen Änderungsantrag.</p>
       </div>
       <div id="vorlageResult" class="hidden">
         <div id="vorlageHeaderCard" class="jurisdiction-card" style="margin-bottom:10px;"></div>
@@ -804,31 +799,31 @@
         <!-- 1. HAUPTERGEBNIS DIREKT OBEN: FERTIGER ÄNDERUNGSANTRAG AUF BRIEFPAPIER -->
         <div class="section-block" style="margin-top:0;">
           <div class="section-title-row">
-            <h2 style="margin:0;">Fertiger Änderungsantrag</h2>
+            <h2 style="margin:0;">Änderungsantrag</h2>
             <div class="doc-actions">
-              <button type="button" id="btnDownloadAmendmentDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Als Word (.docx)</button>
+              <button type="button" id="btnDownloadAmendmentDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Word (.docx)</button>
               <button type="button" id="btnCopyAmendment" class="btn-secondary btn-small">Kopieren</button>
             </div>
           </div>
           <div class="doc-paper-sheet">
             <div class="doc-paper-masthead">
-              <span class="doc-paper-kicker">ÄNDERUNGSANTRAG DER FRAKTION · ENTWURF</span>
-              <span class="doc-paper-check">Vor Einreichung Zahlen &amp; Fristen kurz prüfen</span>
+              <span class="doc-paper-kicker">Änderungsantrag der Fraktion · Entwurf</span>
+              <span class="doc-paper-check">Vor Einreichung Zahlen &amp; Fristen prüfen</span>
             </div>
             <div id="vorlageAmendmentViewer" class="doc-viewer doc-viewer-paper"></div>
           </div>
 
           <div class="elevated-card" style="margin-top:14px;padding:14px 16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <strong class="ui-subhead" style="margin:0;">Änderungsantrag &amp; 5 Fragen für Sitzung vormerken</strong>
-              <button type="button" id="btnVorlageJumpTracker" class="btn-link hidden">→ Zu „Unsere Anträge“</button>
+              <strong class="ui-subhead" style="margin:0;">Für Sitzung vormerken</strong>
+              <button type="button" id="btnVorlageJumpTracker" class="btn-link hidden">Zu „Unsere Anträge“</button>
             </div>
             <div class="draft-handoff-grid">
               <input id="vorlageAssignOwner" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Zuständig (z. B. Lisa S., optional)" aria-label="Zuständige Person für Änderungsantrag" />
               <select id="vorlageAssignSession" class="select-compact" aria-label="Ziel-Sitzung für Änderungsantrag" style="max-width:none;">
                 <option value="">Ziel-Sitzung (optional später)</option>
               </select>
-              <button type="button" id="btnVorlageToTracker" class="btn-primary compact-control" style="width:auto;margin:0;">In „Unsere Anträge“ übernehmen</button>
+              <button type="button" id="btnVorlageToTracker" class="btn-secondary compact-control" style="width:auto;margin:0;">In „Unsere Anträge“ übernehmen</button>
             </div>
           </div>
         </div>
@@ -878,7 +873,6 @@
       </div>
       <div class="panel-header">
         <h2>Bürgeranfrage beantworten</h2>
-        <span class="law-pill">Datenschutz + Unterlagen</span>
       </div>
       <p class="helper-text">
         Schwärzt Personendaten automatisch und entwirft eine sachliche Antwort auf Basis Ihrer Unterlagen.
@@ -898,11 +892,8 @@
 
     <section class="panel panel-output panel-paper-stage">
       <div id="citizenEmpty" class="empty-state empty-state-crafted">
-        <div class="empty-illus-badge empty-illus-badge--sage" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        </div>
-        <h2>Freundliche, belegte Bürgerantworten</h2>
-        <p>Fügen Sie links eine Anfrage ein oder wählen Sie ein <strong>1-Klick-Beispiel</strong> — Personendaten werden geschwärzt und passende Ratsbeschlüsse aus Ihren Unterlagen einbezogen.</p>
+        <h2>Belegte Bürgerantworten</h2>
+        <p>Fügen Sie links eine Nachricht ein oder wählen Sie ein Beispiel. Personendaten werden automatisch geschwärzt und passende Ratsbeschlüsse aus Ihren Unterlagen einbezogen.</p>
       </div>
       <div id="citizenResult" class="hidden">
         <div id="citizenHeaderCard" class="jurisdiction-card" style="margin-bottom:10px;"></div>
@@ -914,7 +905,7 @@
           <div class="section-title-row">
             <h2 style="margin:0;">Antwortentwurf</h2>
             <div class="doc-actions">
-              <button type="button" id="btnDownloadCitizenDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Als Word (.docx)</button>
+              <button type="button" id="btnDownloadCitizenDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Word (.docx)</button>
               <button type="button" id="btnCopyCitizen" class="btn-secondary btn-small">Kopieren</button>
               <button type="button" id="btnEmailCitizen" class="btn-secondary btn-small" title="Antwortentwurf direkt in Ihrem E-Mail-Programm öffnen">Per E-Mail</button>
               <button type="button" id="btnCitizenToMotion" class="btn-secondary btn-small">Daraus Ratsanfrage</button>
@@ -922,7 +913,7 @@
           </div>
           <div class="doc-paper-sheet">
             <div class="doc-paper-masthead">
-              <span class="doc-paper-kicker">ANTWORTSCHREIBEN DER FRAKTION · ENTWURF</span>
+              <span class="doc-paper-kicker">Antwortschreiben der Fraktion · Entwurf</span>
               <span class="doc-paper-check">Personendaten automatisch geschwärzt</span>
             </div>
             <div id="citizenReplyViewer" class="doc-viewer doc-viewer-paper"></div>
@@ -1176,8 +1167,7 @@
     </div>
     <section class="panel panel-input">
       <div class="panel-header">
-        <h2>Fraktionsprofil (dauerhaft speichern)</h2>
-        <span class="law-pill">Briefkopf &amp; Geschäftsordnung</span>
+        <h2>Fraktionsprofil</h2>
       </div>
       <p class="helper-text">
         Diese Angaben werden dauerhaft für Ihre Fraktion gespeichert, beim Start automatisch geladen und für jeden Word-Briefkopf verwendet.
@@ -1344,8 +1334,7 @@
       <!-- LIVE-BRIEFKOPF-VORSCHAU BEIM TIPPEN -->
       <div class="section-block" style="margin-top:0;">
         <div class="section-title-row" style="margin-bottom:8px;">
-          <h2 style="margin:0;">Live-Vorschau Ihres Word-Briefkopfs</h2>
-          <span class="badge-subtle">Wird automatisch übernommen</span>
+          <h2 style="margin:0;">Vorschau Ihres Word-Briefkopfs</h2>
         </div>
         <div class="prof-letterhead-preview" aria-label="Live-Vorschau des Fraktions-Briefkopfs">
           <div class="prof-lh-faction" id="profPrevFaction">RATSFRAKTION MUSTERSTADT</div>
@@ -1378,7 +1367,7 @@
       <div class="section-block">
         <h2>Übergabe-Paket für Vertretung &amp; Nachfolge</h2>
         <p class="helper-text">Für Vertretung oder Amtsübergabe: ein sofort lesbares Paket mit Word-Übergabebericht, Excel-Listen (CSV) aller Anträge &amp; Sitzungen sowie der Kalenderdatei (.ics).</p>
-        <a href="/api/backup/handover.zip" class="btn-primary compact-control" style="display:inline-flex;width:auto;margin:0;text-decoration:none;">
+        <a href="/api/backup/handover.zip" class="btn-secondary compact-control" style="display:inline-flex;align-items:center;width:auto;margin:0;text-decoration:none;">
           Lesbares Übergabe-Paket (.zip) herunterladen
         </a>
         <details class="prof-group" style="margin-top:12px;margin-bottom:0;">
@@ -1642,41 +1631,34 @@
     </section>
   </div><!-- /#mode-kontakte -->
 
-  <!-- MODE 8: TAGES-RADAR & AKTUELLE THEMEN (BREITE 2-SPALTEN-ÜBERSICHT) -->
-  <div class="workspace workspace-wide hidden" id="mode-radar">
-    <section class="panel panel-focus" style="max-width:none;">
-      <div class="home-top-bar">
-        <div class="home-top-title">
-          <h2 style="margin:0;">Themen-Radar &amp; Lokalpresse</h2>
-        </div>
-        <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen" style="margin:0;">
-          <button type="button" data-switch-mode="uebersicht">Arbeitstisch</button>
-          <button type="button" class="active" data-switch-mode="radar">Themen-Radar &amp; Presse</button>
-        </div>
+  <!-- MODE 8: TAGES-RADAR & AKTUELLE THEMEN (RUHIGE LISTENANSICHT WIE HEUTE) -->
+  <div class="workspace workspace-home hidden" id="mode-radar">
+    <header class="home-calm-header">
+      <div class="home-calm-title-group">
+        <button type="button" class="home-calm-city-btn" data-switch-mode="uebersicht">Zurück zu Heute</button>
+        <h2 class="home-calm-heading">Themen-Radar</h2>
+        <span class="home-section-sub">Lokalpresse, Ratsportal, Förderprogramme und Haushaltsabgleich</span>
       </div>
-
-      <div class="section-title-row" style="margin-bottom:14px;">
-        <span class="helper-text" style="margin:0;">Aktuelle Meldungen aus Ihrer Region und Ihren Unterlagen — direkt als Antrag übernehmbar</span>
-        <div class="doc-actions">
-          <button type="button" id="btnRunRadarNow" class="btn-primary compact-control" style="width:auto;margin:0;">
-            Meldungen aktualisieren
-          </button>
-          <select id="radarHistorySelect" class="select-compact" aria-label="Frühere Übersichten">
-            <option value="">Frühere Übersichten (0)</option>
-          </select>
-          <button type="button" id="btnDownloadRadarDocx" class="btn-secondary btn-small btn-docx">Als Word (.docx)</button>
-          <button type="button" id="btnSendRadarWebhook" class="btn-secondary btn-small">An Team senden</button>
-        </div>
+      <div class="home-calm-actions">
+        <select id="radarHistorySelect" class="select-compact" aria-label="Frühere Übersichten">
+          <option value="">Frühere Übersichten (0)</option>
+        </select>
+        <button type="button" id="btnDownloadRadarDocx" class="btn-secondary btn-small btn-docx">Word (.docx)</button>
+        <button type="button" id="btnRunRadarNow" class="btn-primary home-primary-action">
+          Meldungen aktualisieren
+        </button>
       </div>
+    </header>
 
-      <div id="radarStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-      <div id="radarBriefingEmpty" class="helper-text hidden" style="margin-bottom:14px;">Lade regionale Themen &amp; Antragsideen …</div>
-      <div id="radarBriefingCards" class="radar-cards-grid" style="margin-bottom:18px;"></div>
+    <div id="radarStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+    <div id="radarBriefingEmpty" class="helper-text hidden" style="margin-bottom:14px;">Lade regionale Themen &amp; Antragsideen …</div>
+    <div id="radarBriefingCards" style="margin-bottom:24px;"></div>
 
-      <div class="calm-drawers">
-        <details class="action-drawer">
-          <summary><strong>Schwerpunktthemen &amp; morgendliche Übersicht einstellen</strong></summary>
-          <div style="margin-top:12px;">
+    <footer class="home-calm-footer">
+      <div class="home-more-tools" style="width:100%;">
+        <details class="home-sub-drawer" style="padding-top:0;">
+          <summary>Schwerpunktthemen, Zeitplan &amp; Team-Versand einstellen</summary>
+          <div class="home-more-tools-body" style="margin-top:12px;padding:16px 18px;">
             <label class="checkbox-row" style="margin:0 0 10px;">
               <input id="radarIncludeNews" type="checkbox" checked />
               <span><strong>Tagesaktuelle Lokal- &amp; Regionalnachrichten</strong> automatisch auswerten</span>
@@ -1701,14 +1683,15 @@
             </label>
             <div class="doc-actions">
               <button type="button" id="btnSaveRadar" class="btn-secondary btn-small">Einstellungen speichern</button>
-              <button type="button" id="btnRadarToBudget" class="btn-link">Zu Unterlagen &amp; Haushalt →</button>
+              <button type="button" id="btnSendRadarWebhook" class="btn-secondary btn-small">Übersicht an Team senden</button>
+              <button type="button" id="btnRadarToBudget" class="btn-link">Zu Unterlagen &amp; Haushalt</button>
             </div>
           </div>
         </details>
 
-        <details class="action-drawer">
-          <summary>Weitere Optionen: Automatische Zustellung (E-Mail / Teams) &amp; eigene Quellen (für Admins)</summary>
-          <div style="margin-top:10px;">
+        <details class="home-sub-drawer">
+          <summary>Weitere Optionen: Automatische Zustellung &amp; eigene Quellen (für Admins)</summary>
+          <div class="home-more-tools-body" style="margin-top:12px;padding:16px 18px;">
             <div class="source-tabs" style="margin-bottom:8px;">
               <button type="button" class="stab active" data-hook-tpl="n8n">E-Mail / Weiterleitung</button>
               <button type="button" class="stab" data-hook-tpl="teams">Microsoft Teams</button>
@@ -1752,7 +1735,7 @@
           </div>
         </details>
       </div>
-    </section>
+    </footer>
   </div><!-- /workspace -->
 
   <!-- MODE 9 (SUB-TAB PROFIL): KONTO, TEAM & EINSTELLUNGEN -->
@@ -1768,7 +1751,7 @@
     <section class="panel panel-input">
       <div class="panel-header">
         <h2>Konto &amp; Fraktionsbereich</h2>
-        <span id="authStatusPill" class="law-pill">Lokal (Gast)</span>
+        <span id="authStatusPill" class="home-section-count">Lokal (Gast)</span>
       </div>
 
       <!-- Logged-out View: Single Clear Path to Login / Register / Join -->
@@ -1990,7 +1973,7 @@
       <div id="subGuardList" class="sources-audit-list" style="margin-bottom:14px;"></div>
       <div class="tutorial-modal-foot" style="gap:8px;flex-wrap:wrap;">
         <button type="button" id="btnSubGuardEditNow" class="btn-primary compact-control" style="width:auto;margin:0;">Jetzt im Briefpapier bearbeiten</button>
-        <button type="button" id="btnSubGuardProceed" class="btn-secondary btn-small">Trotzdem als Arbeitsentwurf fortfahren →</button>
+        <button type="button" id="btnSubGuardProceed" class="btn-secondary btn-small">Trotzdem als Arbeitsentwurf fortfahren</button>
       </div>
     </div>
   </div>
@@ -2032,6 +2015,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261230b"></script>
+  <script src="/static/app.js?v=20261230d"></script>
 </body>
 </html>

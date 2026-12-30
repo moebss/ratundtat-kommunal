@@ -7640,7 +7640,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   }
 }
 
-/* 3. Startseite (#landingGate): Schweizer Editorial-Seite + echtes DIN-A4-Drucksachen-Blatt */
+/* 3. Startseite (#landingGate): Ruhiger, selbsterklärender Einstieg + echtes Drucksachen-Blatt */
 .landing-gate {
   display: block;
   min-height: 100dvh;
@@ -7648,7 +7648,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 }
 
 .landing-shell {
-  max-width: 1120px;
+  max-width: 1080px;
   margin: 0 auto;
 }
 
@@ -7671,10 +7671,10 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 }
 
 .landing-wordmark strong {
-  font-family: var(--font-serif);
-  font-size: 1.4rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-family: var(--font-sans);
+  font-size: 1.18rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
@@ -7830,13 +7830,13 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   padding: 16px 18px;
 }
 
-/* Echtes DIN-A4-Ratsdrucksachen-Exponat rechts */
+/* Echtes DIN-A4-Ratsdrucksachen-Exponat rechts (ruhig, ohne Schatten) */
 .lp-din-sheet {
   background: #ffffff;
-  border: 1px solid #cfd5dd;
-  border-radius: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
   padding: 28px 30px 24px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 36px -18px rgba(15, 23, 42, 0.12);
+  box-shadow: none;
   color: var(--ink);
 }
 
@@ -7846,7 +7846,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   align-items: flex-start;
   gap: 16px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--border);
   margin-bottom: 18px;
 }
 
@@ -7965,10 +7965,19 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 }
 
 /* 4. PROBE HEUTE (#mode-uebersicht): Ruhige moderne Produktivität, 1 Hauptaktion, Nebensächliches eingeklappt */
-#mode-uebersicht.workspace-home {
+.workspace.workspace-home,
+#mode-uebersicht.workspace-home,
+#mode-radar.workspace-home {
+  display: block;
   max-width: 960px;
   margin: 0 auto;
   padding: 26px 24px 32px;
+}
+
+.workspace.workspace-home.hidden,
+#mode-uebersicht.workspace-home.hidden,
+#mode-radar.workspace-home.hidden {
+  display: none !important;
 }
 
 .home-calm-header {
@@ -8507,13 +8516,43 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   }
 }
 
-/* 5. Schreiben & Prüfen: Schlanke Formularspalte + DIN-A4-Ratsdrucksache mit Kopfblock */
+/* 5. Schreiben & Prüfen: Schlanke Formularspalte, 1 Hauptaktion je Zustand & ruhiges Dokumentblatt */
+.empty-illus-badge,
+#tutVisual {
+  display: none !important;
+}
+
+.empty-state.empty-state-crafted {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: none;
+  padding: 40px 32px;
+}
+
+#mode-antrag:has(#resultContainer:not(.hidden)) #btnGenerate,
+#mode-vorlage:has(#vorlageResult:not(.hidden)) #btnAnalyzeVorlage,
+#mode-buerger:has(#citizenResult:not(.hidden)) #btnDraftCitizen {
+  background: #ffffff;
+  border: 1px solid #d4d1c8;
+  color: var(--ink);
+}
+
+#mode-antrag:has(#resultContainer:not(.hidden)) #btnGenerate:hover,
+#mode-vorlage:has(#vorlageResult:not(.hidden)) #btnAnalyzeVorlage:hover,
+#mode-buerger:has(#citizenResult:not(.hidden)) #btnDraftCitizen:hover {
+  background: var(--surface-subtle);
+  border-color: #b8b4aa;
+}
+
 #mode-antrag .example-chips-row,
+#mode-vorlage .example-chips-row,
 #mode-buerger .example-chips-row {
   gap: 4px 10px;
 }
 
 #mode-antrag .example-chip,
+#mode-vorlage .example-chip,
 #mode-buerger .example-chip {
   background: transparent;
   border: none;
@@ -8521,11 +8560,12 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   padding: 2px 0;
   color: var(--ink-secondary);
   text-decoration: underline;
-  text-decoration-color: #b8c0cc;
+  text-decoration-color: var(--border-strong);
   text-underline-offset: 3px;
 }
 
 #mode-antrag .example-chip:hover,
+#mode-vorlage .example-chip:hover,
 #mode-buerger .example-chip:hover {
   color: var(--accent);
   text-decoration-color: var(--accent);
@@ -8533,13 +8573,16 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 
 @media (max-width: 760px) {
   #mode-antrag .example-chip,
+  #mode-vorlage .example-chip,
   #mode-buerger .example-chip {
     min-height: 44px;
     padding: 6px 4px;
   }
 }
 
-#mode-antrag .panel-input > details.prof-group:not([open]) {
+#mode-antrag .panel-input > details.prof-group:not([open]),
+#mode-profil .panel-input > details.prof-group:not([open]),
+#mode-profil .panel-output > details.prof-group:not([open]) {
   background: transparent;
   border: none;
   border-top: 1px solid var(--border);
@@ -8557,12 +8600,19 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   }
 }
 
+.panel.panel-input,
+.panel.panel-output {
+  border-radius: 8px;
+  border-color: var(--border);
+  box-shadow: none;
+}
+
 .doc-paper-sheet {
   background: #ffffff;
-  border-radius: 2px;
-  border: 1px solid #cfd5dd;
-  padding: 36px 44px 40px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 36px -18px rgba(15, 23, 42, 0.1);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 34px 42px 38px;
+  box-shadow: none;
 }
 
 @media (max-width: 720px) {
@@ -8572,7 +8622,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 }
 
 .doc-paper-masthead {
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--border);
   padding-bottom: 10px;
   margin-bottom: 20px;
 }
@@ -8581,7 +8631,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--ink);
 }
 
@@ -8594,7 +8644,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   font-family: var(--font-sans);
-  font-size: 0.92rem;
+  font-size: 0.93rem;
   line-height: 1.45;
 }
 
@@ -8651,13 +8701,34 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   }
 }
 
-/* 6. Unsere Anträge (#mode-tracker): Schweizer 3-Spalten-Register ohne Ampel-Streifen */
+/* 6. Unsere Anträge (#mode-tracker): Ruhige 3-Spalten-Übersicht ohne harte Balken */
+#mode-tracker.workspace-wide,
+#mode-kalender.workspace-wide,
+#mode-bibliothek.workspace-wide,
+#mode-kontakte.workspace-wide {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
 #trManualAddDetails:not([open]) {
   width: fit-content;
-  background: #ffffff;
-  border: 1px solid #c8cfd8;
-  border-radius: 4px;
-  padding: 4px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 2px 0;
+}
+
+#trManualAddDetails:not([open]) > summary {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+#trManualAddDetails:not([open]) > summary strong {
+  font-weight: 500;
+}
+
+#trManualAddDetails:not([open]) > summary:hover {
+  color: var(--ink);
 }
 
 .tr-kanban-col {
@@ -8671,15 +8742,16 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 .tr-col--prep .tr-kanban-head,
 .tr-col--council .tr-kanban-head,
 .tr-col--done .tr-kanban-head {
-  padding: 0 0 10px;
+  padding: 0 2px 10px;
   margin-bottom: 12px;
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .tr-col-count {
   margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
   font-weight: 500;
   color: var(--ink-muted);
 }
@@ -8687,14 +8759,14 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 .tr-motion-card,
 .tr-motion-card.is-overdue {
   background: #ffffff;
-  border-radius: 4px;
+  border-radius: 8px;
   border: 1px solid var(--border);
-  padding: 15px 16px;
+  padding: 16px 18px;
   box-shadow: none;
 }
 
 .tr-motion-card.is-overdue {
-  border-color: #d8b46c;
+  border-color: #dec07d;
 }
 
 .tr-card-kicker {
@@ -8706,47 +8778,65 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 }
 
 .tr-read-link {
-  font-weight: 600;
+  font-weight: 500;
   padding: 4px 2px;
 }
 
 .btn-advance-stage {
-  border-radius: 3px;
-  background: var(--surface-subtle);
-  border: 1px solid #c8cfd8;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #d4d1c8;
   color: var(--ink);
   font-weight: 500;
 }
 
 .btn-advance-stage:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #ffffff;
+  background: var(--surface-subtle);
+  border-color: #b8b4aa;
+  color: var(--ink);
 }
 
-/* 7. Sitzungen (#mode-kalender): Einzeilige Aktionsschubladen & saubere TOP-Aufklappung */
+/* 7. Sitzungen (#mode-kalender): Ruhige Sekundär-Trigger oben, 1 Hauptaktion (Spickzettel) in der nächsten Sitzung */
 .cal-split-top .calm-drawers.calm-drawers-inline {
   display: flex;
   flex-direction: row;
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
   flex: 0 1 auto !important;
 }
 
 .cal-split-top .calm-drawers.calm-drawers-inline > .action-drawer:not([open]) {
   flex: 0 0 auto;
   width: auto;
-  padding: 4px 13px;
-  border-radius: 4px;
-  border-color: #c8cfd8;
-  background: #ffffff;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.cal-split-top .calm-drawers.calm-drawers-inline > .action-drawer:not([open]):hover {
+  background: var(--surface-subtle);
+}
+
+.cal-split-top .calm-drawers.calm-drawers-inline > .action-drawer:not([open]) > summary strong {
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
 
 .cal-split-top .calm-drawers.calm-drawers-inline > .action-drawer[open] {
   flex: 1 1 100%;
   min-width: min(560px, 100%);
+  border-radius: 8px;
+}
+
+.cal-col-grid,
+.cal-col-agenda,
+.cal-session-card {
+  border-radius: 8px;
+  border-color: var(--border);
+  box-shadow: none;
 }
 
 .cal-votum-quickstrip {
@@ -8760,11 +8850,11 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   display: none !important;
 }
 
-/* 8. Unterlagen (#mode-bibliothek): Flache Ordnerleiste + einflächiges Aktenverzeichnis statt SaaS-Kartenraster */
+/* 8. Unterlagen (#mode-bibliothek): 1 klare Hauptaktion (+ Unterlage hochladen) + ruhiges Aktenverzeichnis */
 .lib-sidebar {
   background: transparent;
   border: none;
-  padding: 4px 16px 4px 0;
+  padding: 4px 18px 4px 0;
   border-right: 1px solid var(--border);
   border-radius: 0;
 }
@@ -8772,27 +8862,57 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 .lib-sidebar-kicker {
   text-transform: none;
   letter-spacing: 0;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 600;
   color: var(--ink);
 }
 
 .lib-folder-btn {
-  border-radius: 4px;
-  border: none;
+  border-radius: 6px;
+  border: 1px solid transparent;
   background: transparent;
 }
 
 .lib-folder-btn.active {
   background: #ffffff;
-  border: 1px solid var(--border);
+  border-color: var(--border);
   color: var(--ink);
   font-weight: 600;
 }
 
 .lib-folder-cnt {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
+}
+
+#libUploadDetails:not([open]) {
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  padding: 5px 14px;
+}
+
+#libUploadDetails:not([open]) > summary,
+#libUploadDetails:not([open]) > summary strong {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+#libUploadDetails:not([open]):hover {
+  background: #33312c;
+  border-color: #33312c;
+}
+
+#libFilterDetails:not([open]) {
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+}
+
+#libFilterDetails:not([open]) > summary {
+  color: var(--ink-muted);
+  font-weight: 500;
 }
 
 .lib-stage-searchbar {
@@ -8809,7 +8929,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 
 .lib-stage-searchbar #libSearch {
   flex: 1 1 340px;
-  max-width: 460px;
+  max-width: 440px;
   background: #ffffff;
 }
 
@@ -8820,16 +8940,16 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 .lib-no-banner {
   margin-bottom: 12px;
   padding: 10px 14px;
-  border-radius: 4px;
+  border-radius: 6px;
   background: #fdf6e7;
   border: 1px solid #e2c485;
-  color: #6e470b;
+  color: #73480a;
 }
 
 .lib-ledger-sheet {
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 8px;
   overflow: hidden;
 }
 
@@ -8838,11 +8958,11 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   grid-template-columns: minmax(0, 2.2fr) 170px 155px auto;
   gap: 16px;
   align-items: center;
-  padding: 10px 18px;
+  padding: 10px 20px;
   background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
 }
 
@@ -8852,20 +8972,19 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 
 .lib-ledger-row {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) 170px 155px auto;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
   align-items: center;
-  padding: 13px 18px;
-  border-bottom: 1px solid #eaedf1;
-  transition: background-color 140ms ease;
+  padding: 15px 20px;
+  border-bottom: 1px solid #efede7;
 }
 
 .lib-ledger-row:last-child {
   border-bottom: none;
 }
 
-.lib-ledger-row:hover {
-  background: #fafbfc;
+.lib-ledger-main {
+  min-width: 0;
 }
 
 .lib-ledger-title-line {
@@ -8876,10 +8995,12 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 }
 
 .lib-doc-title {
-  font-size: 1rem;
+  font-size: 0.99rem;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.38;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .lib-doc-meta {
@@ -8899,13 +9020,13 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 }
 
 .lib-ledger-cat {
-  font-size: 0.92rem;
+  font-size: 0.93rem;
   color: var(--ink-secondary);
 }
 
 .lib-ledger-date {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-family: var(--font-sans);
+  font-size: 0.91rem;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -8921,8 +9042,8 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 .lib-ledger-empty {
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 20px 18px;
+  border-radius: 8px;
+  padding: 20px;
 }
 
 @media (max-width: 940px) {
@@ -8945,5 +9066,118 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   .lib-ledger-actions {
     justify-content: flex-start;
     margin-top: 4px;
+  }
+}
+
+/* 9. Kontaktbuch (#mode-kontakte): Einflächiges Verzeichnis ohne äußeren Kasten & ohne bunte Avatare */
+#mode-kontakte > section.elevated-card {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+}
+
+#contactFormDetails:not([open]) {
+  width: fit-content;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  padding: 5px 15px;
+}
+
+#contactFormDetails:not([open]) > summary,
+#contactFormDetails:not([open]) > summary strong {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+#contactFormDetails:not([open]):hover {
+  background: #33312c;
+  border-color: #33312c;
+}
+
+#cntList.cnt-cards-grid {
+  display: block;
+}
+
+.cnt-ledger-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.15fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid #efede7;
+}
+
+.cnt-ledger-row:last-child {
+  border-bottom: none;
+}
+
+.cnt-ledger-name {
+  font-size: 0.99rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cnt-ledger-meta {
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.cnt-ledger-notes {
+  font-size: 0.91rem;
+  color: var(--ink-secondary);
+  margin-top: 3px;
+}
+
+.cnt-ledger-reach {
+  font-size: 0.93rem;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cnt-inline-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.cnt-inline-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cnt-ledger-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 860px) {
+  .cnt-ledger-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 14px 16px;
+  }
+
+  .cnt-ledger-actions {
+    justify-content: flex-start;
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 760px) {
+  .cnt-inline-link,
+  .btn-advance-stage,
+  .tr-read-link,
+  .cal-split-top .calm-drawers.calm-drawers-inline > .action-drawer:not([open]),
+  #trManualAddDetails:not([open]) > summary,
+  #libFilterDetails:not([open]) > summary {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 }
