@@ -4792,7 +4792,7 @@ async function init() {
       return;
     }
     const rows = [];
-    const newsItems = (b.news_impulses || []).slice(0, 3);
+    const newsItems = (b.news_impulses || []).slice(0, 2);
     newsItems.forEach((ni, idx) => {
       const sm = ni.suggested_measure;
       const instr = sm && sm.instrument ? sm.instrument : "Antrag";
@@ -4801,7 +4801,7 @@ async function init() {
       const metaBits = [
         escapeHtml(ni.source || "Lokalpresse"),
         ni.committee ? escapeHtml(ni.committee) : "",
-        libHit && libHit.title ? `Bezug: ${escapeHtml(libHit.title)}` : (sm && sm.title ? `Vorschlag: ${escapeHtml(sm.title)}` : ""),
+        libHit && libHit.title ? escapeHtml(libHit.title) : (sm && sm.title ? escapeHtml(sm.title) : ""),
       ].filter(Boolean);
       const titleHtml = ni.url
         ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" class="home-radar-link">${escapeHtml(ni.headline)}</a>`
@@ -4818,14 +4818,14 @@ async function init() {
       );
     });
     if (!newsItems.length && (b.impulses || []).length) {
-      (b.impulses || []).slice(0, 3).forEach((imp, idx) => {
+      (b.impulses || []).slice(0, 2).forEach((imp, idx) => {
         const sm = imp.suggested_measure;
         const instr = sm && sm.instrument ? sm.instrument : "Antrag";
         const btnLbl = instr.toLowerCase().includes("anfrage") ? "Anfrage entwerfen" : `${instr} entwerfen`;
         const bHit = (imp.budget_hits || [])[0];
         const metaBits = [
           imp.committee ? escapeHtml(imp.committee) : "Kommunaler Schwerpunkt",
-          bHit && bHit.title ? `Bezug: ${escapeHtml(bHit.title)}` : (sm && sm.summary ? escapeHtml(sm.summary) : ""),
+          bHit && bHit.title ? escapeHtml(bHit.title) : (sm && sm.summary ? escapeHtml(sm.summary) : ""),
         ].filter(Boolean);
         rows.push(
           `<div class="home-radar-row">
@@ -5044,13 +5044,13 @@ async function init() {
 
             const metaBits = [];
             if (s.start_time) metaBits.push(`${escapeHtml(s.start_time)} Uhr`);
-            if (s.location) metaBits.push(escapeHtml(s.location));
             if (topCount) metaBits.push(`${topCount} ${topCount === 1 ? "TOP" : "TOPs"}`);
             if (motCount > 0) metaBits.push(`${motCount} ${motCount === 1 ? "eigener Antrag" : "eigene Anträge"}`);
             if (dlInline) metaBits.push(dlInline);
+            const locTitle = s.location ? ` title="${escapeHtml(s.location)}"` : "";
 
             const btnLbl = topCount ? `Spickzettel (${topCount})` : "Spickzettel";
-            return `<div class="home-session-row">
+            return `<div class="home-session-row"${locTitle}>
               <div class="home-session-date">${escapeHtml(dateStr)}</div>
               <div class="home-session-main">
                 <div class="home-session-top">
