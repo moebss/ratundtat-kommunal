@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="./static/favicon.svg?v=2" />
-  <link rel="stylesheet" href="./static/styles.css?v=74cb311a" />
+  <link rel="stylesheet" href="./static/styles.css?v=4fa6b0f6" />
 </head>
 <body>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
@@ -202,18 +202,15 @@
   <main id="mainContent">
   <datalist id="factionPeopleSuggestions"></datalist>
 
-  <!-- STARTSEITE DER FRAKTION: HEUTE (SCHWEIZER ARBEITSTISCH OHNE KI-PROMPTLEISTE) -->
+  <!-- STARTSEITE DER FRAKTION: HEUTE (PROBE: RUHIGE MODERNE PRODUKTIVITÄT, 1 HAUPTAKTION) -->
   <div class="workspace workspace-home" id="mode-uebersicht">
-    <!-- 1. KOPFZEILE MIT FRAKTIONSNAME, KOMMUNE & DIREKTEN WERKZEUGEN -->
-    <div class="home-hero-header">
-      <div class="home-hero-left">
-        <div class="home-title-inline">
-          <h2 id="homeFactionHeading" class="home-display-title">Heute in der Fraktion</h2>
-          <button type="button" id="btnQuickCityJump" class="city-pill-btn" title="Kommune oder Fraktions-Einrichtung anpassen">
-            <span id="homeCityBadge">Kerpen · Rat der Stadt</span>
-            <span class="city-pill-edit">Kommune ändern</span>
-          </button>
-        </div>
+    <!-- 1. RUHIGE KOPFZEILE: ORT DEZENT DARÜBER, FRAKTIONSNAME LINKS, GENAU 1 HAUPTAKTION RECHTS -->
+    <header class="home-calm-header">
+      <div class="home-calm-title-group">
+        <button type="button" id="btnQuickCityJump" class="home-calm-city-btn" title="Kommune oder Fraktions-Einrichtung anpassen">
+          <span id="homeCityBadge">Kerpen · Rat der Stadt</span>
+        </button>
+        <h2 id="homeFactionHeading" class="home-calm-heading">Heute in der Fraktion</h2>
         <div class="home-kpi-row home-kpi-pills hidden" aria-hidden="true">
           <button type="button" class="home-kpi-box" data-switch-mode="kalender">
             <span class="home-kpi-num" id="homeKpiSessions">0</span>
@@ -234,19 +231,12 @@
         </div>
       </div>
 
-      <div class="home-exec-actions" aria-label="Direkte Arbeitsvorgänge">
-        <button type="button" class="btn-primary home-exec-btn" id="btnQuickFocusTopic">Neuer Antrag</button>
-        <button type="button" class="btn-secondary quick-task-card home-exec-btn" data-switch-mode="vorlage">Vorlage prüfen</button>
-        <button type="button" class="btn-secondary quick-task-card home-exec-btn" data-switch-mode="buerger">Bürgeranfrage</button>
+      <div class="home-calm-actions" aria-label="Arbeitsvorgang starten">
+        <button type="button" class="quick-task-card home-ghost-action" data-switch-mode="vorlage">Vorlage prüfen</button>
+        <button type="button" class="quick-task-card home-ghost-action" data-switch-mode="buerger">Bürgeranfrage</button>
+        <button type="button" class="btn-primary home-primary-action" id="btnQuickFocusTopic">Neuer Antrag</button>
       </div>
-    </div>
-
-    <div class="home-subnav-bar">
-      <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen" style="margin:0;">
-        <button type="button" class="active" data-switch-mode="uebersicht">Arbeitstisch</button>
-        <button type="button" data-switch-mode="radar">Themen &amp; Lokalpresse</button>
-      </div>
-    </div>
+    </header>
 
     <section class="home-composer-card hidden" aria-hidden="true">
       <div class="home-composer-bar">
@@ -265,180 +255,206 @@
       </div>
     </section>
 
-    <!-- 3. HAUPT-ARBEITSFLÄCHE: LINKS SITZUNGEN & SPICKZETTEL · RECHTS AUFGABEN & UNTERLAGEN-FRAGEN -->
-    <div class="home-board-grid">
-      <div class="home-board-main">
-        <div id="weeklyOverviewCard" class="elevated-card">
-          <div class="calm-card-head">
-            <h3>Nächste Sitzungen</h3>
-            <button type="button" id="btnWeekToCal" class="btn-link">Zum Kalender</button>
-          </div>
-          <div id="weeklyOverviewBody" class="helper-text" style="margin:0;">Lade Übersicht …</div>
-          <div class="week-card-footer">
-            <span class="inline-muted-meta">Fraktionssitzung vorbereiten:</span>
-            <div class="week-card-footer-actions">
-              <button type="button" id="btnPrepFactionMeeting" class="btn-secondary btn-small" title="Erstellt mit einem Klick die Tagesordnung für Ihre nächste Fraktionssitzung (kommende Ausschüsse, Antragsentwürfe &amp; offene Aufgaben)">Tagesordnung (.docx)</button>
-              <button type="button" id="btnMailFactionMeeting" class="btn-link" title="Einladung &amp; Tagesordnung zur Fraktionssitzung als Rundmail öffnen">Einladung senden</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="homeHintsSection" class="calm-section hidden" style="margin-top:14px;">
-          <div id="homeHintsList"></div>
-        </div>
+    <!-- 2. FOKUS-BLOCK: ANSTEHENDE SITZUNGEN -->
+    <section id="weeklyOverviewCard" class="home-calm-section" aria-label="Anstehende Sitzungen">
+      <div class="home-section-bar">
+        <h3>Anstehende Sitzungen</h3>
+        <button type="button" id="btnWeekToCal" class="home-quiet-link">Alle Sitzungen</button>
       </div>
+      <div id="weeklyOverviewBody" class="home-calm-surface">
+        <div class="helper-text" style="margin:0;padding:16px 20px;">Lade Übersicht …</div>
+      </div>
+    </section>
 
-      <div class="home-board-side">
-        <!-- OFFENE AUFGABEN -->
-        <div id="homeTasksCard" class="elevated-card">
-          <div class="calm-card-head">
-            <h3 style="margin:0;">Offene Aufgaben</h3>
-            <span id="homeTasksBadge" class="count-pill">0 offen</span>
-          </div>
-          <div id="homeTasksList" class="sources-audit-list" style="margin-bottom:10px;"></div>
-          <details id="homeTaskAddDetails" class="action-drawer action-drawer-subtle">
-            <summary>+ Aufgabe aus der Fraktionssitzung notieren</summary>
-            <div class="task-quick-add" style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px;">
+    <div id="homeHintsSection" class="calm-section hidden" style="margin-top:16px;">
+      <div id="homeHintsList"></div>
+    </div>
+
+    <!-- 3. ZWEISPALTIGER ALLTAG: OFFENE VORGÄNGE LINKS · AUFGABEN RECHTS -->
+    <div class="home-calm-columns">
+      <section id="homeOpenMattersSection" class="home-calm-section" aria-label="Offene Vorgänge">
+        <div class="home-section-bar">
+          <h3>Offene Vorgänge</h3>
+          <button type="button" id="btnWeekToTracker" class="home-quiet-link">Alle Anträge</button>
+        </div>
+        <div id="homeOpenMattersBody" class="home-calm-surface">
+          <div class="helper-text" style="margin:0;padding:16px 20px;">Keine offenen Wiedervorlagen oder Entwürfe.</div>
+        </div>
+      </section>
+
+      <section id="homeTasksCard" class="home-calm-section" aria-label="Offene Aufgaben">
+        <div class="home-section-bar">
+          <h3>Aufgaben</h3>
+          <span id="homeTasksBadge" class="home-section-count">0 offen</span>
+        </div>
+        <div class="home-calm-surface home-tasks-surface">
+          <div id="homeTasksList" class="home-tasks-list"></div>
+          <details id="homeTaskAddDetails" class="home-inline-add">
+            <summary>+ Aufgabe notieren</summary>
+            <div class="task-quick-add">
               <input id="homeTaskTitle" type="text" class="compact-control" placeholder="z. B. Vertretung beim Ratsbüro melden …" aria-label="Neue Aufgabe" />
-              <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;">
+              <div class="task-quick-add-row">
                 <input id="homeTaskAssignee" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Wer? (optional)" aria-label="Zuständige Person" />
                 <input id="homeTaskDue" type="date" class="compact-control" aria-label="Fällig bis" />
-                <button type="button" id="btnAddHomeTask" class="btn-primary compact-control" style="width:auto;margin:0;">Speichern</button>
+                <button type="button" id="btnAddHomeTask" class="btn-secondary compact-control" style="width:auto;margin:0;">Speichern</button>
               </div>
             </div>
           </details>
         </div>
-
-        <!-- DIREKTE FRAGE AN DIE EIGENEN UNTERLAGEN (KOMPAKT EINGEKLAPPT FÜR RUHIGERES HEUTE) -->
-        <details id="homeMemoryDetails" class="action-drawer" style="margin-top:14px;">
-          <summary><strong>Frage an Ihre Unterlagen stellen</strong></summary>
-          <div id="homeMemoryBox" style="margin-top:10px;">
-            <div class="calm-card-head" style="margin-bottom:8px;">
-              <span class="helper-text" style="margin:0;">Antwortet mit direkten Seitenbelegen aus Ihren Dokumenten:</span>
-              <button type="button" id="btnClearMemoryChat" class="btn-link hidden">Verlauf leeren</button>
-            </div>
-            <div id="memoryChatThread" class="chat-thread hidden" aria-live="polite"></div>
-            <div id="memoryResultBox" class="hidden"></div>
-            <div class="inline-form" style="margin-bottom:8px;">
-              <input id="memoryQueryInput" type="search" aria-label="Nachricht an den Fraktions-Assistenten" placeholder="Haushalt, Wahlprogramm oder Anträge durchsuchen …" />
-              <button type="button" id="btnAskMemory" class="btn-secondary compact-control" style="width:auto;margin:0;">Fragen</button>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="chat-starter-chip" data-chat-prompt="Was steht im Haushalt zu Radwegen oder Schulen?">Haushalt &amp; Schulen</button>
-              <button type="button" class="chat-starter-chip" data-chat-prompt="Welche eigenen Anträge sind aktuell offen?">Offene Anträge</button>
-              <button type="button" class="chat-starter-chip" data-chat-prompt="Erstellen Sie daraus 3 kurze Stichpunkte für meine Rede.">3 Rede-Punkte</button>
-            </div>
-          </div>
-        </details>
-
-        <!-- SCHNELLLINKS DER KOMMUNE DIREKT GRIFFBEREIT -->
-        <div id="homeQuicklinksDetails" class="home-quicklinks-inline" style="margin-top:14px;">
-          <div id="homeQuicklinksWrap">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-              <span class="inline-muted-meta" style="font-weight:600;">Schnellzugriff Ihrer Kommune</span>
-              <button type="button" id="btnToggleQuicklinkAdd" class="btn-link">+ Eigener Link</button>
-            </div>
-            <div id="homeQuicklinksBar" class="quicklinks-bar"></div>
-            <div id="qlAddForm" class="ql-add-form hidden" style="margin-top:8px;">
-              <input id="qlLabelInput" type="text" placeholder="Name (z. B. Fraktions-Ablage)" aria-label="Name des Links" />
-              <input id="qlUrlInput" type="url" placeholder="https://…" aria-label="Internetadresse des Links" />
-              <button type="button" id="btnAddQuicklink" class="btn-secondary btn-small">Speichern</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      </section>
     </div>
 
-    <!-- EINRICHTUNG & ZUSATZINFOS RUHIG AM FUSS DER SEITE (ODER PER KLICK AUF DEN ORTS-BADGE) -->
-    <div class="home-footer-drawers">
-      <details id="quickSetupDetails" class="action-drawer">
-        <summary><strong id="quickSetupSummaryLabel">Kommune wechseln &amp; wichtige Unterlagen einrichten</strong></summary>
-        <div style="margin-top:12px;">
-          <p class="helper-text" style="margin-bottom:10px;">
-            Wählen Sie Ihre Stadt, Gemeinde oder Ihren Kreis aus — RatUndTat legt passende Gesetze, Regionalzeitungen und Vorlagen bereit.
-          </p>
-          <div class="field">
-            <label for="quickMuniSearch">Ihre Kommune oder Ihr Kreis (tippen zum Filtern)</label>
-            <div class="inline-form">
-              <div class="combo-wrap" style="flex:1;">
-                <input
-                  id="quickMuniSearch"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="Kommune oder Kreis suchen (z. B. Kerpen, Rhein-Erft-Kreis, München) …"
-                />
-                <div id="quickMuniDropdown" class="combo-list hidden" role="listbox" aria-label="Kommunen- und Kreisauswahl"></div>
+    <!-- 4. NEBENSÄCHLICHES RUHIG EINGEKLAPPT AM FUSS DER SEITE (KEINE FUNKTION ENTFÄLLT) -->
+    <footer class="home-calm-footer">
+      <details id="homeMoreTools" class="home-more-tools">
+        <summary>Weitere Werkzeuge &amp; Einrichtung</summary>
+        <div class="home-more-tools-body">
+          <!-- Fraktionssitzung vorbereiten -->
+          <div class="home-tool-block">
+            <div class="home-tool-head">
+              <strong>Fraktionssitzung vorbereiten</strong>
+              <span class="helper-text" style="margin:0;">Tagesordnung aus aktuellen Ausschüssen, Entwürfen und Aufgaben erzeugen</span>
+            </div>
+            <div class="home-tool-actions">
+              <button type="button" id="btnPrepFactionMeeting" class="btn-secondary btn-small">Tagesordnung (.docx)</button>
+              <button type="button" id="btnMailFactionMeeting" class="btn-secondary btn-small">Einladung per E-Mail</button>
+            </div>
+          </div>
+
+          <!-- Frage an eigene Unterlagen -->
+          <details id="homeMemoryDetails" class="home-sub-drawer">
+            <summary>Frage an Ihre Unterlagen stellen</summary>
+            <div id="homeMemoryBox" style="margin-top:10px;">
+              <div class="calm-card-head" style="margin-bottom:8px;">
+                <span class="helper-text" style="margin:0;">Antwortet mit direkten Seitenbelegen aus Ihren Dokumenten:</span>
+                <button type="button" id="btnClearMemoryChat" class="btn-link hidden">Verlauf leeren</button>
               </div>
-              <button type="button" id="btnUseLocation" class="btn-secondary" title="Schlägt anhand Ihres Standorts die passende Kommune vor">
-                Meinen Standort verwenden
-              </button>
+              <div id="memoryChatThread" class="chat-thread hidden" aria-live="polite"></div>
+              <div id="memoryResultBox" class="hidden"></div>
+              <div class="inline-form" style="margin-bottom:8px;">
+                <input id="memoryQueryInput" type="search" aria-label="Nachricht an den Fraktions-Assistenten" placeholder="Haushalt, Wahlprogramm oder Anträge durchsuchen …" />
+                <button type="button" id="btnAskMemory" class="btn-secondary compact-control" style="width:auto;margin:0;">Fragen</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="chat-starter-chip" data-chat-prompt="Was steht im Haushalt zu Radwegen oder Schulen?">Haushalt &amp; Schulen</button>
+                <button type="button" class="chat-starter-chip" data-chat-prompt="Welche eigenen Anträge sind aktuell offen?">Offene Anträge</button>
+                <button type="button" class="chat-starter-chip" data-chat-prompt="Erstellen Sie daraus 3 kurze Stichpunkte für meine Rede.">3 Rede-Punkte</button>
+              </div>
             </div>
-            <div id="geoSuggestionBox" class="geo-suggestion hidden"></div>
-            <div id="geoSoftHint" class="helper-text hidden" style="margin:5px 0 0;"></div>
-          </div>
-
-          <div class="form-grid-2" style="margin-top:8px;">
-            <div class="field" style="margin-bottom:0;">
-              <label for="quickPartySelect">Partei / Wählergemeinschaft (optional)</label>
-              <select id="quickPartySelect"></select>
-            </div>
-            <div class="field" style="margin-bottom:0;display:flex;align-items:flex-end;">
-              <button type="button" id="btnQuickAutoSetup" class="btn-primary" style="margin-top:0;">
-                Fraktion einrichten
-              </button>
-            </div>
-          </div>
-          <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
-            <summary>Optional: Internetseite Ihrer Stadt einlesen oder Muster-Fraktion laden</summary>
-            <div class="field" style="margin:8px 0 8px;">
-              <input id="quickCityWebUrl" type="url" aria-label="Optionale Internetseite Ihrer Stadt" placeholder="z. B. https://www.stadt-kerpen.de" />
-            </div>
-            <button type="button" id="btnLoadDemoShowcase" class="btn-secondary btn-small">
-              Muster-Fraktion (Beispieldaten für Demo) laden
-            </button>
           </details>
-          <div id="quickSetupMsg" class="status-msg hidden" style="margin-top:8px;margin-bottom:0;"></div>
 
-          <div id="docChecklistCard" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <h3 class="ui-subhead">Ihre 6 wichtigsten Unterlagen (PDF-Checkliste)</h3>
-              <button type="button" id="btnToggleChecklist" class="btn-link">Ausblenden</button>
+          <!-- Schnellzugriff-Links der Kommune -->
+          <details id="homeQuicklinksDetails" class="home-sub-drawer">
+            <summary>Schnellzugriff &amp; Portale Ihrer Kommune</summary>
+            <div id="homeQuicklinksWrap" style="margin-top:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                <span class="helper-text" style="margin:0;">Direkte Links zu Ratsportal, Haushalt und eigenen Ablagen</span>
+                <button type="button" id="btnToggleQuicklinkAdd" class="btn-link">+ Eigener Link</button>
+              </div>
+              <div id="homeQuicklinksBar" class="quicklinks-bar"></div>
+              <div id="qlAddForm" class="ql-add-form hidden" style="margin-top:8px;">
+                <input id="qlLabelInput" type="text" placeholder="Name (z. B. Fraktions-Ablage)" aria-label="Name des Links" />
+                <input id="qlUrlInput" type="url" placeholder="https://…" aria-label="Internetadresse des Links" />
+                <button type="button" id="btnAddQuicklink" class="btn-secondary btn-small">Speichern</button>
+              </div>
             </div>
-            <div id="docChecklistBody">
-              <div class="completeness-box" style="margin-bottom:12px;">
-                <div class="completeness-head">
-                  <strong id="checklistProgressText">0 von 6 Dokumenttypen vorhanden</strong>
-                  <span id="checklistPercent" class="count-pill">0 %</span>
+          </details>
+
+          <!-- Kommune wechseln & PDF-Checkliste -->
+          <details id="quickSetupDetails" class="home-sub-drawer">
+            <summary><span id="quickSetupSummaryLabel">Kommune wechseln &amp; wichtige Unterlagen einrichten</span></summary>
+            <div style="margin-top:12px;">
+              <p class="helper-text" style="margin-bottom:10px;">
+                Wählen Sie Ihre Stadt, Gemeinde oder Ihren Kreis aus. RatUndTat legt passende Gesetze, Regionalzeitungen und Vorlagen bereit.
+              </p>
+              <div class="field">
+                <label for="quickMuniSearch">Ihre Kommune oder Ihr Kreis (tippen zum Filtern)</label>
+                <div class="inline-form">
+                  <div class="combo-wrap" style="flex:1;">
+                    <input
+                      id="quickMuniSearch"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="Kommune oder Kreis suchen (z. B. Kerpen, Rhein-Erft-Kreis, München) …"
+                    />
+                    <div id="quickMuniDropdown" class="combo-list hidden" role="listbox" aria-label="Kommunen- und Kreisauswahl"></div>
+                  </div>
+                  <button type="button" id="btnUseLocation" class="btn-secondary" title="Schlägt anhand Ihres Standorts die passende Kommune vor">
+                    Meinen Standort verwenden
+                  </button>
                 </div>
-                <div class="progress"><div id="checklistProgressBar" class="progress-bar"></div></div>
+                <div id="geoSuggestionBox" class="geo-suggestion hidden"></div>
+                <div id="geoSoftHint" class="helper-text hidden" style="margin:5px 0 0;"></div>
               </div>
-              <input id="checklistPdfInput" type="file" accept="application/pdf,.pdf" hidden />
-              <div id="checklistStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
-              <div id="docChecklistGrid" class="checklist-grid"></div>
+
+              <div class="form-grid-2" style="margin-top:8px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="quickPartySelect">Partei / Wählergemeinschaft (optional)</label>
+                  <select id="quickPartySelect"></select>
+                </div>
+                <div class="field" style="margin-bottom:0;display:flex;align-items:flex-end;">
+                  <button type="button" id="btnQuickAutoSetup" class="btn-primary" style="margin-top:0;">
+                    Fraktion einrichten
+                  </button>
+                </div>
+              </div>
+              <details class="prof-group" style="margin-top:8px;margin-bottom:0;">
+                <summary>Optional: Internetseite Ihrer Stadt einlesen oder Muster-Fraktion laden</summary>
+                <div class="field" style="margin:8px 0 8px;">
+                  <input id="quickCityWebUrl" type="url" aria-label="Optionale Internetseite Ihrer Stadt" placeholder="z. B. https://www.stadt-kerpen.de" />
+                </div>
+                <button type="button" id="btnLoadDemoShowcase" class="btn-secondary btn-small">
+                  Muster-Fraktion (Beispieldaten für Demo) laden
+                </button>
+              </details>
+              <div id="quickSetupMsg" class="status-msg hidden" style="margin-top:8px;margin-bottom:0;"></div>
+
+              <div id="docChecklistCard" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <h3 class="ui-subhead">Ihre 6 wichtigsten Unterlagen (PDF-Checkliste)</h3>
+                  <button type="button" id="btnToggleChecklist" class="btn-link">Ausblenden</button>
+                </div>
+                <div id="docChecklistBody">
+                  <div class="completeness-box" style="margin-bottom:12px;">
+                    <div class="completeness-head">
+                      <strong id="checklistProgressText">0 von 6 Dokumenttypen vorhanden</strong>
+                      <span id="checklistPercent" class="count-pill">0 %</span>
+                    </div>
+                    <div class="progress"><div id="checklistProgressBar" class="progress-bar"></div></div>
+                  </div>
+                  <input id="checklistPdfInput" type="file" accept="application/pdf,.pdf" hidden />
+                  <div id="checklistStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
+                  <div id="docChecklistGrid" class="checklist-grid"></div>
+                </div>
+              </div>
             </div>
-          </div>
+          </details>
+
+          <!-- Kurzmeldungen aus der Region -->
+          <details id="homeNewsDetails" class="home-sub-drawer">
+            <summary>Kurzmeldungen aus der Region</summary>
+            <div style="margin-top:10px;">
+              <div class="doc-actions" style="margin-bottom:10px;">
+                <button type="button" id="btnHomeRefreshNews" class="btn-secondary btn-small">Nachrichten aktualisieren</button>
+                <button type="button" class="btn-link" data-switch-mode="radar">Themen &amp; Lokalpresse öffnen</button>
+              </div>
+              <div id="homeNewsStatus" class="status-msg hidden" role="status" aria-live="polite"></div>
+              <div id="homeNewsList" class="sources-audit-list">
+                <div class="helper-text">Klicken Sie auf „Nachrichten aktualisieren“, um aktuelle Lokal- und Regionalmeldungen auszuwerten.</div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Kommunale Grundbegriffe -->
+          <details class="home-sub-drawer">
+            <summary>Kommunale Grundbegriffe kurz erklärt</summary>
+            <div id="civicGlossaryBox" class="sources-audit-list" style="margin-top:8px;"></div>
+          </details>
         </div>
       </details>
 
-      <details id="homeNewsDetails" class="action-drawer">
-        <summary><strong>Kurzmeldungen aus der Region</strong></summary>
-        <div style="margin-top:10px;">
-          <div class="doc-actions" style="margin-bottom:10px;">
-            <button type="button" id="btnHomeRefreshNews" class="btn-secondary btn-small">Nachrichten aktualisieren</button>
-            <button type="button" class="btn-link" data-switch-mode="radar">Zum Themen-Radar →</button>
-          </div>
-          <div id="homeNewsStatus" class="status-msg hidden" role="status" aria-live="polite"></div>
-          <div id="homeNewsList" class="sources-audit-list">
-            <div class="helper-text">Klicken Sie auf „Nachrichten aktualisieren“, um aktuelle Lokal- und Regionalmeldungen auszuwerten.</div>
-          </div>
-        </div>
-      </details>
-
-      <details class="action-drawer">
-        <summary>Kommunale Grundbegriffe kurz erklärt (Wirkungskreis, Pflichtaufgabe, Prüfantrag)</summary>
-        <div id="civicGlossaryBox" class="sources-audit-list" style="margin-top:8px;"></div>
-      </details>
-    </div>
+      <button type="button" class="home-quiet-link" data-switch-mode="radar">Themen &amp; Lokalpresse</button>
+    </footer>
   </div><!-- /#mode-uebersicht -->
 
   <div class="workspace hidden" id="mode-antrag">
@@ -2015,6 +2031,6 @@
 
     <aside id="ghDemoBanner" class="gh-demo-banner gh-demo-dock" aria-label="Vorschau-Steuerung"><span class="gh-demo-label">Vorschau (§ 30 GO):</span><span class="demo-role-switch" role="group" aria-label="Rollenvorschau § 30 GO"><button type="button" class="gh-demo-role-btn" data-demo-role="vorsitz" aria-pressed="true" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole('vorsitz')">Fraktionsvorsitz</button><button type="button" class="gh-demo-role-btn" data-demo-role="sachkundig" aria-pressed="false" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole('sachkundig')">Sachkundige</button></span><button type="button" class="gh-demo-action-btn gh-demo-reset-btn" onclick="window.__resetRatUndTatDemo && window.__resetRatUndTatDemo()">Zurücksetzen</button><a class="gh-demo-repo-link" href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer">Server-Code ↗</a></aside>
   <script src="./static/demo-mock.js?v=20d19f5b"></script>
-  <script src="./static/app.js?v=94d4f5fc"></script>
+  <script src="./static/app.js?v=ef11a2f9"></script>
 </body>
 </html>

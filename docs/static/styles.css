@@ -7279,36 +7279,36 @@ body,
 }
 
 /* ==========================================================================
-   SWISS ARCHITECTURAL PAPER & INK DESIGN SYSTEM (ZERO AI-SAAS CLICHES):
-   IBM Plex Sans / Mono + Source Serif 4, kühles Dokumentpapier (#f6f7f8),
-   weißes Editorial-Masthead ohne Wireframe-Tab-Icons, echtes DIN-A4-Drucksachen-
-   Layout, flaches 2-Spalten-Register auf Heute & Aktenverzeichnis in Unterlagen
+   CALM MODERN PRODUCTIVITY & FUNCTIONAL CLARITY (KONZEPT & PROBE HEUTE):
+   Weiß (#ffffff), warmes Grau (#f7f6f3 / #e6e4df), Anthrazit (#1e1d1a) und
+   ein dezenter Akzent (#223e5e). Keine Verläufe, keine dekorativen Icons,
+   keine unnötigen Badges, pro Ansicht genau eine klare Hauptaktion.
    ========================================================================== */
 
 :root {
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-serif: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
-  --bg: #f6f7f8;
+  --bg: #f7f6f3;
   --surface: #ffffff;
-  --surface-subtle: #f0f2f5;
-  --surface-hover: #e9ecf0;
-  --border: #d8dde4;
-  --border-strong: #b4bcc7;
-  --ink: #11161d;
-  --ink-secondary: #2c3440;
-  --ink-muted: #4b5563;
-  --accent: #142d4c;
-  --accent-hover: #0d1f36;
+  --surface-subtle: #f0efe9;
+  --surface-hover: #eae8e1;
+  --border: #e5e3dc;
+  --border-strong: #c8c5bc;
+  --ink: #1e1d1a;
+  --ink-secondary: #43413c;
+  --ink-muted: #5f5c55;
+  --accent: #223e5e;
+  --accent-hover: #172b42;
   --accent-soft: #eef2f6;
-  --cite-bg: #f0f2f5;
-  --cite-ink: #1e293b;
+  --cite-bg: #f0efe9;
+  --cite-ink: #1e1d1a;
   --warn-bg: #fdf6e7;
-  --warn-ink: #6e470b;
-  --radius: 4px;
-  --radius-lg: 4px;
+  --warn-ink: #73480a;
+  --radius: 6px;
+  --radius-lg: 8px;
   --shadow-sm: none;
-  --shadow-md: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: none;
 }
 
 body,
@@ -7324,7 +7324,7 @@ code,
   font-family: var(--font-mono);
 }
 
-/* 1. Ruhige, scharfe Kanten & Verzicht auf künstliche SaaS-Karten-Schatten */
+/* 1. Ruhige Flächen ohne Schatten, ohne Verläufe */
 .panel,
 .elevated-card,
 .elevated-card--accent,
@@ -7332,7 +7332,7 @@ code,
 .action-drawer,
 .jurisdiction-card,
 .audit-source-card {
-  border-radius: 4px;
+  border-radius: 6px;
   border-color: var(--border);
   box-shadow: none;
 }
@@ -7350,7 +7350,7 @@ input[type="date"],
 input[type="number"],
 select,
 textarea {
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .btn-primary {
@@ -7358,34 +7358,35 @@ textarea {
   border: 1px solid var(--ink);
   color: #ffffff;
   box-shadow: none;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: #33312c;
+  border-color: #33312c;
 }
 
 .btn-secondary {
   background: #ffffff;
-  border: 1px solid #c8cfd8;
+  border: 1px solid #d4d1c8;
   color: var(--ink);
   box-shadow: none;
+  font-weight: 500;
 }
 
 .btn-secondary:hover:not(:disabled) {
   background: var(--surface-subtle);
-  border-color: #9ba5b4;
+  border-color: #b8b4aa;
 }
 
-/* Monochrome Metadaten-Tags — Farbe ausschließlich für echte Prüfpunkte / Fristen */
+/* Pflicht-Markierungen (Quellen, Offen, NÖ § 30 GO) klar sichtbar, sonst keine bunten Badges */
 .cite-pill,
 .badge-subtle,
 .law-pill {
   background: var(--surface-subtle);
   color: var(--ink-secondary);
-  border: 1px solid #d1d6de;
-  border-radius: 3px;
+  border: 1px solid #dad7ce;
+  border-radius: 4px;
   font-weight: 500;
 }
 
@@ -7394,15 +7395,15 @@ textarea {
   font-size: 0.9rem;
   padding: 0 5px;
   background: #eef2f6;
-  border-color: #cbd5e1;
-  color: #1e3a5f;
+  border-color: #c7d3e0;
+  color: var(--accent);
 }
 
 .open-pill {
   background: #fdf6e7;
-  color: #6e470b;
+  color: #73480a;
   border: 1px solid #e2c485;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .count-pill {
@@ -7414,22 +7415,22 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* Einheitliche Serif-Editorial-Überschriften */
+/* Klare, unaufgeregte Sans-Serif-Überschriften */
 .home-display-title,
 #mode-tracker .tracker-top-bar h2,
 #mode-kalender .cal-split-top h2,
 #mode-bibliothek .lib-stage-top h2,
 #mode-kontakte .tracker-top-bar h2,
 #mode-radar .home-top-bar h2 {
-  font-family: var(--font-serif);
-  font-size: 1.7rem;
+  font-family: var(--font-sans);
+  font-size: 1.55rem;
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-wrap: balance;
 }
 
-/* 2. Weißes Schweizer Editorial-Masthead (kein dunkler Balken, keine Wireframe-Tab-Icons) */
+/* 2. Zurückhaltende weiße Kopfleiste ohne dekorative Icons */
 .topbar {
   background: #ffffff;
   border-bottom: 1px solid var(--border);
@@ -7437,11 +7438,11 @@ textarea {
 }
 
 .topbar .brand h1 {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   color: var(--ink);
-  font-size: 1.32rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .topbar .brand .badge-subtle {
@@ -7451,7 +7452,8 @@ textarea {
 @media (min-width: 761px) {
   .topbar .brand-mark-svg,
   .topbar .navbar-links .nav-ico,
-  .topbar .profile-avatar-circle {
+  .topbar .profile-avatar-circle,
+  .topbar #btnGlobalSearch svg {
     display: none;
   }
 
@@ -7962,169 +7964,460 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   }
 }
 
-/* 4. Heute (#mode-uebersicht): Schweizer Arbeitstisch ohne ChatGPT-Promptbox & ohne Kasten-Flut */
-.home-hero-header {
+/* 4. PROBE HEUTE (#mode-uebersicht): Ruhige moderne Produktivität, 1 Hauptaktion, Nebensächliches eingeklappt */
+#mode-uebersicht.workspace-home {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 36px 24px 32px;
+}
+
+.home-calm-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
+  gap: 16px 24px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 34px;
 }
 
-.home-exec-actions {
+.home-calm-title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.home-calm-city-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.home-calm-city-btn:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.home-calm-heading {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1.72rem;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.home-calm-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
-.home-exec-btn {
-  width: auto !important;
-  margin: 0 !important;
-  padding: 8px 15px;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.quick-task-card.home-exec-btn {
+/* Sekundär-Wege rahmenlos & ruhig, damit nur "Neuer Antrag" als Primäraktion heraussticht */
+.quick-task-card.home-ghost-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  border: 1px solid #c8cfd8;
-  color: var(--ink);
-  min-height: 42px;
-}
-
-@media (max-width: 760px) {
-  .home-exec-btn,
-  .quick-task-card.home-exec-btn {
-    min-height: 44px;
-    min-width: 44px;
-  }
-}
-
-.quick-task-card.home-exec-btn:hover {
-  background: var(--surface-subtle);
-  border-color: #9ba5b4;
-}
-
-.home-subnav-bar {
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 20px;
-}
-
-.home-subnav-bar .inline-mode-switch {
-  border-bottom: none;
-}
-
-@media (min-width: 981px) {
-  .home-board-grid {
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    gap: 0;
-    align-items: stretch;
-  }
-
-  .home-board-main {
-    padding: 22px 26px;
-    border-right: 1px solid var(--border);
-  }
-
-  .home-board-side {
-    padding: 22px 24px;
-  }
-
-  #weeklyOverviewCard,
-  #homeTasksCard {
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    box-shadow: none;
-  }
-}
-
-.week-session-row,
-.week-session-row.is-primary {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 13px 0;
+  width: auto !important;
+  margin: 0 !important;
+  min-height: 40px;
+  padding: 7px 12px;
   background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  box-shadow: none;
+  font-family: var(--font-sans);
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  cursor: pointer;
 }
 
-.week-cal-leaf {
-  width: 50px;
-  min-height: 48px;
-  padding: 4px;
-  border-radius: 3px;
+.quick-task-card.home-ghost-action:hover {
   background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  line-height: 1.1;
-}
-
-.week-session-row.is-primary .week-cal-leaf {
-  background: #ffffff;
-  border-color: var(--ink);
-}
-
-.week-cal-day {
-  font-family: var(--font-mono);
-  font-size: 1.06rem;
-  font-weight: 600;
   color: var(--ink);
+}
+
+.home-primary-action {
+  width: auto !important;
+  margin: 0 0 0 4px !important;
+  min-height: 42px;
+  padding: 8px 18px;
+  font-size: 0.96rem;
+  font-weight: 500;
+}
+
+/* Ruhige Abschnitts-Köpfe direkt auf dem warmgrauen Grund */
+.home-calm-section {
+  margin-bottom: 28px;
+}
+
+.home-section-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.home-section-bar h3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.home-section-count {
+  font-size: 0.92rem;
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.week-cal-mon {
-  font-size: 0.9rem;
+.home-quiet-link {
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
   font-weight: 500;
   color: var(--ink-muted);
-  margin-top: 2px;
+  cursor: pointer;
 }
 
-.week-session-title {
+.home-quiet-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Weiße Listenfläche — genau eine Ebene, keine Kasten-in-Kasten-Rahmen */
+.home-calm-surface {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.home-empty-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+}
+
+/* Sitzungszeilen: Datum als reine Typografie links, Inhalt mittig, Spickzettel rechts */
+.home-session-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 20px;
+  border-bottom: 1px solid #efede7;
+}
+
+.home-session-row:last-child {
+  border-bottom: none;
+}
+
+.home-session-date {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.home-session-main {
+  min-width: 0;
+}
+
+.home-session-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.home-session-title {
   font-size: 1.02rem;
+  font-weight: 600;
   color: var(--ink);
 }
 
-.week-session-time {
-  font-family: var(--font-mono);
-  font-size: 0.92rem;
+.home-session-meta {
+  margin-top: 2px;
+  font-size: 0.93rem;
   color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-spick-btn {
+  flex-shrink: 0;
 }
 
 .week-dl-text--soon {
   color: var(--warn-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .week-dl-text--expired {
   color: var(--danger-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-.week-item-text {
+/* Zweispaltiger unterer Alltag: Offene Vorgänge & Aufgaben */
+.home-calm-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.home-calm-columns .home-calm-section {
+  margin-bottom: 0;
+}
+
+.home-matter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #efede7;
+}
+
+.home-matter-row:last-child {
+  border-bottom: none;
+}
+
+.home-matter-copy {
+  min-width: 0;
+}
+
+.home-matter-title {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.38;
+}
+
+.home-matter-meta {
+  margin-top: 2px;
+  font-size: 0.91rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Aufgabenliste ohne permanente ×-Unruhe */
+.home-tasks-list .task-item-row {
+  padding: 12px 18px;
+  border: none;
+  border-bottom: 1px solid #efede7;
+  border-radius: 0;
+  background: transparent;
+  margin: 0;
+}
+
+@media (hover: hover) and (min-width: 761px) {
+  .home-tasks-list .task-item-row .btn-remove {
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+
+  .home-tasks-list .task-item-row:hover .btn-remove,
+  .home-tasks-list .task-item-row:focus-within .btn-remove {
+    opacity: 1;
+  }
+}
+
+.home-inline-add {
+  padding: 11px 18px;
+}
+
+.home-inline-add > summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.home-inline-add > summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-inline-add > summary:hover {
+  color: var(--ink);
+}
+
+.task-quick-add {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.task-quick-add-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+}
+
+/* Ruhige Fußzeile für alle eingeklappten Nebenwerkzeuge */
+.home-calm-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.home-more-tools {
+  flex: 1 1 560px;
+}
+
+.home-more-tools > summary {
+  cursor: pointer;
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  user-select: none;
+}
+
+.home-more-tools > summary:hover {
+  color: var(--ink);
+}
+
+.home-more-tools[open] > summary {
+  color: var(--ink);
+  margin-bottom: 14px;
+}
+
+.home-more-tools-body {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 18px;
+}
+
+.home-tool-block {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid #efede7;
+}
+
+.home-tool-head {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-#homeTaskAddDetails:not([open]),
-#homeMemoryDetails:not([open]) {
-  background: transparent;
-  border: none;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  padding: 10px 0 0;
+.home-tool-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-sub-drawer {
+  border-bottom: 1px solid #efede7;
+  padding: 12px 0;
+}
+
+.home-sub-drawer:last-child {
+  border-bottom: none;
+}
+
+.home-sub-drawer > summary {
+  cursor: pointer;
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .home-calm-columns {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  #mode-uebersicht.workspace-home {
+    padding: 20px 14px 28px;
+  }
+
+  .home-calm-header {
+    align-items: stretch;
+    margin-bottom: 24px;
+  }
+
+  .home-calm-city-btn,
+  .home-quiet-link,
+  .home-inline-add > summary,
+  .home-more-tools > summary,
+  .home-sub-drawer > summary {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .home-calm-actions {
+    width: 100%;
+  }
+
+  .home-primary-action {
+    flex: 1 1 100%;
+    order: -1;
+    margin: 0 !important;
+    min-height: 46px;
+  }
+
+  .quick-task-card.home-ghost-action {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 44px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+  }
+
+  .home-session-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 14px 16px;
+  }
+
+  .home-spick-btn {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+  }
+
+  .task-quick-add-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* 5. Schreiben & Prüfen: Schlanke Formularspalte + DIN-A4-Ratsdrucksache mit Kopfblock */

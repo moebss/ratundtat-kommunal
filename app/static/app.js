@@ -2272,6 +2272,8 @@ async function init() {
     el("btnQuickCityJump").addEventListener("click", () => {
       const det = el("quickSetupDetails");
       if (det) {
+        const parentFold = det.closest("details.home-more-tools");
+        if (parentFold) parentFold.open = true;
         det.open = true;
         det.scrollIntoView({ behavior: "smooth", block: "center" });
         if (el("quickMuniSearch")) setTimeout(() => el("quickMuniSearch").focus(), 120);
@@ -4921,15 +4923,19 @@ async function init() {
         renderHomeNewsBriefing(d.latest_briefing);
       }
 
+      const mattersBox = el("homeOpenMattersBody");
       card.classList.remove("hidden");
       if (!d.has_items) {
-        body.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-          <span class="helper-text" style="margin:0;">Noch keine Sitzungen oder laufenden Anträge eingetragen.</span>
+        body.innerHTML = `<div class="home-empty-row">
+          <span class="helper-text" style="margin:0;">Noch keine Sitzungen eingetragen.</span>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-primary btn-small" data-week-seed-demo="1">Muster-Fraktion (Beispieldaten) laden</button>
-            <button type="button" class="btn-secondary btn-small" data-week-jump="kalender">+ Erste Sitzung anlegen</button>
+            <button type="button" class="btn-secondary btn-small" data-week-seed-demo="1">Muster-Fraktion laden</button>
+            <button type="button" class="btn-secondary btn-small" data-week-jump="kalender">Erste Sitzung anlegen</button>
           </div>
         </div>`;
+        if (mattersBox) {
+          mattersBox.innerHTML = `<div class="helper-text" style="margin:0;padding:16px 20px;">Keine offenen Wiedervorlagen oder Entwürfe.</div>`;
+        }
         body.querySelectorAll("[data-week-jump]").forEach((jb) => {
           jb.addEventListener("click", () => activateMode(jb.getAttribute("data-week-jump")));
         });
@@ -4953,17 +4959,17 @@ async function init() {
         return;
       }
 
-      const parts = [];
-      const MONTHS_SHORT_DE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+      const MONTHS_SHORT_DE = ["Jan.", "Feb.", "Mär.", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."];
       const upcoming = d.upcoming_sessions || [];
       if (upcoming.length) {
         const sessRows = upcoming
-          .map((s, idx) => {
+          .map((s) => {
             const topCount = (s.agenda_items || []).length;
             const motCount = (s.attached_motions || []).length;
             const isoParts = String(s.session_date || "").split("-");
             const dayNum = isoParts.length === 3 ? String(Number(isoParts[2])) : "";
             const monLbl = isoParts.length === 3 ? (MONTHS_SHORT_DE[Number(isoParts[1]) - 1] || "") : "";
+            const dateStr = dayNum ? `${dayNum}. ${monLbl}` : formatDateDe(s.session_date);
 
             let dlInline = "";
             let expiredLink = "";
@@ -4974,76 +4980,63 @@ async function init() {
               const dTxt = s.days_until_deadline === 0 ? "Antragsfrist endet heute" : s.days_until_deadline === 1 ? "Antragsfrist: noch 1 Tag" : `Antragsfrist: noch ${s.days_until_deadline} Tage`;
               dlInline = `<span class="week-dl-text week-dl-text--soon">${escapeHtml(dTxt)}</span>`;
             } else if (s.deadline_date) {
-              dlInline = `<span>Frist bis ${escapeHtml(formatDateDe(s.deadline_date))}</span>`;
+              dlInline = `<span>Antragsfrist bis ${escapeHtml(formatDateDe(s.deadline_date))}</span>`;
             }
 
             const metaBits = [];
+            if (s.start_time) metaBits.push(`${escapeHtml(s.start_time)} Uhr`);
             if (s.location) metaBits.push(escapeHtml(s.location));
             if (topCount) metaBits.push(`${topCount} ${topCount === 1 ? "TOP" : "TOPs"}`);
             if (motCount > 0) metaBits.push(`${motCount} ${motCount === 1 ? "eigener Antrag" : "eigene Anträge"}`);
             if (dlInline) metaBits.push(dlInline);
 
-            const btnCls = idx === 0 ? "btn-primary btn-small" : "btn-secondary btn-small";
             const btnLbl = topCount ? `Spickzettel (${topCount})` : "Spickzettel";
-            return `<div class="week-session-row ${idx === 0 ? "is-primary" : ""}">
-              ${
-                dayNum
-                  ? `<div class="week-cal-leaf" aria-hidden="true">
-                      <span class="week-cal-day">${escapeHtml(dayNum)}.</span>
-                      <span class="week-cal-mon">${escapeHtml(monLbl)}</span>
-                    </div>`
-                  : ""
-              }
-              <div class="week-session-main">
-                <div class="week-session-top">
-                  <strong class="week-session-title">${escapeHtml(s.title)}</strong>
-                  <span class="week-session-time">${escapeHtml(s.start_time || "18:00")} Uhr</span>
+            return `<div class="home-session-row">
+              <div class="home-session-date">${escapeHtml(dateStr)}</div>
+              <div class="home-session-main">
+                <div class="home-session-top">
+                  <strong class="home-session-title">${escapeHtml(s.title)}</strong>
                   ${expiredLink}
                 </div>
-                <div class="week-session-meta">${metaBits.join(" · ")}</div>
+                <div class="home-session-meta">${metaBits.join(" · ")}</div>
               </div>
-              <button type="button" class="${btnCls}" data-week-ratssaal="${s.id}">${escapeHtml(btnLbl)}</button>
+              <button type="button" class="btn-secondary btn-small home-spick-btn" data-week-ratssaal="${s.id}">${escapeHtml(btnLbl)}</button>
             </div>`;
           })
           .join("");
-        parts.push(`<div class="week-spotlight-list">${sessRows}</div>`);
+        body.innerHTML = sessRows;
+      } else {
+        body.innerHTML = `<div class="home-empty-row"><span class="helper-text" style="margin:0;">Keine kommenden Sitzungen eingetragen.</span><button type="button" class="btn-secondary btn-small" data-week-jump="kalender">Sitzung anlegen</button></div>`;
       }
 
-      if ((d.due_motions || []).length) {
-        parts.push(
-          `<div class="week-sublist-title">Fällige Wiedervorlagen (${d.due_motions.length})</div>
-          <div class="week-spotlight-list">${d.due_motions
-            .map(
-              (m) => `<div class="week-item-row is-due">
-                <div class="week-item-text">
-                  <strong>${escapeHtml(m.title)}</strong>
-                  <div class="inline-muted-meta">${escapeHtml(m.status)}${m.owner ? ` · ${escapeHtml(m.owner)}` : ""} · Wiedervorlage fällig seit ${escapeHtml(formatDateDe(m.followup_date))}</div>
-                </div>
-                <button type="button" class="btn-secondary btn-small" data-week-jump="tracker">Sachstand prüfen</button>
-              </div>`
-            )
-            .join("")}</div>`
-        );
-      }
+      const matterRows = [];
+      (d.due_motions || []).forEach((m) => {
+        matterRows.push(`<div class="home-matter-row">
+          <div class="home-matter-copy">
+            <strong class="home-matter-title">${escapeHtml(m.title)}</strong>
+            <div class="home-matter-meta"><span class="week-dl-text--soon">Wiedervorlage fällig seit ${escapeHtml(formatDateDe(m.followup_date))}</span>${m.owner ? ` · ${escapeHtml(m.owner)}` : ""}</div>
+          </div>
+          <button type="button" class="home-quiet-link" data-week-jump="tracker">Prüfen</button>
+        </div>`);
+      });
+      (d.open_drafts || []).forEach((m) => {
+        matterRows.push(`<div class="home-matter-row">
+          <div class="home-matter-copy">
+            <strong class="home-matter-title">${escapeHtml(m.title)}</strong>
+            <div class="home-matter-meta">${escapeHtml(m.status)}${m.owner ? ` · ${escapeHtml(m.owner)}` : ""}</div>
+          </div>
+          <button type="button" class="home-quiet-link" data-week-jump="tracker">Öffnen</button>
+        </div>`);
+      });
 
-      if ((d.open_drafts || []).length) {
-        parts.push(
-          `<div class="week-sublist-title">Offene Entwürfe &amp; Abstimmungen (${d.open_drafts.length})</div>
-          <div class="week-spotlight-list">${d.open_drafts
-            .map(
-              (m) => `<div class="week-item-row">
-                <div class="week-item-text">
-                  <strong>${escapeHtml(m.title)}</strong>
-                  <div class="inline-muted-meta">${escapeHtml(m.status)}${m.owner ? ` · Zuständig: ${escapeHtml(m.owner)}` : ""}</div>
-                </div>
-                <button type="button" class="btn-link" data-week-jump="tracker">Öffnen</button>
-              </div>`
-            )
-            .join("")}</div>`
-        );
+      if (mattersBox) {
+        mattersBox.innerHTML = matterRows.length
+          ? matterRows.join("")
+          : `<div class="helper-text" style="margin:0;padding:16px 20px;">Keine offenen Wiedervorlagen oder Entwürfe.</div>`;
+        mattersBox.querySelectorAll("[data-week-jump]").forEach((jb) => {
+          jb.addEventListener("click", () => activateMode(jb.getAttribute("data-week-jump")));
+        });
       }
-
-      body.innerHTML = parts.join("");
       body.querySelectorAll("[data-week-ratssaal]").forEach((rsBtn) => {
         rsBtn.addEventListener("click", () => {
           const sid = Number(rsBtn.getAttribute("data-week-ratssaal"));
