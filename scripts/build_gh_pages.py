@@ -24,23 +24,20 @@ def main() -> None:
     html = html.replace('"/static/', '"./static/')
     html = re.sub(r'\./static/styles\.css(?:\?v=[^"]*)?', f"./static/styles.css?v={css_hash}", html)
     html = re.sub(r'\./static/app\.js(?:\?v=[^"]*)?', f"./static/app.js?v={js_hash}", html)
-    demo_banner = (
-        '<body>\n'
-        '  <div id="ghDemoBanner" class="gh-demo-banner">'
-        '<span><strong>Interaktive Vorschau</strong><span class="gh-demo-desktop-hint"> · Lokal im Browser</span> · '
-        '<a href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer">Server-Version ↗</a></span>'
+    demo_dock = (
+        '  <aside id="ghDemoBanner" class="gh-demo-banner gh-demo-dock" aria-label="Vorschau-Steuerung">'
+        '<span class="gh-demo-label">Vorschau (§ 30 GO):</span>'
         '<span class="demo-role-switch" role="group" aria-label="Rollenvorschau § 30 GO">'
-        '<span class="gh-demo-role-lbl">Rolle (§ 30 GO):</span>'
         '<button type="button" class="gh-demo-role-btn" data-demo-role="vorsitz" aria-pressed="true" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole(\'vorsitz\')">Fraktionsvorsitz</button>'
-        '<button type="button" class="gh-demo-role-btn" data-demo-role="sachkundig" aria-pressed="false" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole(\'sachkundig\')">Sachkundige Bürgerin</button>'
+        '<button type="button" class="gh-demo-role-btn" data-demo-role="sachkundig" aria-pressed="false" onclick="window.__setRatUndTatDemoRole && window.__setRatUndTatDemoRole(\'sachkundig\')">Sachkundige</button>'
         '</span>'
         '<button type="button" class="gh-demo-action-btn gh-demo-reset-btn" onclick="window.__resetRatUndTatDemo && window.__resetRatUndTatDemo()">Zurücksetzen</button>'
-        '</div>'
+        '<a class="gh-demo-repo-link" href="https://github.com/moebss/ratundtat-kommunal" target="_blank" rel="noopener noreferrer">Server-Code ↗</a>'
+        '</aside>\n'
     )
-    html = html.replace("<body>", demo_banner, 1)
     html = re.sub(
         r'<script src="\./static/app\.js\?v=[^"]+"></script>',
-        f'<script src="./static/demo-mock.js?v={mock_hash}"></script>\n  <script src="./static/app.js?v={js_hash}"></script>',
+        f'{demo_dock}  <script src="./static/demo-mock.js?v={mock_hash}"></script>\n  <script src="./static/app.js?v={js_hash}"></script>',
         html,
     )
     (DOCS / "index.html").write_text(html, encoding="utf-8")

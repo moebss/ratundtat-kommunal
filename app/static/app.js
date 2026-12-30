@@ -274,13 +274,26 @@ function renderRichTextWithBadges(text) {
 function markdownToHtml(md) {
   const lines = String(md || "").split(/\r?\n/);
   const out = [];
-  let inList = false;
+  let listTag = null; // "ul" | "ol" | null
+  let metaPairs = [];
 
   const closeList = () => {
-    if (inList) {
-      out.push("</ul>");
-      inList = false;
+    if (listTag) {
+      out.push(`</${listTag}>`);
+      listTag = null;
     }
+  };
+
+  const flushMeta = () => {
+    if (!metaPairs.length) return;
+    const rows = metaPairs
+      .map(
+        (pair) =>
+          `<div class="doc-meta-row"><dt>${escapeHtml(pair.k)}</dt><dd>${pair.v}</dd></div>`
+      )
+      .join("");
+    out.push(`<dl class="doc-meta-grid">${rows}</dl>`);
+    metaPairs = [];
   };
 
   const formatInline = (line) => {
@@ -295,10 +308,29 @@ function markdownToHtml(md) {
     return s;
   };
 
+  const META_KEY_RE = /^\*\*(Antragsteller|Adressat|Beratungsfolge|Datum|Rechtsgrundlage|Gremium|Drucksache|Fraktion|Anlass|Bezug|Federführung):\*\*\s*(.+)$/i;
+  const BETREFF_RE = /^\*\*Betreff:\*\*\s*(.+)$/i;
+
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
     if (!trimmed) {
       closeList();
+      continue;
+    }
+    const metaMatch = trimmed.match(META_KEY_RE);
+    if (metaMatch) {
+      closeList();
+      metaPairs.push({ k: metaMatch[1], v: formatInline(metaMatch[2]) });
+      continue;
+    }
+    flushMeta();
+
+    const betreffMatch = trimmed.match(BETREFF_RE);
+    if (betreffMatch) {
+      closeList();
+      out.push(
+        `<div class="doc-betreff-block"><span class="doc-betreff-lbl">Betreff</span><div class="doc-betreff-val">${formatInline(betreffMatch[1])}</div></div>`
+      );
       continue;
     }
     if (trimmed === "---") {
@@ -326,18 +358,30 @@ function markdownToHtml(md) {
       out.push(`<blockquote>${formatInline(trimmed.slice(2))}</blockquote>`);
       continue;
     }
-    if (/^[-*]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
-      if (!inList) {
-        out.push("<ul>");
-        inList = true;
+    if (/^\d+\.\s+/.test(trimmed)) {
+      if (listTag !== "ol") {
+        closeList();
+        out.push("<ol class='doc-ol'>");
+        listTag = "ol";
       }
-      const content = trimmed.replace(/^([-*]|\d+\.)\s+/, "");
+      const content = trimmed.replace(/^\d+\.\s+/, "");
+      out.push(`<li>${formatInline(content)}</li>`);
+      continue;
+    }
+    if (/^[-*]\s+/.test(trimmed)) {
+      if (listTag !== "ul") {
+        closeList();
+        out.push("<ul>");
+        listTag = "ul";
+      }
+      const content = trimmed.replace(/^[-*]\s+/, "");
       out.push(`<li>${formatInline(content)}</li>`);
       continue;
     }
     closeList();
     out.push(`<p>${formatInline(trimmed)}</p>`);
   }
+  flushMeta();
   closeList();
   return out.join("\n");
 }
@@ -2745,54 +2789,53 @@ async function init() {
     el("libCountBadge").textContent = `${items.length} Dokument${items.length === 1 ? "" : "e"}`;
     const noBanner =
       cachedLibHiddenNoCount > 0
-        ? `<div class="helper-text" style="grid-column:1/-1;padding:10px 14px;border-radius:10px;background:#fef7e6;border:1px solid #e6c675;color:#6c4a08;"><strong>§ 30 GO aktiv (Rollenvorschau):</strong> ${cachedLibHiddenNoCount} nichtöffentliche Unterlage${cachedLibHiddenNoCount === 1 ? "" : "n"} für sachkundige Bürgerinnen und Bürger automatisch ausgeblendet.</div>`
+        ? `<div class="helper-text lib-no-banner"><strong>§ 30 GO aktiv (Rollenvorschau):</strong> ${cachedLibHiddenNoCount} nichtöffentliche Unterlage${cachedLibHiddenNoCount === 1 ? "" : "n"} für sachkundige Bürgerinnen und Bürger ausgeblendet.</div>`
         : "";
     if (!items.length) {
-      el("libList").innerHTML = `${noBanner}<div class="helper-text" style="grid-column:1/-1;">Noch keine Unterlagen in diesem Ordner. Klicken Sie links auf „+ Unterlage hochladen“, um ein PDF oder einen Link hinzuzufügen.</div>`;
+      el("libList").innerHTML = `${noBanner}<div class="lib-ledger-empty helper-text">Noch keine Unterlagen in dieser Ablage. Über „+ Unterlage hochladen“ können Sie ein PDF oder einen Link ergänzen.</div>`;
       return;
     }
-    el("libList").innerHTML =
-      noBanner +
-      items
+    const rowsHtml = items
       .map((it) => {
-        const cat = classifyLibItemCategory(it);
-        const icoCls =
-          cat === "haushalt"
-            ? "lib-doc-ico--amber"
-            : cat === "wahlprogramm" || cat === "beschluesse"
-              ? "lib-doc-ico--navy"
-              : "lib-doc-ico--sage";
         const shortTag = it.is_budget ? "Haushalt" : (libTypeLabel[it.source_type] || it.source_type);
-        const metaStr = [
-          escapeHtml(it.city),
-          `${it.pages || 1} ${(it.pages || 1) === 1 ? "Seite" : "Seiten"}`,
-          it.doc_date ? `Stand ${escapeHtml(formatDateDe(it.doc_date))}` : "",
+        const pagesTxt = `${it.pages || 1} ${(it.pages || 1) === 1 ? "Seite" : "Seiten"}`;
+        const dateTxt = it.doc_date ? formatDateDe(it.doc_date) : "";
+        const scopeMeta = [pagesTxt, dateTxt].filter(Boolean).join(" · ");
+        const subMeta = [
+          escapeHtml(it.city || ""),
+          libLevelLabel[it.level] && it.level !== "kommune" ? escapeHtml(libLevelLabel[it.level]) : "",
         ]
           .filter(Boolean)
           .join(" · ");
-        return `<article class="lib-doc-card">
-          <div class="lib-doc-top">
-            <span class="lib-doc-ico ${icoCls}" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            </span>
-            <div class="lib-doc-headtext">
-              <div class="lib-doc-badges">
-                ${it.is_confidential ? `<span class="open-pill" title="Für sachkundige Bürger/innen gesperrt">NÖ</span>` : ""}
-                <span class="cite-pill">${escapeHtml(libLevelLabel[it.level] || "Kommune")}</span>
-                <span class="badge-subtle">${escapeHtml(shortTag)}</span>
-              </div>
+        return `<article class="lib-ledger-row">
+          <div class="lib-ledger-main">
+            <div class="lib-ledger-title-line">
+              ${it.is_confidential ? `<span class="open-pill" title="Nichtöffentlich nach § 30 GO">NÖ § 30 GO</span>` : ""}
               <strong class="lib-doc-title">${escapeHtml(it.title)}</strong>
-              <div class="lib-doc-meta">${metaStr}${it.url ? ` · <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}</div>
             </div>
+            <div class="lib-doc-meta">${subMeta}${it.url ? `${subMeta ? " · " : ""}<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Quelle ↗</a>` : ""}</div>
           </div>
-          <div class="lib-doc-foot">
-            <button type="button" class="btn-secondary btn-small" data-lib-view="${it.first_id}">Ansehen</button>
-            <button type="button" class="btn-secondary btn-small" data-lib-use="${it.first_id}">Als Quelle nutzen</button>
+          <div class="lib-ledger-cat">${escapeHtml(shortTag)}</div>
+          <div class="lib-ledger-date">${escapeHtml(scopeMeta)}</div>
+          <div class="lib-ledger-actions">
+            <button type="button" class="btn-secondary btn-small" data-lib-view="${it.first_id}">Lesen</button>
+            <button type="button" class="btn-secondary btn-small" data-lib-use="${it.first_id}">Als Quelle</button>
             <button type="button" class="btn-link lib-del-link" data-lib-del="${it.first_id}">Löschen</button>
           </div>
         </article>`;
       })
       .join("");
+    el("libList").innerHTML =
+      noBanner +
+      `<div class="lib-ledger-sheet">
+        <div class="lib-ledger-head" aria-hidden="true">
+          <span>Dokument</span>
+          <span>Bereich</span>
+          <span>Umfang &amp; Stand</span>
+          <span class="lib-ledger-head-act">Aktionen</span>
+        </div>
+        ${rowsHtml}
+      </div>`;
 
     async function openLibraryDocPreview(docId) {
       const r2 = await fetch(`/api/library/${docId}`);
@@ -4092,20 +4135,22 @@ async function init() {
       ].filter(Boolean);
 
       const nextStage = ["Entwurf", "In Abstimmung", "Freigegeben"].includes(it.status)
-        ? { status: "Eingereicht", label: "Einreichen →", title: "Antrag als eingereicht markieren und in „Im Rat & Ausschuss“ verschieben" }
+        ? { status: "Eingereicht", label: "Einreichen", title: "Antrag als eingereicht markieren und in „Im Rat & Ausschuss“ verschieben" }
         : ["Eingereicht", "Im Ausschuss"].includes(it.status)
-          ? { status: "Beschlossen", label: "Beschlossen →", title: "Antrag als beschlossen markieren und in „Beschlossen & Wiedervorlage“ verschieben" }
+          ? { status: "Beschlossen", label: "Beschlossen", title: "Antrag als beschlossen markieren und in „Beschlossen & Wiedervorlage“ verschieben" }
           : it.status === "Beschlossen"
-            ? { status: "Umgesetzt", label: "✓ Umgesetzt", title: "Beschluss als umgesetzt abschließen" }
+            ? { status: "Umgesetzt", label: "Umgesetzt", title: "Beschluss als umgesetzt abschließen" }
             : null;
+
+      const showDueFlag = it.due_state === "ueberfaellig" || it.due_state === "bald_faellig";
 
       return `<article id="tr-card-${it.id}" class="tr-motion-card ${it.due_state === "ueberfaellig" ? "is-overdue" : ""}" draggable="true" data-drag-tr="${it.id}">
         <div class="tr-card-top">
-          <span class="tr-card-kicker">${escapeHtml(it.motion_type)}</span>
-          <span class="${dl.cls}">${dl.text}</span>
+          <span class="tr-card-kicker">${escapeHtml(it.motion_type)}${it.reference ? ` · <span class="tr-card-ref">${escapeHtml(it.reference)}</span>` : ""}</span>
+          ${showDueFlag ? `<span class="${dl.cls}">${dl.text}</span>` : ""}
         </div>
         <strong class="tr-card-title">${escapeHtml(it.title)}</strong>
-        <div class="tr-card-meta">${metaParts.join(" · ")}${comments.length ? ` · ${comments.length} Komm.` : ""}${it.admin_reply ? ` · ✓ Antwort` : ""}</div>
+        <div class="tr-card-meta">${metaParts.filter((p) => p !== escapeHtml(it.reference || "")).join(" · ")}${comments.length ? ` · ${comments.length} Komm.` : ""}${it.admin_reply ? ` · Antwort liegt vor` : ""}</div>
         <div class="tr-card-actions">
           ${
             it.draft_text || it.notes
@@ -4133,7 +4178,7 @@ async function init() {
               }
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-              <button type="button" class="btn-secondary btn-small" data-tr-open-editor="${it.id}">Im Editor öffnen →</button>
+              <button type="button" class="btn-secondary btn-small" data-tr-open-editor="${it.id}">Im Editor öffnen</button>
               <button type="button" class="btn-secondary btn-small" data-tr-press="${it.id}">Presse</button>
               <button type="button" class="btn-link" data-tr-del="${it.id}" style="color:var(--danger-ink);margin-left:auto;">Löschen</button>
             </div>
@@ -4924,7 +4969,7 @@ async function init() {
             let expiredLink = "";
             if (s.deadline_state === "ueberfaellig") {
               dlInline = `<span class="week-dl-text week-dl-text--expired">Antragsfrist abgelaufen (${escapeHtml(formatDateDe(s.deadline_date))})</span>`;
-              expiredLink = ` <button type="button" class="btn-link expired-anfrage-link" data-expired-anfrage="${escapeHtml(s.title)}">→ Anfrage stellen</button>`;
+              expiredLink = ` <button type="button" class="btn-link expired-anfrage-link" data-expired-anfrage="${escapeHtml(s.title)}">Anfrage stellen</button>`;
             } else if (typeof s.days_until_deadline === "number" && s.days_until_deadline >= 0 && s.days_until_deadline <= 7) {
               const dTxt = s.days_until_deadline === 0 ? "Antragsfrist endet heute" : s.days_until_deadline === 1 ? "Antragsfrist: noch 1 Tag" : `Antragsfrist: noch ${s.days_until_deadline} Tage`;
               dlInline = `<span class="week-dl-text week-dl-text--soon">${escapeHtml(dTxt)}</span>`;
@@ -4939,7 +4984,7 @@ async function init() {
             if (dlInline) metaBits.push(dlInline);
 
             const btnCls = idx === 0 ? "btn-primary btn-small" : "btn-secondary btn-small";
-            const btnLbl = topCount ? `Spickzettel (${topCount})` : "Spickzettel →";
+            const btnLbl = topCount ? `Spickzettel (${topCount})` : "Spickzettel";
             return `<div class="week-session-row ${idx === 0 ? "is-primary" : ""}">
               ${
                 dayNum
@@ -4970,12 +5015,11 @@ async function init() {
           <div class="week-spotlight-list">${d.due_motions
             .map(
               (m) => `<div class="week-item-row is-due">
-                <div>
-                  <span class="open-pill">${escapeHtml(m.status)}</span>
+                <div class="week-item-text">
                   <strong>${escapeHtml(m.title)}</strong>
-                  <span class="inline-muted-meta">${m.owner ? ` · ${escapeHtml(m.owner)}` : ""} · Wiedervorlage: ${escapeHtml(formatDateDe(m.followup_date))}</span>
+                  <div class="inline-muted-meta">${escapeHtml(m.status)}${m.owner ? ` · ${escapeHtml(m.owner)}` : ""} · Wiedervorlage fällig seit ${escapeHtml(formatDateDe(m.followup_date))}</div>
                 </div>
-                <button type="button" class="btn-secondary btn-small" data-week-jump="tracker">Sachstand prüfen →</button>
+                <button type="button" class="btn-secondary btn-small" data-week-jump="tracker">Sachstand prüfen</button>
               </div>`
             )
             .join("")}</div>`
@@ -4988,12 +5032,11 @@ async function init() {
           <div class="week-spotlight-list">${d.open_drafts
             .map(
               (m) => `<div class="week-item-row">
-                <div>
-                  <span class="badge-subtle">${escapeHtml(m.status)}</span>
+                <div class="week-item-text">
                   <strong>${escapeHtml(m.title)}</strong>
-                  <span class="inline-muted-meta">${m.owner ? ` · Zuständig: ${escapeHtml(m.owner)}` : ""}</span>
+                  <div class="inline-muted-meta">${escapeHtml(m.status)}${m.owner ? ` · Zuständig: ${escapeHtml(m.owner)}` : ""}</div>
                 </div>
-                <button type="button" class="btn-link" data-week-jump="tracker">Öffnen →</button>
+                <button type="button" class="btn-link" data-week-jump="tracker">Öffnen</button>
               </div>`
             )
             .join("")}</div>`

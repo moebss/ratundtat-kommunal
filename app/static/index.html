@@ -7,142 +7,134 @@
   <title>RatUndTat – Arbeitsplatz für kommunale Fraktionen</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261229e" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261229g" />
 </head>
 <body>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
   <div id="landingGate" class="landing-gate">
-    <div class="landing-inner">
-      <div class="landing-intro">
-        <div class="brand landing-brand-row">
-          <img src="/static/favicon.svg?v=2" alt="RatUndTat" class="brand-mark-svg" />
-          <div>
-            <div class="landing-brand-title">RatUndTat <span class="badge-subtle">Kommunal</span></div>
-          </div>
+    <div class="landing-shell">
+      <header class="landing-masthead">
+        <div class="landing-wordmark">
+          <strong>RatUndTat</strong>
+          <span class="landing-wordmark-sub">Kommunale Fraktionsarbeit</span>
         </div>
-        <div class="landing-eyebrow">Für Rats- und Kreistagsfraktionen · Alle 16 Gemeindeordnungen</div>
-        <h1 class="landing-headline">Gute Anträge und gut vorbereitete Sitzungen — ohne Aktenberge.</h1>
-        <p class="landing-lead">
-          Vorlagen in Sekunden gegenlesen, Anträge auf Ihrem Briefkopf entwerfen und im Ratssaal alle Voten griffbereit haben — fest belegt aus Ihren eigenen Unterlagen.
-        </p>
-
-        <!-- Taktiles Briefpapier-Muster + angedockter Ratssaal-Spickzettel -->
-        <div class="landing-preview-stack" aria-hidden="true">
-          <div class="lp-sheet lp-sheet-front">
-            <div class="lp-paper-head">
-              <div>
-                <div class="lp-paper-faction">RATSFRAKTION VOR ORT · DRUCKSACHE</div>
-                <div class="lp-paper-title">Prüfantrag: Sichere Querungshilfe Grundschule West</div>
-              </div>
-              <span class="lp-docx-pill">Word (.docx)</span>
-            </div>
-            <p class="lp-paper-body">
-              <strong>Beschlussvorschlag:</strong> Die Verwaltung prüft bis zur nächsten Ausschusssitzung eine Querungshilfe vor der Grundschule West. Deckung über Produktkonto <code>1201.785200</code> (480.000 €, S. 142) <span class="lp-cite">[Q1]</span>; Baukosten vor Beschluss beziffern <span class="open-pill" style="font-size:0.84rem;padding:0 6px;">[OFFEN: Tiefbauamt]</span>.
-            </p>
-            <div class="lp-spickzettel-dock">
-              <span class="lp-dock-kicker">IM RATSSAAL · TOP 1</span>
-              <span class="lp-dock-meta">Redner: M. Weber</span>
-              <span class="votum-pill votum-pill--zustimmung" style="margin-left:auto;">Zustimmung</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="landing-pillars-strip">
-          <span><strong>Quellengebunden</strong> statt Halluzinationen</span>
-          <span class="lp-dot-sep" aria-hidden="true">·</span>
-          <span><strong>5 Ausschuss-Fragen</strong> je Vorlage</span>
-          <span class="lp-dot-sep" aria-hidden="true">·</span>
-          <span><strong>§ 30 GO</strong> NÖ-Schutz</span>
-        </div>
-
-        <div class="landing-legal-footer">
+        <div class="landing-legal-nav">
           <button type="button" class="btn-link" data-legal-doc="impressum">Impressum</button>
           <button type="button" class="btn-link" data-legal-doc="datenschutz">Datenschutz (DSGVO)</button>
           <button type="button" class="btn-link" data-legal-doc="avv">Auftragsverarbeitung</button>
         </div>
-      </div>
+      </header>
 
-      <div class="landing-card panel">
-        <div class="landing-demo-spotlight">
-          <div class="landing-demo-badge">Sofort startklar · Ohne Anmeldung</div>
-          <h2 class="landing-card-heading">Direkt im Browser testen</h2>
-          <p class="landing-card-sub">Erkunden Sie die fertig eingerichtete Muster-Fraktion mit echten Sitzungen, Haushaltsstellen und Briefkopf-Export.</p>
-          <button type="button" id="btnEnterGuestDemo" class="btn-primary landing-demo-btn">
-            Muster-Fraktion öffnen →
-          </button>
-          <p class="landing-jumps-label">
-            Oder direkt in einen Arbeitsbereich springen:
+      <div class="landing-inner">
+        <div class="landing-intro">
+          <p class="landing-context-line">Für Rats- und Kreistagsfraktionen in allen 16 Bundesländern</p>
+          <h1 class="landing-headline">Anträge schreiben, Vorlagen prüfen und Sitzungen vorbereiten.</h1>
+          <p class="landing-lead">
+            Arbeiten Sie direkt mit Ihrem Haushaltsplan, Ihrer Geschäftsordnung und Ihren Ratsvorlagen. Jede Zahl wird mit Seitenzahl belegt, fehlende Angaben werden vor dem Einreichen markiert.
           </p>
-          <div class="landing-direct-jumps" aria-label="Direkt in eine Aufgabe starten">
-            <button type="button" class="landing-jump-btn" data-demo-jump="antrag">
-              <span class="landing-jump-title">Antrag auf Briefpapier entwerfen</span>
-              <span class="landing-jump-arrow" aria-hidden="true">→</span>
-            </button>
-            <button type="button" class="landing-jump-btn" data-demo-jump="vorlage">
-              <span class="landing-jump-title">Verwaltungsvorlage gegenlesen</span>
-              <span class="landing-jump-arrow" aria-hidden="true">→</span>
-            </button>
-            <button type="button" class="landing-jump-btn" data-demo-jump="spickzettel">
-              <span class="landing-jump-title">Ratssaal-Spickzettel öffnen</span>
-              <span class="landing-jump-arrow" aria-hidden="true">→</span>
-            </button>
+
+          <div class="landing-cta-cluster">
+            <div class="landing-cta-row">
+              <button type="button" id="btnEnterGuestDemo" class="btn-primary landing-demo-btn">
+                Muster-Fraktion öffnen
+              </button>
+              <span class="landing-cta-note">Ohne Anmeldung im Browser testen</span>
+            </div>
+            <div class="landing-direct-jumps" aria-label="Direkt in eine Aufgabe starten">
+              <span class="landing-jumps-label">Direkt öffnen:</span>
+              <button type="button" class="landing-jump-btn" data-demo-jump="antrag">Neuer Antrag</button>
+              <span class="lp-dot-sep" aria-hidden="true">·</span>
+              <button type="button" class="landing-jump-btn" data-demo-jump="vorlage">Vorlage gegenlesen</button>
+              <span class="lp-dot-sep" aria-hidden="true">·</span>
+              <button type="button" class="landing-jump-btn" data-demo-jump="spickzettel">Ratssaal-Spickzettel</button>
+            </div>
           </div>
+
+          <details id="gateAuthDrawer" class="action-drawer landing-auth-drawer">
+            <summary>Mit Fraktionskonto anmelden oder Fraktion neu anlegen</summary>
+            <div style="margin-top:12px;">
+              <div class="source-tabs" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:14px;">
+                <button type="button" class="stab active" id="tabGateLogin">Anmelden</button>
+                <button type="button" class="stab" id="tabGateRegister">Neue Fraktion</button>
+                <button type="button" class="stab" id="tabGateJoin">Beitreten</button>
+              </div>
+
+              <div id="paneGateLogin">
+                <div class="field">
+                  <label for="gateLoginEmail">E-Mail-Adresse</label>
+                  <input id="gateLoginEmail" type="text" placeholder="name@fraktion.de" autocomplete="email" />
+                </div>
+                <div class="field">
+                  <label for="gateLoginPassword">Passwort</label>
+                  <input id="gateLoginPassword" type="password" placeholder="••••••" autocomplete="current-password" />
+                </div>
+                <button type="button" id="btnGateLogin" class="btn-secondary" style="width:100%;">Anmelden</button>
+              </div>
+
+              <div id="paneGateRegister" class="hidden">
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label for="gateRegName">Ihr Name *</label>
+                    <input id="gateRegName" type="text" placeholder="z. B. Anna Muster" />
+                  </div>
+                  <div class="field" id="gateRegFactionField">
+                    <label for="gateRegFaction">Name der Fraktion *</label>
+                    <input id="gateRegFaction" type="text" placeholder="z. B. Ratsfraktion Musterstadt" />
+                  </div>
+                  <div class="field hidden" id="gateRegInviteField">
+                    <label for="gateRegInvite">Einladungscode der Fraktion *</label>
+                    <input id="gateRegInvite" type="text" placeholder="z. B. FRK-A1B2C3" />
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label for="gateRegEmail">E-Mail-Adresse *</label>
+                    <input id="gateRegEmail" type="text" placeholder="anna@fraktion.de" />
+                  </div>
+                  <div class="field">
+                    <label for="gateRegPassword">Passwort (min. 6 Zeichen) *</label>
+                    <input id="gateRegPassword" type="password" placeholder="••••••" />
+                  </div>
+                </div>
+                <button type="button" id="btnGateRegister" class="btn-secondary" style="width:100%;">Fraktionsbereich anlegen</button>
+              </div>
+
+              <div id="gateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+            </div>
+          </details>
         </div>
 
-        <details id="gateAuthDrawer" class="action-drawer landing-auth-drawer">
-          <summary><strong>Fraktionskonto anmelden oder neu anlegen</strong></summary>
-          <div style="margin-top:12px;">
-            <div class="source-tabs" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:14px;">
-              <button type="button" class="stab active" id="tabGateLogin">Anmelden</button>
-              <button type="button" class="stab" id="tabGateRegister">Neue Fraktion</button>
-              <button type="button" class="stab" id="tabGateJoin">Beitreten</button>
+        <!-- Echtes DIN-A4-Ratsdrucksachen-Blatt statt SaaS-Widget-Karte -->
+        <div class="landing-specimen-wrap" aria-hidden="true">
+          <div class="lp-din-sheet">
+            <div class="lp-din-letterhead">
+              <div>
+                <div class="lp-din-sender">Ratsfraktion im Rat der Stadt Kerpen</div>
+                <div class="lp-din-recipient">An den Bürgermeister der Stadt Kerpen</div>
+              </div>
+              <div class="lp-din-meta">
+                <div>Drucksache 024/2027</div>
+                <div>29.12.2026</div>
+                <div>§ 48 Abs. 1 GO NRW</div>
+              </div>
             </div>
 
-            <div id="paneGateLogin">
-              <div class="field">
-                <label for="gateLoginEmail">E-Mail-Adresse</label>
-                <input id="gateLoginEmail" type="text" placeholder="name@fraktion.de" autocomplete="email" />
-              </div>
-              <div class="field">
-                <label for="gateLoginPassword">Passwort</label>
-                <input id="gateLoginPassword" type="password" placeholder="••••••" autocomplete="current-password" />
-              </div>
-              <button type="button" id="btnGateLogin" class="btn-secondary" style="width:100%;">Mit Fraktionskonto anmelden</button>
-            </div>
+            <div class="lp-din-subject">Prüfantrag: Gesicherte Querungshilfe vor der Grundschule West</div>
 
-            <div id="paneGateRegister" class="hidden">
-              <div class="form-grid-2">
-                <div class="field">
-                  <label for="gateRegName">Ihr Name *</label>
-                  <input id="gateRegName" type="text" placeholder="z. B. Anna Muster" />
-                </div>
-                <div class="field" id="gateRegFactionField">
-                  <label for="gateRegFaction">Name der Fraktion *</label>
-                  <input id="gateRegFaction" type="text" placeholder="z. B. Ratsfraktion Musterstadt" />
-                </div>
-                <div class="field hidden" id="gateRegInviteField">
-                  <label for="gateRegInvite">Einladungscode der Fraktion *</label>
-                  <input id="gateRegInvite" type="text" placeholder="z. B. FRK-A1B2C3" />
-                </div>
-              </div>
-              <div class="form-grid-2">
-                <div class="field">
-                  <label for="gateRegEmail">E-Mail-Adresse *</label>
-                  <input id="gateRegEmail" type="text" placeholder="anna@fraktion.de" />
-                </div>
-                <div class="field">
-                  <label for="gateRegPassword">Passwort (min. 6 Zeichen) *</label>
-                  <input id="gateRegPassword" type="password" placeholder="••••••" />
-                </div>
-              </div>
-              <button type="button" id="btnGateRegister" class="btn-secondary" style="width:100%;">Fraktionsbereich anlegen</button>
-            </div>
+            <div class="lp-din-section-lbl">Beschlussvorschlag</div>
+            <ol class="lp-din-clauses">
+              <li>Die Verwaltung legt dem Bau- und Verkehrsausschuss zur Sitzung am 19.01.2027 eine Planung für eine Querungshilfe auf Höhe des Haupteingangs vor.</li>
+              <li>Deckungsvorschlag über Produktkonto <code>1201.785200</code> (Verkehrsflächen, Ansatz 480.000 €, S. 142) <span class="lp-cite">[Q1]</span>. Baukosten vor Beschluss ergänzen <span class="open-pill lp-open-inline">[OFFEN: Tiefbauamt]</span>.</li>
+            </ol>
 
-            <div id="gateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+            <div class="lp-din-footnote">
+              <div><span>[Q1]</span> Haushaltsplan 2026 der Stadt Kerpen, Teilfinanzplan 12, Seite 142.</div>
+              <div class="lp-din-votum-line">Sitzungsmappe TOP 1 · Redner: M. Weber · Votum: <strong>Zustimmung</strong></div>
+            </div>
           </div>
-        </details>
+        </div>
       </div>
     </div>
   </div>
@@ -210,9 +202,9 @@
   <main id="mainContent">
   <datalist id="factionPeopleSuggestions"></datalist>
 
-  <!-- STARTSEITE DER FRAKTION: HEUTE (RUHIGER ARBEITSTISCH) -->
+  <!-- STARTSEITE DER FRAKTION: HEUTE (SCHWEIZER ARBEITSTISCH OHNE KI-PROMPTLEISTE) -->
   <div class="workspace workspace-home" id="mode-uebersicht">
-    <!-- 1. KOPFZEILE MIT FRAKTIONSNAME, KOMMUNE & ANSICHTS-TABS -->
+    <!-- 1. KOPFZEILE MIT FRAKTIONSNAME, KOMMUNE & DIREKTEN WERKZEUGEN -->
     <div class="home-hero-header">
       <div class="home-hero-left">
         <div class="home-title-inline">
@@ -241,48 +233,35 @@
           </button>
         </div>
       </div>
-      <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen" style="margin:0;">
-        <button type="button" class="active" data-switch-mode="uebersicht">Arbeitstisch</button>
-        <button type="button" data-switch-mode="radar">Themen-Radar &amp; Presse</button>
+
+      <div class="home-exec-actions" aria-label="Direkte Arbeitsvorgänge">
+        <button type="button" class="btn-primary home-exec-btn" id="btnQuickFocusTopic">Neuer Antrag</button>
+        <button type="button" class="btn-secondary quick-task-card home-exec-btn" data-switch-mode="vorlage">Vorlage prüfen</button>
+        <button type="button" class="btn-secondary quick-task-card home-exec-btn" data-switch-mode="buerger">Bürgeranfrage</button>
       </div>
     </div>
 
-    <!-- 2. DIREKT-EINSTIEG: EINE RUHIGE EINGABEZEILE + EINE SCHLICHTE AKTIONSLEISTE -->
-    <section class="home-composer-card" aria-label="Schnellstart für neue Vorgänge">
+    <div class="home-subnav-bar">
+      <div class="inline-mode-switch" role="tablist" aria-label="Ansicht im Bereich Heute wählen" style="margin:0;">
+        <button type="button" class="active" data-switch-mode="uebersicht">Arbeitstisch</button>
+        <button type="button" data-switch-mode="radar">Themen &amp; Lokalpresse</button>
+      </div>
+    </div>
+
+    <section class="home-composer-card hidden" aria-hidden="true">
       <div class="home-composer-bar">
         <div class="home-composer-input-wrap">
-          <svg class="home-composer-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           <input
             id="homeQuickTopicInput"
             type="text"
             maxlength="240"
-            placeholder="Neuen Antrag starten — z. B. Tempo 30 vor der Grundschule …"
+            placeholder="Thema für schnellen Antragsentwurf"
             aria-label="Thema für schnellen Antragsentwurf"
           />
         </div>
         <button type="button" id="btnHomeQuickDraft" class="btn-primary home-composer-btn">
-          Antrag entwerfen →
+          Antrag entwerfen
         </button>
-      </div>
-
-      <div class="home-composer-subbar" aria-label="Weitere Aufgaben und Beispiele">
-        <div class="home-alt-strip">
-          <span class="example-chips-label">Oder öffnen:</span>
-          <button type="button" class="quick-task-card home-alt-pill" data-switch-mode="vorlage">
-            <strong>Vorlage prüfen</strong>
-          </button>
-          <button type="button" class="quick-task-card home-alt-pill" data-switch-mode="buerger">
-            <strong>Bürgeranfrage</strong>
-          </button>
-          <button type="button" class="quick-task-card home-alt-pill" id="btnQuickFocusTopic">
-            <strong>Antrag mit PDF-Quellen</strong>
-          </button>
-        </div>
-        <div class="home-quick-chips-row">
-          <span class="example-chips-label">Beispiel:</span>
-          <button type="button" class="example-chip" data-home-quick-topic="Sichere Querungshilfe &amp; Tempo 30 vor der Grundschule">Tempo 30 Grundschule</button>
-          <button type="button" class="example-chip" data-home-quick-topic="Sanierungsplan für Schultoiletten an allen Grundschulen">Schultoiletten</button>
-        </div>
       </div>
     </section>
 
@@ -292,7 +271,7 @@
         <div id="weeklyOverviewCard" class="elevated-card">
           <div class="calm-card-head">
             <h3>Nächste Sitzungen</h3>
-            <button type="button" id="btnWeekToCal" class="btn-link">Zum Kalender →</button>
+            <button type="button" id="btnWeekToCal" class="btn-link">Zum Kalender</button>
           </div>
           <div id="weeklyOverviewBody" class="helper-text" style="margin:0;">Lade Übersicht …</div>
           <div class="week-card-footer">
@@ -501,12 +480,17 @@
         <textarea
           id="contextInput"
           rows="2"
-          placeholder="Was ist konkret aufgefallen? (Typische Personendaten wie E-Mail, Telefon &amp; erkannte Namen/Adressen werden vorgeschwärzt)"
+          placeholder="Was ist konkret aufgefallen? (Personendaten wie E-Mail, Telefon und Namen werden automatisch vorgeschwärzt)"
         ></textarea>
         <div id="piiNotice" class="pii-notice hidden"></div>
       </div>
 
-      <details class="prof-group" style="margin-bottom:10px;">
+      <div id="generateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
+      <button type="button" id="btnGenerate" class="btn-primary" style="margin-bottom:14px;">
+        Antragsentwurf erstellen
+      </button>
+
+      <details class="prof-group">
         <summary>Ort &amp; Gremium: <strong id="activeContextSummary">Kerpen · Rat der Stadt</strong> <span class="helper-text">(ändern)</span></summary>
         <div class="form-grid-2">
           <div class="field">
@@ -647,11 +631,6 @@
           <span><strong>Gemeinde-/Kreisordnung &amp; Förderprogramme</strong> automatisch beifügen (vor Einreichung prüfen)</span>
         </label>
       </details>
-
-      <div id="generateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-      <button type="button" id="btnGenerate" class="btn-primary">
-        Ideen &amp; Antragsentwurf erstellen
-      </button>
     </section>
 
     <!-- RIGHT COLUMN: OUTPUT WORKBOOK (DOKUMENT AUF BRIEFPAPIER ZUERST!) -->
@@ -662,7 +641,7 @@
         </div>
         <h2>Ihr fertiges Schreiben erscheint hier auf Briefpapier</h2>
         <p>
-          Geben Sie links ein Thema vor Ort ein oder wählen Sie ein <strong>1-Klick-Beispiel</strong>. RatUndTat erstellt sofort Prüfantrag, Anfrage, Beschlussantrag und eine 2-Minuten-Rede — passend zu Ihrer Gemeindeordnung und Ihren Unterlagen.
+          Geben Sie links ein Thema vor Ort ein oder wählen Sie ein Beispiel. RatUndTat erstellt Prüfantrag, Anfrage, Beschlussantrag und Rede passend zu Ihrer Gemeindeordnung und Ihren Unterlagen.
         </p>
       </div>
 
@@ -695,7 +674,7 @@
 
           <div class="doc-paper-sheet">
             <div class="doc-paper-masthead">
-              <span class="doc-paper-kicker">FRAKTIONSVORLAGE · ENTWURF</span>
+              <span class="doc-paper-kicker">Fraktionsvorlage · Entwurf</span>
               <span class="doc-paper-check">Vor Einreichung Zahlen &amp; Fristen prüfen</span>
             </div>
             <div id="docInlineEditHint" class="doc-inline-edit-hint hidden">
@@ -709,7 +688,7 @@
           <div class="elevated-card" style="margin-top:14px;padding:14px 16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
               <strong class="ui-subhead" style="margin:0;">Für Fraktionssitzung &amp; Ausschuss vormerken</strong>
-              <button type="button" id="btnJumpAfterSaveTracker" class="btn-link hidden">→ Zu „Unsere Anträge“</button>
+              <button type="button" id="btnJumpAfterSaveTracker" class="btn-link hidden">Zu „Unsere Anträge“</button>
             </div>
             <div class="draft-handoff-grid">
               <input id="draftAssignOwner" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Zuständig (z. B. Lisa S., optional)" aria-label="Zuständige Person" />
@@ -919,7 +898,7 @@
               <button type="button" id="btnDownloadCitizenDocx" class="btn-primary btn-small compact-control" style="width:auto;margin:0;">Als Word (.docx)</button>
               <button type="button" id="btnCopyCitizen" class="btn-secondary btn-small">Kopieren</button>
               <button type="button" id="btnEmailCitizen" class="btn-secondary btn-small" title="Antwortentwurf direkt in Ihrem E-Mail-Programm öffnen">Per E-Mail</button>
-              <button type="button" id="btnCitizenToMotion" class="btn-secondary btn-small">Daraus Ratsanfrage →</button>
+              <button type="button" id="btnCitizenToMotion" class="btn-secondary btn-small">Daraus Ratsanfrage</button>
             </div>
           </div>
           <div class="doc-paper-sheet">
@@ -1174,7 +1153,7 @@
         <button type="button" data-switch-mode="kontakte">Kontaktbuch</button>
         <button type="button" data-switch-mode="settings">Konto &amp; Einstellungen</button>
       </div>
-      <button type="button" id="btnBackToGate" class="btn-link">Zur Startseite / Anmelden →</button>
+      <button type="button" id="btnBackToGate" class="btn-link">Zur Startseite / Anmelden</button>
     </div>
     <section class="panel panel-input">
       <div class="panel-header">
@@ -1417,9 +1396,9 @@
   <div class="workspace workspace-wide hidden" id="mode-bibliothek">
     <div class="lib-finder-layout">
       <!-- LINKE ORDNER- & UPLOAD-SPALTE -->
-      <aside class="elevated-card lib-sidebar" aria-label="Ordner und Hochladen">
+      <aside class="lib-sidebar" aria-label="Ordner und Hochladen">
         <div class="lib-sidebar-head">
-          <span class="lib-sidebar-kicker">ORDNER</span>
+          <span class="lib-sidebar-kicker">Ablage</span>
           <span id="libCountBadge" class="count-pill">0 Dokumente</span>
         </div>
 
@@ -1525,13 +1504,13 @@
         </div>
       </aside>
 
-      <!-- RECHTE HAUPTFLÄCHE: SUCHE, LESEBLATT GANZ OBEN & 2-SPALTEN-KARTENRASTER -->
+      <!-- RECHTE HAUPTFLÄCHE: KOPFZEILE & AKTENVERZEICHNIS -->
       <section class="lib-stage">
-        <div class="lib-stage-searchbar elevated-card">
+        <div class="lib-stage-searchbar">
           <div class="lib-stage-top">
             <h2 style="margin:0;">Unterlagen &amp; Haushalt</h2>
           </div>
-          <input id="libSearch" type="search" aria-label="Volltextsuche über alle Unterlagen" placeholder="Alle Unterlagen im Volltext durchsuchen (z. B. Radweg, Grundschule, Produktkonto, DS 0118 …)" />
+          <input id="libSearch" type="search" aria-label="Volltextsuche über alle Unterlagen" placeholder="Volltext durchsuchen (z. B. Radweg, Grundschule, Produktkonto, DS 0118 …)" />
         </div>
 
         <!-- DOKUMENT-VORSCHAU DIREKT OBEN IM BLICKFELD AUF BRIEFPAPIER -->
@@ -2028,12 +2007,12 @@
         <button type="button" id="btnTutPrev" class="btn-secondary btn-small">Zurück</button>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
           <button type="button" id="btnTutJump" class="btn-link"></button>
-          <button type="button" id="btnTutNext" class="btn-primary compact-control" style="width:auto;margin:0;">Weiter →</button>
+          <button type="button" id="btnTutNext" class="btn-primary compact-control" style="width:auto;margin:0;">Weiter</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261229e"></script>
+  <script src="/static/app.js?v=20261229g"></script>
 </body>
 </html>
