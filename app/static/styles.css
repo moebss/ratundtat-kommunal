@@ -7968,7 +7968,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 #mode-uebersicht.workspace-home {
   max-width: 960px;
   margin: 0 auto;
-  padding: 36px 24px 32px;
+  padding: 26px 24px 32px;
 }
 
 .home-calm-header {
@@ -7977,7 +7977,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   align-items: flex-end;
   gap: 16px 24px;
   flex-wrap: wrap;
-  margin-bottom: 34px;
+  margin-bottom: 24px;
 }
 
 .home-calm-title-group {
@@ -8024,6 +8024,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 }
 
 /* Sekundär-Wege rahmenlos & ruhig, damit nur "Neuer Antrag" als Primäraktion heraussticht */
+.home-ghost-action,
 .quick-task-card.home-ghost-action {
   display: inline-flex;
   align-items: center;
@@ -8043,6 +8044,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   cursor: pointer;
 }
 
+.home-ghost-action:hover,
 .quick-task-card.home-ghost-action:hover {
   background: var(--surface-subtle);
   color: var(--ink);
@@ -8059,7 +8061,7 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 
 /* Ruhige Abschnitts-Köpfe direkt auf dem warmgrauen Grund */
 .home-calm-section {
-  margin-bottom: 28px;
+  margin-bottom: 22px;
 }
 
 .home-section-bar {
@@ -8067,8 +8069,37 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  margin-bottom: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
   padding: 0 2px;
+}
+
+.home-section-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+
+.home-section-sub {
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.home-section-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-dot-sep {
+  color: var(--border-strong);
+}
+
+.home-radar-open-link {
+  color: var(--accent);
 }
 
 .home-section-bar h3 {
@@ -8190,6 +8221,52 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 
 .home-calm-columns .home-calm-section {
   margin-bottom: 0;
+}
+
+.home-radar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 20px;
+  border-bottom: 1px solid #efede7;
+}
+
+.home-radar-row:last-child {
+  border-bottom: none;
+}
+
+.home-radar-copy {
+  min-width: 0;
+}
+
+.home-radar-title {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.38;
+}
+
+.home-radar-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-radar-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.home-radar-meta {
+  margin-top: 2px;
+  font-size: 0.91rem;
+  color: var(--ink-muted);
+}
+
+.home-radar-cta {
+  flex-shrink: 0;
 }
 
 .home-matter-row {
@@ -8396,9 +8473,11 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
     min-height: 46px;
   }
 
+  .home-ghost-action,
   .quick-task-card.home-ghost-action {
-    flex: 1 1 calc(50% - 4px);
+    flex: 1 1 auto;
     min-height: 44px;
+    padding: 6px 10px;
     background: #ffffff;
     border: 1px solid var(--border);
   }
@@ -8409,7 +8488,15 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
     padding: 14px 16px;
   }
 
-  .home-spick-btn {
+  .home-radar-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+
+  .home-spick-btn,
+  .home-radar-cta {
     width: 100%;
     min-height: 44px;
     margin-top: 4px;

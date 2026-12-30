@@ -4767,59 +4767,88 @@ async function init() {
   }
 
   // --- Startseite "Übersicht": Fristen, Hinweise, Offenes & Regional-News ---
+  let autoBootstrappedHomeRadar = false;
+
   function renderHomeNewsBriefing(b) {
     const box = el("homeNewsList");
     if (!box) return;
     if (!b || (!(b.news_impulses || []).length && !(b.impulses || []).length)) {
-      box.innerHTML = `<div class="helper-text">Noch keine aktuellen Meldungen geladen. Klicken Sie oben auf „Nachrichten aktualisieren“, um Lokalpresse &amp; Schwerpunktthemen für Ihre Kommune auszuwerten.</div>`;
+      box.innerHTML = `<div class="home-empty-row"><span class="helper-text" style="margin:0;">Noch keine aktuellen Themen-Impulse für Ihre Kommune ausgewertet.</span><button type="button" class="btn-secondary btn-small" data-home-trigger-radar="1">Impulse laden</button></div>`;
+      const trig = box.querySelector("[data-home-trigger-radar]");
+      if (trig && el("btnHomeRefreshNews")) {
+        trig.addEventListener("click", () => el("btnHomeRefreshNews").click());
+      }
       return;
     }
-    const cards = [];
-    const newsItems = (b.news_impulses || []).slice(0, 5);
+    const rows = [];
+    const newsItems = (b.news_impulses || []).slice(0, 3);
     newsItems.forEach((ni, idx) => {
       const sm = ni.suggested_measure;
-      cards.push(
-        `<div class="audit-source-card">
-          <div class="audit-source-head">
-            <div>
-              <span class="cite-pill">${escapeHtml(ni.source || "Lokalpresse")}</span>
-              ${sm ? `<span class="idea-instrument">${escapeHtml(sm.instrument)}</span>` : ""}
-            </div>
-            <button type="button" class="btn-secondary btn-small" data-home-news-open="${idx}">Als Antrag aufgreifen →</button>
+      const instr = sm && sm.instrument ? sm.instrument : "Antrag";
+      const btnLbl = instr.toLowerCase().includes("anfrage") ? "Anfrage entwerfen" : `${instr} entwerfen`;
+      const libHit = (ni.library_hits || [])[0];
+      const metaBits = [
+        escapeHtml(ni.source || "Lokalpresse"),
+        ni.committee ? escapeHtml(ni.committee) : "",
+        libHit && libHit.title ? `Bezug: ${escapeHtml(libHit.title)}` : (sm && sm.title ? `Vorschlag: ${escapeHtml(sm.title)}` : ""),
+      ].filter(Boolean);
+      const titleHtml = ni.url
+        ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" class="home-radar-link">${escapeHtml(ni.headline)}</a>`
+        : escapeHtml(ni.headline);
+
+      rows.push(
+        `<div class="home-radar-row">
+          <div class="home-radar-copy">
+            <strong class="home-radar-title">${titleHtml}</strong>
+            <div class="home-radar-meta">${metaBits.join(" · ")}</div>
           </div>
-          <div class="ui-subhead" style="margin:4px 0;">
-            ${
-              ni.url
-                ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--border-strong);">${escapeHtml(ni.headline)} ↗</a>`
-                : escapeHtml(ni.headline)
-            }
-          </div>
-          ${ni.summary ? `<div class="helper-text" style="margin:0 0 4px;color:var(--ink-secondary);">${escapeHtml(ni.summary)}</div>` : ""}
-          ${sm ? `<div class="audit-quote"><strong>Idee:</strong> ${escapeHtml(sm.title)}</div>` : ""}
+          <button type="button" class="btn-secondary btn-small home-radar-cta" data-home-news-open="${idx}">${escapeHtml(btnLbl)}</button>
         </div>`
       );
     });
     if (!newsItems.length && (b.impulses || []).length) {
-      (b.impulses || []).slice(0, 4).forEach((imp, idx) => {
+      (b.impulses || []).slice(0, 3).forEach((imp, idx) => {
         const sm = imp.suggested_measure;
-        cards.push(
-          `<div class="audit-source-card">
-            <div class="audit-source-head">
-              <div><span class="idea-instrument">${escapeHtml(sm ? sm.instrument : "Themen-Impuls")}</span> <strong>${escapeHtml(imp.topic)}</strong></div>
-              <button type="button" class="btn-secondary btn-small" data-home-imp-open="${idx}">Als Antrag aufgreifen →</button>
+        const instr = sm && sm.instrument ? sm.instrument : "Antrag";
+        const btnLbl = instr.toLowerCase().includes("anfrage") ? "Anfrage entwerfen" : `${instr} entwerfen`;
+        const bHit = (imp.budget_hits || [])[0];
+        const metaBits = [
+          imp.committee ? escapeHtml(imp.committee) : "Kommunaler Schwerpunkt",
+          bHit && bHit.title ? `Bezug: ${escapeHtml(bHit.title)}` : (sm && sm.summary ? escapeHtml(sm.summary) : ""),
+        ].filter(Boolean);
+        rows.push(
+          `<div class="home-radar-row">
+            <div class="home-radar-copy">
+              <strong class="home-radar-title">${escapeHtml(sm ? sm.title : imp.topic)}</strong>
+              <div class="home-radar-meta">${metaBits.join(" · ")}</div>
             </div>
-            ${sm ? `<div class="audit-quote"><strong>${escapeHtml(sm.title)}:</strong> ${escapeHtml(sm.summary)}</div>` : ""}
+            <button type="button" class="btn-secondary btn-small home-radar-cta" data-home-imp-open="${idx}">${escapeHtml(btnLbl)}</button>
           </div>`
         );
       });
     }
-    box.innerHTML = cards.join("");
+    box.innerHTML = rows.join("");
     box.querySelectorAll("[data-home-news-open]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const ni = newsItems[Number(btn.getAttribute("data-home-news-open"))];
         if (!ni) return;
-        el("topicInput").value = ni.headline;
+        const sm = ni.suggested_measure;
+        el("topicInput").value = (sm && sm.title) ? sm.title : ni.headline;
         if (ni.summary) el("contextInput").value = `${ni.summary} (Quelle: ${ni.source || "Lokalpresse"})`;
+        state.attachedSources.push({
+          source_type: "url",
+          title: ni.headline,
+          publisher: ni.source || "Lokalpresse",
+          url: ni.url || "",
+          date: ni.published_at || new Date().toISOString().slice(0, 10),
+          page_count: 1,
+          pages: [{ page: 1, text: `${ni.headline}. ${ni.summary || ""}` }],
+          excerpt: ni.summary || ni.headline,
+        });
+        renderAttachedSources();
+        if (sm && sm.instrument && sm.instrument.toLowerCase().includes("anfrage")) {
+          state.activeDocTab = "anfrage";
+        }
         saveDraftAutosaveNow();
         activateMode("antrag");
         el("topicInput").focus();
@@ -4829,7 +4858,9 @@ async function init() {
       btn.addEventListener("click", () => {
         const imp = (b.impulses || [])[Number(btn.getAttribute("data-home-imp-open"))];
         if (!imp) return;
-        el("topicInput").value = imp.suggested_measure ? imp.suggested_measure.title : imp.topic;
+        const sm = imp.suggested_measure;
+        el("topicInput").value = sm ? sm.title : imp.topic;
+        if (sm && sm.summary) el("contextInput").value = sm.summary;
         saveDraftAutosaveNow();
         activateMode("antrag");
         el("topicInput").focus();
@@ -4921,6 +4952,23 @@ async function init() {
 
       if (d.latest_briefing) {
         renderHomeNewsBriefing(d.latest_briefing);
+      } else if (!autoBootstrappedHomeRadar) {
+        autoBootstrappedHomeRadar = true;
+        fetch("/api/radar/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: ps.city || el("cityInput")?.value?.trim() || "Kerpen",
+            topics: [],
+            sync_live: false,
+            include_news: true,
+          }),
+        })
+          .then((rr) => (rr.ok ? rr.json() : null))
+          .then((bd) => {
+            if (bd) renderHomeNewsBriefing(bd);
+          })
+          .catch(() => {});
       }
 
       const mattersBox = el("homeOpenMattersBody");

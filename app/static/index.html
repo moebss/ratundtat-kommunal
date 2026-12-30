@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261230a" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261230b" />
 </head>
 <body>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
@@ -232,6 +232,7 @@
       </div>
 
       <div class="home-calm-actions" aria-label="Arbeitsvorgang starten">
+        <button type="button" class="home-ghost-action" data-switch-mode="radar">Themen-Radar</button>
         <button type="button" class="quick-task-card home-ghost-action" data-switch-mode="vorlage">Vorlage prüfen</button>
         <button type="button" class="quick-task-card home-ghost-action" data-switch-mode="buerger">Bürgeranfrage</button>
         <button type="button" class="btn-primary home-primary-action" id="btnQuickFocusTopic">Neuer Antrag</button>
@@ -270,7 +271,26 @@
       <div id="homeHintsList"></div>
     </div>
 
-    <!-- 3. ZWEISPALTIGER ALLTAG: OFFENE VORGÄNGE LINKS · AUFGABEN RECHTS -->
+    <!-- 3. THEMEN-RADAR DIREKT IM BLICKFELD AUF HEUTE (LOKALPRESSE, FÖRDERPROGRAMME & HAUSHALTS-ABGLEICH) -->
+    <section id="homeRadarSection" class="home-calm-section home-radar-section" aria-label="Themen-Radar">
+      <div class="home-section-bar">
+        <div class="home-section-title-group">
+          <h3>Themen-Radar</h3>
+          <span class="home-section-sub">Aktuelle Impulse aus Lokalpresse, Ratsportal und Förderprogrammen</span>
+        </div>
+        <div class="home-section-actions">
+          <button type="button" id="btnHomeRefreshNews" class="home-quiet-link">Aktualisieren</button>
+          <span class="home-dot-sep" aria-hidden="true">·</span>
+          <button type="button" class="home-quiet-link home-radar-open-link" data-switch-mode="radar">Alle Impulse &amp; Radar</button>
+        </div>
+      </div>
+      <div id="homeNewsStatus" class="status-msg hidden" role="status" aria-live="polite"></div>
+      <div id="homeNewsList" class="home-calm-surface">
+        <div class="helper-text" style="margin:0;padding:16px 20px;">Lade regionale Themen-Impulse …</div>
+      </div>
+    </section>
+
+    <!-- 4. ZWEISPALTIGER ALLTAG: OFFENE VORGÄNGE LINKS · AUFGABEN RECHTS -->
     <div class="home-calm-columns">
       <section id="homeOpenMattersSection" class="home-calm-section" aria-label="Offene Vorgänge">
         <div class="home-section-bar">
@@ -304,7 +324,7 @@
       </section>
     </div>
 
-    <!-- 4. NEBENSÄCHLICHES RUHIG EINGEKLAPPT AM FUSS DER SEITE (KEINE FUNKTION ENTFÄLLT) -->
+    <!-- 5. NEBENSÄCHLICHES RUHIG EINGEKLAPPT AM FUSS DER SEITE (KEINE FUNKTION ENTFÄLLT) -->
     <footer class="home-calm-footer">
       <details id="homeMoreTools" class="home-more-tools">
         <summary>Weitere Werkzeuge &amp; Einrichtung</summary>
@@ -430,21 +450,6 @@
             </div>
           </details>
 
-          <!-- Kurzmeldungen aus der Region -->
-          <details id="homeNewsDetails" class="home-sub-drawer">
-            <summary>Kurzmeldungen aus der Region</summary>
-            <div style="margin-top:10px;">
-              <div class="doc-actions" style="margin-bottom:10px;">
-                <button type="button" id="btnHomeRefreshNews" class="btn-secondary btn-small">Nachrichten aktualisieren</button>
-                <button type="button" class="btn-link" data-switch-mode="radar">Themen &amp; Lokalpresse öffnen</button>
-              </div>
-              <div id="homeNewsStatus" class="status-msg hidden" role="status" aria-live="polite"></div>
-              <div id="homeNewsList" class="sources-audit-list">
-                <div class="helper-text">Klicken Sie auf „Nachrichten aktualisieren“, um aktuelle Lokal- und Regionalmeldungen auszuwerten.</div>
-              </div>
-            </div>
-          </details>
-
           <!-- Kommunale Grundbegriffe -->
           <details class="home-sub-drawer">
             <summary>Kommunale Grundbegriffe kurz erklärt</summary>
@@ -452,8 +457,6 @@
           </details>
         </div>
       </details>
-
-      <button type="button" class="home-quiet-link" data-switch-mode="radar">Themen &amp; Lokalpresse</button>
     </footer>
   </div><!-- /#mode-uebersicht -->
 
@@ -2029,6 +2032,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261230a"></script>
+  <script src="/static/app.js?v=20261230b"></script>
 </body>
 </html>
