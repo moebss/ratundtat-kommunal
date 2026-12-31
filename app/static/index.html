@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261230f" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261231b" />
 </head>
 <body>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
@@ -474,43 +474,43 @@
       </div>
 
       <div class="field">
-        <label for="topicInput">Worum geht es? (Thema oder Problem vor Ort) *</label>
+        <label for="topicInput">Thema oder Anliegen vor Ort *</label>
         <input
           id="topicInput"
           type="text"
           maxlength="240"
-          placeholder="z. B. Schatten an Bushaltestellen, Tempo 30 vor Grundschule …"
+          placeholder="z. B. Querungshilfe vor der Grundschule …"
         />
         <div class="example-chips-row">
-          <span class="example-chips-label">Beispiel testen:</span>
-          <button type="button" class="example-chip" data-example-antrag="tempo30">Tempo 30 vor Grundschule</button>
-          <button type="button" class="example-chip" data-example-antrag="toiletten">Schultoiletten sanieren</button>
-          <button type="button" class="example-chip" data-example-antrag="brunnen">Trinkwasserbrunnen</button>
+          <span class="example-chips-label">Beispiel:</span>
+          <button type="button" class="example-chip" data-example-antrag="tempo30">Tempo 30</button>
+          <button type="button" class="example-chip" data-example-antrag="toiletten">Schultoiletten</button>
+          <button type="button" class="example-chip" data-example-antrag="brunnen">Trinkbrunnen</button>
         </div>
       </div>
 
       <div class="field">
         <div class="label-row">
-          <label for="contextInput">Kurzer Hintergrund vor Ort (optional)</label>
+          <label for="contextInput">Hintergrund vor Ort (optional)</label>
           <button type="button" id="btnAnonymize" class="btn-link" title="E-Mails, Telefonnummern, Namen und Adressen automatisch schwärzen">
-            Personendaten schwärzen
+            Schwärzen
           </button>
         </div>
         <textarea
           id="contextInput"
-          rows="2"
-          placeholder="Was ist konkret aufgefallen? (Personendaten wie E-Mail, Telefon und Namen werden automatisch vorgeschwärzt)"
+          rows="4"
+          placeholder="Was ist vor Ort aufgefallen? Namen &amp; Kontaktdaten werden automatisch geschwärzt."
         ></textarea>
         <div id="piiNotice" class="pii-notice hidden"></div>
       </div>
 
       <div id="generateStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-      <button type="button" id="btnGenerate" class="btn-primary" style="margin-bottom:14px;">
+      <button type="button" id="btnGenerate" class="btn-primary">
         Antragsentwurf erstellen
       </button>
 
-      <details class="prof-group">
-        <summary>Ort &amp; Gremium: <strong id="activeContextSummary">Kerpen · Rat der Stadt</strong> <span class="helper-text">(ändern)</span></summary>
+      <details class="prof-group" style="margin-top:22px;">
+        <summary>Ort &amp; Gremium: <strong id="activeContextSummary">Kerpen · Rat der Stadt</strong></summary>
         <div class="form-grid-2">
           <div class="field">
             <label for="cityInput">Kommune / Landkreis *</label>
@@ -699,25 +699,21 @@
             <div id="docViewer" class="doc-viewer doc-viewer-paper"></div>
             <textarea id="docEditor" class="doc-editor hidden" rows="18" aria-label="Antragsentwurf direkt bearbeiten"></textarea>
           </div>
+        </div>
 
-          <!-- DIREKTE 1-KLICK-WEITERGABE IN FRAKTION & SITZUNG -->
-          <div class="elevated-card" style="margin-top:14px;padding:14px 16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <strong class="ui-subhead" style="margin:0;">Für Fraktionssitzung &amp; Ausschuss vormerken</strong>
-              <button type="button" id="btnJumpAfterSaveTracker" class="btn-link hidden">Zu „Unsere Anträge“</button>
-            </div>
-            <div class="draft-handoff-grid">
+        <!-- 2. WEITERGABE, ALTERNATIVE IDEEN & BELEGE RUHIG EINGEKLAPPT UNTER DEM BRIEFPAPIER -->
+        <div class="calm-drawers calm-paper-drawers">
+          <details class="action-drawer">
+            <summary><strong>Für Fraktionssitzung &amp; Ausschuss vormerken</strong> <button type="button" id="btnJumpAfterSaveTracker" class="btn-link hidden" style="margin-left:auto;">Zu „Unsere Anträge“</button></summary>
+            <div class="draft-handoff-grid" style="margin-top:14px;">
               <input id="draftAssignOwner" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Zuständig (z. B. Lisa S., optional)" aria-label="Zuständige Person" />
               <select id="draftAssignSession" class="select-compact" aria-label="Ziel-Sitzung auswählen" style="max-width:none;">
                 <option value="">Ziel-Sitzung (optional später)</option>
               </select>
               <button type="button" id="btnSendToTracker" class="btn-secondary compact-control" style="width:auto;margin:0;">In „Unsere Anträge“ übernehmen</button>
             </div>
-          </div>
-        </div>
+          </details>
 
-        <!-- 2. HINTERGRUND, ALTERNATIVE IDEEN & BELEGE SAUBER DARUNTER -->
-        <div class="calm-drawers" style="margin-top:16px;">
           <details class="action-drawer">
             <summary><strong>Weitere Handlungsoptionen &amp; rechtliche Einordnung</strong> <span id="engineBadge" class="badge-engine" style="margin-left:auto;"></span></summary>
             <div style="margin-top:12px;">
@@ -811,19 +807,16 @@
             <div id="vorlageAmendmentViewer" class="doc-viewer doc-viewer-paper"></div>
           </div>
 
-          <div class="elevated-card" style="margin-top:14px;padding:14px 16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <strong class="ui-subhead" style="margin:0;">Für Sitzung vormerken</strong>
-              <button type="button" id="btnVorlageJumpTracker" class="btn-link hidden">Zu „Unsere Anträge“</button>
-            </div>
-            <div class="draft-handoff-grid">
+          <details class="action-drawer calm-single-drawer" style="margin-top:20px;">
+            <summary><strong>Für Sitzung vormerken</strong> <button type="button" id="btnVorlageJumpTracker" class="btn-link hidden" style="margin-left:auto;">Zu „Unsere Anträge“</button></summary>
+            <div class="draft-handoff-grid" style="margin-top:14px;">
               <input id="vorlageAssignOwner" type="text" class="compact-control" list="factionPeopleSuggestions" placeholder="Zuständig (z. B. Lisa S., optional)" aria-label="Zuständige Person für Änderungsantrag" />
               <select id="vorlageAssignSession" class="select-compact" aria-label="Ziel-Sitzung für Änderungsantrag" style="max-width:none;">
                 <option value="">Ziel-Sitzung (optional später)</option>
               </select>
               <button type="button" id="btnVorlageToTracker" class="btn-secondary compact-control" style="width:auto;margin:0;">In „Unsere Anträge“ übernehmen</button>
             </div>
-          </div>
+          </details>
         </div>
 
         <!-- 2. 5 AUSSCHUSS-FRAGEN & KRITISCHE PRÜFPUNKTE DIREKT DARUNTER -->
@@ -1555,75 +1548,77 @@
       </div>
     </div>
     <section class="elevated-card">
-      <div class="tracker-top-bar" style="margin-bottom:12px;">
+      <div class="cnt-header-row">
         <div class="home-top-title">
           <h2 style="margin:0;">Kontaktbuch</h2>
           <span id="cntCountBadge" class="count-pill">0 Kontakte</span>
         </div>
+        <div class="cnt-header-actions">
+          <button type="button" id="btnEmailFilteredContacts" class="home-quiet-link" title="Öffnet eine Rundmail an alle aktuell angezeigten Kontakte mit E-Mail-Adresse">Rundmail</button>
+          <span class="home-dot-sep" aria-hidden="true">·</span>
+          <button type="button" id="btnExportContactsCsv" class="home-quiet-link" title="Kontakte als CSV-Liste für Excel oder Outlook herunterladen">CSV-Export</button>
+        </div>
+        <details id="contactFormDetails" class="action-drawer">
+          <summary><strong id="contactFormHeading">+ Neuer Kontakt</strong></summary>
+          <div style="margin-top:12px;">
+            <div class="field">
+              <label for="cntName">Name oder Dienststelle *</label>
+              <input id="cntName" type="text" placeholder="z. B. Lisa Schneider oder Ratsbüro / Sitzungsdienst" />
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="cntCategory">Bereich</label>
+                <select id="cntCategory">
+                  <option value="fraktion">Fraktion &amp; Ratsmitglieder</option>
+                  <option value="sachkundig">Sachkundige Bürger/innen</option>
+                  <option value="verwaltung">Verwaltung &amp; Fachämter</option>
+                  <option value="presse_vereine">Presse, Vereine &amp; Verbände</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cntRole">Funktion / Fachamt</label>
+                <input id="cntRole" type="text" placeholder="z. B. Stellv. Vorsitz / Tiefbauamt" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="cntCommittee">Ausschuss / Zuständigkeit (optional)</label>
+              <input id="cntCommittee" type="text" placeholder="z. B. Verkehrsausschuss, Straßenbeleuchtung" />
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="cntPhone">Telefon / Mobil</label>
+                <input id="cntPhone" type="tel" placeholder="z. B. 0171 1234567" />
+              </div>
+              <div class="field">
+                <label for="cntEmail">E-Mail-Adresse</label>
+                <input id="cntEmail" type="email" placeholder="name@beispiel.de" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="cntNotes">Notizen / Vertretungs-Info (optional)</label>
+              <textarea id="cntNotes" rows="2" placeholder="z. B. Vertritt Max M. im Bauausschuss; telefonisch ab 16:30 Uhr erreichbar"></textarea>
+            </div>
+            <div id="cntStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" id="btnSaveContact" class="btn-primary compact-control" style="width:auto;margin:0;">Kontakt speichern</button>
+              <button type="button" id="btnCancelContactEdit" class="btn-secondary hidden">Abbrechen</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="cnt-filter-search-bar">
         <div class="cat-pills-bar" id="cntCategoryPills" role="tablist" aria-label="Kontakte nach Bereich filtern" style="margin:0;">
           <button type="button" class="cat-pill active" data-cnt-cat="">Alle</button>
           <button type="button" class="cat-pill" data-cnt-cat="fraktion">Fraktion &amp; Rat</button>
           <button type="button" class="cat-pill" data-cnt-cat="sachkundig">Sachkundige</button>
-          <button type="button" class="cat-pill" data-cnt-cat="verwaltung">Verwaltung &amp; Ämter</button>
+          <button type="button" class="cat-pill" data-cnt-cat="verwaltung">Verwaltung</button>
           <button type="button" class="cat-pill" data-cnt-cat="presse_vereine">Presse &amp; Vereine</button>
         </div>
-      </div>
-
-      <div class="cnt-toolbar-row cnt-toolbar-split">
-        <input id="cntSearchInput" type="search" aria-label="Kontakte durchsuchen" placeholder="Name, Amt, Ausschuss, Telefon oder Stichwort suchen …" />
-        <div class="cnt-toolbar-actions">
-          <button type="button" id="btnEmailFilteredContacts" class="btn-secondary btn-small" title="Öffnet eine Rundmail an alle aktuell angezeigten Kontakte mit E-Mail-Adresse">Rundmail an Auswahl</button>
-          <button type="button" id="btnExportContactsCsv" class="btn-secondary btn-small" title="Kontakte als CSV-Liste für Excel oder Outlook herunterladen">Adressbuch (.csv)</button>
+        <div class="cnt-search-cta-group">
+          <input id="cntSearchInput" type="search" aria-label="Kontakte durchsuchen" placeholder="Kontakt suchen …" />
         </div>
       </div>
-
-      <details id="contactFormDetails" class="action-drawer" style="margin:12px 0 16px;">
-        <summary><strong id="contactFormHeading">+ Neuen Kontakt eintragen</strong></summary>
-        <div style="margin-top:12px;">
-          <div class="field">
-            <label for="cntName">Name oder Dienststelle *</label>
-            <input id="cntName" type="text" placeholder="z. B. Lisa Schneider oder Ratsbüro / Sitzungsdienst" />
-          </div>
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="cntCategory">Bereich</label>
-              <select id="cntCategory">
-                <option value="fraktion">Fraktion &amp; Ratsmitglieder</option>
-                <option value="sachkundig">Sachkundige Bürger/innen</option>
-                <option value="verwaltung">Verwaltung &amp; Fachämter</option>
-                <option value="presse_vereine">Presse, Vereine &amp; Verbände</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="cntRole">Funktion / Fachamt</label>
-              <input id="cntRole" type="text" placeholder="z. B. Stellv. Vorsitz / Tiefbauamt" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="cntCommittee">Ausschuss / Zuständigkeit (optional)</label>
-            <input id="cntCommittee" type="text" placeholder="z. B. Verkehrsausschuss, Straßenbeleuchtung" />
-          </div>
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="cntPhone">Telefon / Mobil</label>
-              <input id="cntPhone" type="tel" placeholder="z. B. 0171 1234567" />
-            </div>
-            <div class="field">
-              <label for="cntEmail">E-Mail-Adresse</label>
-              <input id="cntEmail" type="email" placeholder="name@beispiel.de" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="cntNotes">Notizen / Vertretungs-Info (optional)</label>
-            <textarea id="cntNotes" rows="2" placeholder="z. B. Vertritt Max M. im Bauausschuss; telefonisch ab 16:30 Uhr erreichbar"></textarea>
-          </div>
-          <div id="cntStatusMsg" class="status-msg hidden" role="status" aria-live="polite"></div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" id="btnSaveContact" class="btn-primary compact-control" style="width:auto;margin:0;">Kontakt speichern</button>
-            <button type="button" id="btnCancelContactEdit" class="btn-secondary hidden">Abbrechen</button>
-          </div>
-        </div>
-      </details>
 
       <div id="cntList" class="cnt-cards-grid"></div>
     </section>
@@ -2013,6 +2008,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261230f"></script>
+  <script src="/static/app.js?v=20261231b"></script>
 </body>
 </html>

@@ -9311,3 +9311,538 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
     align-items: center;
   }
 }
+
+/* ==========================================================================
+   10. GROSSZÜGIGER LUFTRAUM, KLARE SEITEN-RHYTHMIK & RUHIGE ZONEN (ALLE ANSICHTEN)
+   Mehr Abstand unter der Kopfleiste, klare Trennung von Titel / Filter / Inhalt,
+   keine doppelten Pfeil-Icons, keine grauen Pillen-Wände, keine gequetschten Spalten.
+   ========================================================================== */
+
+/* A. Einheitlicher Außen-Luftraum unter der Kopfleiste auf Desktop & Mobil */
+@media (min-width: 1121px) {
+  .workspace {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 40px 36px 68px;
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+
+  #mode-profil.workspace,
+  #mode-settings.workspace {
+    max-width: 1180px;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 36px;
+  }
+}
+
+#mode-uebersicht.workspace-home {
+  max-width: 1160px;
+  padding: 40px 36px 68px;
+}
+
+#mode-radar.workspace-home {
+  max-width: 1120px;
+  padding: 40px 36px 68px;
+}
+
+#mode-tracker.workspace-wide,
+#mode-kalender.workspace-wide,
+#mode-bibliothek.workspace-wide,
+#mode-kontakte.workspace-wide {
+  max-width: 1180px;
+  padding: 40px 36px 68px;
+}
+
+@media (max-width: 760px) {
+  .workspace,
+  #mode-uebersicht.workspace-home,
+  #mode-radar.workspace-home,
+  #mode-tracker.workspace-wide,
+  #mode-kalender.workspace-wide,
+  #mode-bibliothek.workspace-wide,
+  #mode-kontakte.workspace-wide {
+    padding: 24px 16px 44px;
+  }
+}
+
+/* B. Heute (#mode-uebersicht): Mehr Luft zwischen Kopf, 2x2-Karten & Zeilen */
+.home-calm-header {
+  margin-bottom: 36px;
+}
+
+.home-calm-columns {
+  gap: 34px;
+  margin-bottom: 36px;
+}
+
+.home-section-bar {
+  margin-bottom: 12px;
+}
+
+#mode-uebersicht .home-session-row,
+#mode-uebersicht .home-radar-row,
+#mode-uebersicht .home-matter-row {
+  padding: 19px 22px;
+  gap: 16px;
+}
+
+#mode-uebersicht .home-tasks-list .task-item-row {
+  padding: 15px 22px;
+}
+
+#mode-uebersicht .home-inline-add {
+  padding: 14px 22px;
+}
+
+.home-calm-footer {
+  margin-top: 44px;
+  padding-top: 22px;
+}
+
+/* C. Themen-Radar (#mode-radar): 1-zeilige Aktionsleiste, klare 3-Ebenen-Typografie & Luftraum */
+#mode-radar #radarHistorySelect {
+  width: auto !important;
+  min-width: 195px;
+  max-width: 245px;
+  margin: 0;
+}
+
+#mode-radar .home-calm-actions {
+  gap: 10px;
+  align-items: center;
+}
+
+#mode-radar .home-calm-section {
+  margin-bottom: 38px;
+}
+
+#mode-radar .home-radar-row {
+  padding: 24px 28px;
+  gap: 28px;
+  align-items: center;
+}
+
+.radar-row-kicker {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-bottom: 5px;
+}
+
+#mode-radar .home-radar-title {
+  font-size: 1.06rem;
+  font-weight: 600;
+  line-height: 1.36;
+  color: var(--ink);
+}
+
+.radar-row-summary {
+  margin-top: 6px;
+  font-size: 0.96rem;
+  line-height: 1.58;
+  color: var(--ink-secondary);
+  max-width: 62ch;
+}
+
+.radar-row-ref {
+  margin-top: 9px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  #mode-radar #radarHistorySelect {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  #mode-radar .home-radar-row {
+    padding: 18px 18px;
+    gap: 12px;
+    align-items: stretch;
+  }
+}
+
+/* D. Schreiben & Prüfen (#mode-antrag, #mode-vorlage, #mode-buerger):
+      Ruhiges Eingabeblatt links, freistehendes DIN-Briefpapier rechts */
+.panel.panel-input {
+  padding: 26px 28px 24px;
+}
+
+.panel.panel-input > .inline-mode-switch,
+.profile-tabs-header > .inline-mode-switch {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0;
+  gap: 18px;
+  margin-bottom: 24px;
+  box-shadow: none;
+}
+
+.panel.panel-input > .inline-mode-switch button,
+.profile-tabs-header > .inline-mode-switch button {
+  flex: 0 0 auto;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 2px 11px;
+  margin-bottom: -1px;
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.panel.panel-input > .inline-mode-switch button:hover,
+.profile-tabs-header > .inline-mode-switch button:hover {
+  color: var(--ink);
+}
+
+.panel.panel-input > .inline-mode-switch button.active,
+.profile-tabs-header > .inline-mode-switch button.active {
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.profile-tabs-header {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 12px;
+}
+
+.panel-input .panel-header {
+  margin-bottom: 20px;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.panel-input .field {
+  margin-bottom: 22px;
+}
+
+.panel-input .field > label,
+.panel-input .label-row label {
+  margin-bottom: 7px;
+}
+
+.panel-input .label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: nowrap;
+  margin-bottom: 7px;
+}
+
+.panel-input .label-row label {
+  margin-bottom: 0;
+}
+
+.panel-input .label-row .btn-link {
+  white-space: nowrap;
+  font-size: 0.91rem;
+  font-weight: 500;
+}
+
+#mode-antrag .example-chips-row,
+#mode-vorlage .example-chips-row,
+#mode-buerger .example-chips-row {
+  margin-top: 9px;
+  margin-bottom: 0;
+  gap: 6px 12px;
+}
+
+.panel-input > details.prof-group {
+  padding: 12px 0 !important;
+}
+
+/* Rechte Briefpapier-Bühne: Freistehendes Blatt + ruhige Trennlinien-Schubladen darunter */
+.doc-unified-bar {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0 0 12px;
+  margin-bottom: 22px;
+  box-shadow: none;
+}
+
+.doc-paper-sheet {
+  padding: 44px 52px 48px;
+}
+
+.doc-viewer-paper p,
+.doc-viewer-paper li {
+  line-height: 1.68;
+}
+
+@media (max-width: 760px) {
+  .panel.panel-input {
+    padding: 20px 18px;
+  }
+  .doc-paper-sheet {
+    padding: 24px 18px 28px;
+  }
+}
+
+.badge-engine:empty {
+  display: none !important;
+}
+
+.calm-paper-drawers {
+  margin-top: 28px;
+  gap: 0;
+}
+
+.calm-paper-drawers > .action-drawer:not([open]),
+.calm-single-drawer:not([open]) {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 2px;
+}
+
+.calm-paper-drawers > .action-drawer:last-child:not([open]),
+.calm-single-drawer:not([open]) {
+  border-bottom: 1px solid var(--border);
+}
+
+.calm-paper-drawers > .action-drawer[open],
+.calm-single-drawer[open] {
+  margin: 8px 0;
+  padding: 16px 20px;
+}
+
+/* E. Filter-Tabs, Kontaktbuch, Unterlagen, Anträge & Sitzungen:
+      Keine Rahmen-Pillen-Wand, keine Doppel-Pfeile ("▸ +"), klare 2-Zonen-Köpfe */
+#contactFormDetails:not([open]) > summary::before,
+#libUploadDetails:not([open]) > summary::before {
+  content: none !important;
+  display: none !important;
+}
+
+.cat-pills-bar {
+  gap: 4px;
+}
+
+.cat-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+
+.cat-pill:hover {
+  background: rgba(31, 63, 102, 0.05);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.cat-pill.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+/* Kontaktbuch (#mode-kontakte): Sauberer Titelkopf + 1 vereinigte Filter-/Suchzeile + luftige Zeilen */
+.cnt-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px 18px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.cnt-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.cnt-filter-search-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cnt-search-cta-group {
+  margin-left: auto;
+  flex: 0 1 230px;
+}
+
+.cnt-search-cta-group #cntSearchInput {
+  width: 100%;
+  background: #ffffff;
+  min-height: 40px;
+}
+
+#contactFormDetails:not([open]) {
+  margin: 0 !important;
+}
+
+#contactFormDetails[open] {
+  flex: 1 1 100%;
+  width: 100%;
+  margin: 10px 0 4px !important;
+  padding: 22px 24px;
+}
+
+@media (max-width: 760px) {
+  .cnt-header-actions {
+    margin-left: 0;
+  }
+  .cnt-search-cta-group #cntSearchInput {
+    min-height: 44px;
+  }
+  #cntCategoryPills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  #cntCategoryPills::-webkit-scrollbar {
+    display: none;
+  }
+  #cntCategoryPills .cat-pill {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+}
+
+.cnt-ledger-row {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.05fr) auto;
+  padding: 20px 26px;
+  gap: 24px;
+}
+
+.cnt-ledger-meta {
+  margin-top: 3px;
+}
+
+.cnt-ledger-notes {
+  margin-top: 5px;
+}
+
+.cnt-ledger-reach {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.cnt-reach-line {
+  display: inline-block;
+  line-height: 1.4;
+}
+
+@media (max-width: 860px) {
+  .cnt-search-cta-group {
+    margin-left: 0;
+    flex: 1 1 200px;
+  }
+  .cnt-ledger-row {
+    grid-template-columns: 1fr;
+    padding: 16px 18px;
+    gap: 8px;
+  }
+}
+
+/* Unterlagen (#mode-bibliothek): Luftige Sidebar & großzügige Aktenzeilen */
+.lib-finder-layout {
+  gap: 36px;
+}
+
+.lib-sidebar {
+  padding: 4px 24px 4px 0;
+}
+
+.lib-sidebar-head {
+  margin-bottom: 14px;
+}
+
+.lib-folder-nav {
+  gap: 4px;
+}
+
+.lib-sidebar .calm-drawers {
+  margin-top: 22px !important;
+  gap: 10px;
+}
+
+.lib-stage-searchbar {
+  padding: 0 0 22px;
+}
+
+.lib-ledger-row {
+  padding: 19px 24px;
+  gap: 24px;
+}
+
+.lib-doc-meta {
+  margin-top: 4px;
+}
+
+/* Unsere Anträge (#mode-tracker) & Sitzungen (#mode-kalender): Mehr Abstand zwischen Spalten & Karten */
+.tracker-top-bar,
+.cal-split-top {
+  margin-bottom: 26px;
+}
+
+#trManualAddDetails {
+  margin-bottom: 24px !important;
+}
+
+.tr-kanban-board {
+  gap: 28px;
+}
+
+.tr-kanban-head {
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.tr-kanban-cards {
+  gap: 16px;
+}
+
+.tr-motion-card,
+.tr-motion-card.is-overdue {
+  padding: 20px 22px;
+}
+
+.cal-two-col {
+  gap: 32px;
+}
+
+.cal-col-grid,
+.cal-col-agenda {
+  padding: 24px 26px;
+}
+
+#mode-profil .panel,
+#mode-settings .panel {
+  padding: 28px 30px;
+}

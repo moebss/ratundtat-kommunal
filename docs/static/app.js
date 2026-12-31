@@ -423,9 +423,11 @@ function updateStateLawBadge(detected = true) {
   const isCounty = councilVal.includes("kreis") || councilVal.includes("landkreis");
   if (!detected) {
     pill.textContent = `Bundesland prüfen (${bl.law_short})`;
+    pill.title = `${bl.law_short} (${bl.name})`;
     pill.classList.add("warn");
   } else {
-    pill.textContent = isCounty ? `Kreisrecht (${bl.name})` : `${bl.law_short} (${bl.name})`;
+    pill.textContent = isCounty ? `Kreisrecht · ${bl.code}` : bl.law_short;
+    pill.title = `${bl.law_short} (${bl.name})`;
     pill.classList.remove("warn");
   }
   const dl = el("councilSuggestions");
@@ -2325,22 +2327,21 @@ async function init() {
           const instr = sm && sm.instrument ? sm.instrument : "Antrag";
           const btnLbl = instr.toLowerCase().includes("anfrage") ? "Anfrage entwerfen" : `${instr} entwerfen`;
           const libTxt = (ni.library_hits || []).length
-            ? `Passend in Unterlagen: ${(ni.library_hits || []).map((h) => h.title).join(", ")}`
+            ? `In Ihren Unterlagen: ${(ni.library_hits || []).map((h) => h.title).join(", ")}`
             : "";
-          const metaParts = [
+          const kickerParts = [
             escapeHtml(ni.source || "Lokalpresse"),
             ni.committee ? escapeHtml(ni.committee) : "",
-            ni.competency_status ? escapeHtml(ni.competency_status) : "",
-            libTxt ? escapeHtml(libTxt) : "",
           ].filter(Boolean);
           const titleHtml = ni.url
             ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" class="home-radar-link">${escapeHtml(ni.headline)}</a>`
             : escapeHtml(ni.headline);
           return `<div class="home-radar-row">
             <div class="home-radar-copy">
+              <div class="radar-row-kicker">${kickerParts.join(" · ")}</div>
               <strong class="home-radar-title">${titleHtml}</strong>
-              ${ni.summary ? `<div class="helper-text" style="margin:3px 0;color:var(--ink-secondary);">${escapeHtml(ni.summary)}</div>` : ""}
-              <div class="home-radar-meta">${metaParts.join(" · ")}</div>
+              ${ni.summary ? `<div class="radar-row-summary">${escapeHtml(ni.summary)}</div>` : ""}
+              ${libTxt ? `<div class="radar-row-ref">${escapeHtml(libTxt)}</div>` : ""}
             </div>
             <button type="button" class="btn-secondary btn-small home-radar-cta" data-news-open="${nidx}">${escapeHtml(btnLbl)}</button>
           </div>`;
@@ -2365,18 +2366,14 @@ async function init() {
           const instr = sm && sm.instrument ? sm.instrument : "Antrag";
           const btnLbl = instr.toLowerCase().includes("anfrage") ? "Anfrage entwerfen" : `${instr} entwerfen`;
           const budTxt = (imp.budget_hits || []).length
-            ? (imp.budget_hits || []).map((bh) => `${bh.level_label}: ${bh.title}`).join(", ")
+            ? (imp.budget_hits || []).map((bh) => bh.title).join(", ")
             : "";
-          const metaParts = [
-            imp.committee ? escapeHtml(imp.committee) : "",
-            imp.competency_status ? escapeHtml(imp.competency_status) : "",
-            budTxt ? `Haushalt: ${escapeHtml(budTxt)}` : "",
-          ].filter(Boolean);
           return `<div class="home-radar-row">
             <div class="home-radar-copy">
+              ${imp.committee ? `<div class="radar-row-kicker">${escapeHtml(imp.committee)}</div>` : ""}
               <strong class="home-radar-title">${escapeHtml(sm ? sm.title : imp.topic)}</strong>
-              ${sm && sm.summary ? `<div class="helper-text" style="margin:3px 0;color:var(--ink-secondary);">${escapeHtml(sm.summary)}</div>` : ""}
-              <div class="home-radar-meta">${metaParts.join(" · ")}</div>
+              ${sm && sm.summary ? `<div class="radar-row-summary">${escapeHtml(sm.summary)}</div>` : ""}
+              ${budTxt ? `<div class="radar-row-ref">In Ihren Unterlagen: ${escapeHtml(budTxt)}</div>` : ""}
             </div>
             <button type="button" class="btn-secondary btn-small home-radar-cta" data-radar-open="${idx}">${escapeHtml(btnLbl)}</button>
           </div>`;
@@ -4800,8 +4797,7 @@ async function init() {
       const libHit = (ni.library_hits || [])[0];
       const metaBits = [
         escapeHtml(ni.source || "Lokalpresse"),
-        ni.committee ? escapeHtml(ni.committee) : "",
-        libHit && libHit.title ? escapeHtml(libHit.title) : (sm && sm.title ? escapeHtml(sm.title) : ""),
+        libHit && libHit.title ? escapeHtml(libHit.title) : (ni.committee ? escapeHtml(ni.committee) : ""),
       ].filter(Boolean);
       const titleHtml = ni.url
         ? `<a href="${escapeHtml(ni.url)}" target="_blank" rel="noopener noreferrer" class="home-radar-link">${escapeHtml(ni.headline)}</a>`
@@ -6121,11 +6117,6 @@ async function init() {
         if (snap.currentResult && snap.currentResult.documents) {
           renderResult(snap.currentResult);
         }
-        const genMsg = el("generateStatusMsg");
-        if (genMsg) {
-          genMsg.textContent = "Ihr letzter Arbeitsstand wurde automatisch wiederhergestellt.";
-          genMsg.classList.remove("error", "hidden");
-        }
       }
     }
   } catch (_) {
@@ -6217,14 +6208,15 @@ async function init() {
         const reachParts = [];
         if (c.phone) {
           const telHref = "tel:" + c.phone.replace(/[^+\d]/g, "");
-          reachParts.push(`<a class="cnt-inline-link" href="${escapeHtml(telHref)}">Tel. ${escapeHtml(c.phone)}</a>`);
+          reachParts.push(`<a class="cnt-inline-link cnt-reach-line" href="${escapeHtml(telHref)}">${escapeHtml(c.phone)}</a>`);
         }
         if (c.email) {
-          reachParts.push(`<a class="cnt-inline-link" href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
+          reachParts.push(`<a class="cnt-inline-link cnt-reach-line" href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
         }
+        const roleStr = (c.role_or_department || "").trim();
+        const catStr = contactCatLabels[c.category] || "Kontakt";
         const subMeta = [
-          escapeHtml(contactCatLabels[c.category] || "Kontakt"),
-          escapeHtml(c.role_or_department || ""),
+          roleStr ? escapeHtml(roleStr) : escapeHtml(catStr),
           escapeHtml(c.committee || ""),
         ]
           .filter(Boolean)
@@ -6235,7 +6227,7 @@ async function init() {
             <div class="cnt-ledger-meta">${subMeta}</div>
             ${c.notes ? `<div class="cnt-ledger-notes">${escapeHtml(c.notes)}</div>` : ""}
           </div>
-          <div class="cnt-ledger-reach">${reachParts.join(" · ") || `<span class="inline-muted-meta">Keine Durchwahl</span>`}</div>
+          <div class="cnt-ledger-reach">${reachParts.join("") || `<span class="inline-muted-meta">Keine Durchwahl</span>`}</div>
           <div class="cnt-ledger-actions">
             <button type="button" class="btn-secondary btn-small" data-cnt-edit="${c.id}">Bearbeiten</button>
             <button type="button" class="btn-link" data-cnt-del="${c.id}" style="color:var(--danger-ink);">Löschen</button>
