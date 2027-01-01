@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261231b" />
+  <link rel="stylesheet" href="/static/styles.css?v=20270101a" />
 </head>
 <body>
   <!-- STARTSEITE / LOGIN-GATE (mit freiem Gast-/Demo-Zugang) -->
@@ -616,8 +616,8 @@
         <!-- Tab: Manual -->
         <div class="stab-pane" id="stab-manual">
           <div class="form-grid-2">
-            <input id="manualTitle" type="text" aria-label="Titel oder Drucksachennummer der Quelle" placeholder="Titel / Drucksachen-Nr." />
-            <input id="manualPublisher" type="text" aria-label="Herausgeber der Quelle" placeholder="Quelle (z. B. Kämmerei)" />
+            <input id="manualTitle" type="text" aria-label="Titel oder Drucksachennummer der Quelle" placeholder="Titel / DS-Nr." />
+            <input id="manualPublisher" type="text" aria-label="Herausgeber der Quelle" placeholder="Herausgeber" />
           </div>
           <textarea id="manualExcerpt" rows="2" aria-label="Textauszug der Quelle" placeholder="Wichtige Textstelle oder Zahlen einfügen …"></textarea>
           <button type="button" id="btnAddManual" class="btn-secondary btn-small">Hinzufügen</button>
@@ -749,15 +749,13 @@
       <p class="helper-text">
         PDF auswählen oder Text einfügen. Erkennt Beträge, Fristen und Risiken und erstellt 5 Ausschuss-Fragen samt Änderungsantrag.
       </p>
-      <div class="form-grid-2">
-        <div class="field">
-          <label for="vorlageTitleInput">Titel / Betreff</label>
-          <input id="vorlageTitleInput" type="text" maxlength="240" placeholder="z. B. Neubau Kita Süd" />
-        </div>
-        <div class="field">
-          <label for="vorlageRefInput">Drucksachen-Nr.</label>
-          <input id="vorlageRefInput" type="text" placeholder="z. B. DS 0312/2026" />
-        </div>
+      <div class="field">
+        <label for="vorlageTitleInput">Titel / Betreff der Vorlage</label>
+        <input id="vorlageTitleInput" type="text" maxlength="240" placeholder="z. B. Neubau Kita Süd" />
+      </div>
+      <div class="field">
+        <label for="vorlageRefInput">Drucksachen-Nr. (optional)</label>
+        <input id="vorlageRefInput" type="text" placeholder="z. B. DS 0312/2026" />
       </div>
       <label class="dropzone dropzone-compact" for="vorlagePdfInput" style="margin-bottom:8px;">
         <input id="vorlagePdfInput" type="file" accept="application/pdf,.pdf" hidden />
@@ -872,13 +870,13 @@
         <label for="citizenInquiryInput">Eingehende Nachricht aus der Bürgerschaft *</label>
         <textarea id="citizenInquiryInput" rows="6" placeholder="Nachricht aus der Bürgerschaft hier einfügen …"></textarea>
         <div class="example-chips-row">
-          <span class="example-chips-label">Beispiel testen:</span>
+          <span class="example-chips-label">Beispiel:</span>
           <button type="button" class="example-chip" data-example-buerger="schulweg">Elternanfrage Schulweg</button>
-          <button type="button" class="example-chip" data-example-buerger="baenke">Abbau von Sitzbänken</button>
+          <button type="button" class="example-chip" data-example-buerger="baenke">Sitzbänke</button>
         </div>
       </div>
       <div id="citizenStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
-      <button type="button" id="btnDraftCitizen" class="btn-primary">Personendaten schwärzen &amp; Antwort entwerfen</button>
+      <button type="button" id="btnDraftCitizen" class="btn-primary">Schwärzen &amp; Antwort entwerfen</button>
     </section>
 
     <section class="panel panel-output panel-paper-stage">
@@ -1032,7 +1030,7 @@
         </div>
         <div class="tracker-top-right">
           <div class="tracker-search-add">
-            <input id="trSearchInput" type="search" aria-label="Unsere Anträge durchsuchen" placeholder="Antrag, Ausschuss oder Person suchen …" />
+            <input id="trSearchInput" type="search" aria-label="Unsere Anträge durchsuchen" placeholder="Antrag oder Person suchen …" />
             <select id="trFilterStatus" class="select-compact hidden" aria-label="Status filtern">
               <option value="">Alle Status</option>
               <option value="offen_intern">Entwurf &amp; Abstimmung</option>
@@ -1127,7 +1125,7 @@
       </details>
 
       <!-- SACHSTANDSANFRAGE / PRESSE DIREKT OBEN AUF BRIEFPAPIER SICHTBAR -->
-      <div id="followupPreviewBox" class="elevated-card hidden" style="margin-bottom:18px;">
+      <div id="followupPreviewBox" class="preview-stage-block hidden" style="margin-bottom:24px;">
         <div class="section-title-row" style="margin-bottom:10px;">
           <h3 id="followupBoxTitle" style="margin:0;">Erstellter Text (Sachstandsanfrage / Presse)</h3>
           <div class="doc-actions">
@@ -1187,20 +1185,19 @@
         <label for="profAddress">Briefkopf-Zeile (Adresse / E-Mail / Telefon der Geschäftsstelle)</label>
         <input id="profAddress" type="text" placeholder="z. B. Rathausplatz 1 · 50171 Kerpen · fraktion@beispiel.de" />
       </div>
+      <div class="field">
+        <label for="profSignatory">Unterschriftszeile (.docx)</label>
+        <input id="profSignatory" type="text" placeholder="z. B. Max Beispiel, Fraktionsvorsitzender" />
+      </div>
       <div class="form-grid-2">
-        <div class="field">
-          <label for="profSignatory">Unterschriftszeile (.docx)</label>
-          <input id="profSignatory" type="text" placeholder="z. B. Max Beispiel, Fraktionsvorsitzender" />
-        </div>
         <div class="field">
           <label for="profDeadlineDays">Antragsfrist (Tage vor Sitzung)</label>
           <input id="profDeadlineDays" type="text" value="14" />
         </div>
-      </div>
-
-      <div class="field">
-        <label for="profPartei">Partei / Wählergemeinschaft (optional)</label>
-        <select id="profPartei"></select>
+        <div class="field">
+          <label for="profPartei">Partei / Wählergemeinschaft</label>
+          <select id="profPartei"></select>
+        </div>
       </div>
       <details class="prof-group" style="margin-bottom:12px;">
         <summary>Ratsportal Ihrer Stadt verbinden <span class="helper-text">(wird automatisch erkannt)</span></summary>
@@ -1345,7 +1342,7 @@
       <div class="section-block">
         <div class="section-title-row" style="margin-bottom:6px;">
           <h2 style="margin:0;">Datenschutz, NÖ-Schutz &amp; Vorstands-Infoblatt</h2>
-          <span class="votum-pill votum-pill--zustimmung">NÖ-Schutz technisch aktiv</span>
+          <span class="home-section-count">§ 30 GO aktiv</span>
         </div>
         <p class="helper-text">
           Nichtöffentliche Unterlagen (§ 30 GO) werden technisch niemals an externe Cloud-KI gesendet. Laden Sie hier das kompakte 1-Seiten-Infoblatt für Ihre nächste Fraktionssitzung herunter.
@@ -1418,7 +1415,7 @@
               <div class="field">
                 <label for="libUploadCategory">Kategorie</label>
                 <select id="libUploadCategory">
-                  <option value="auto" selected>Automatisch erkennen (empfohlen)</option>
+                  <option value="auto" selected>Automatisch erkennen</option>
                   <option value="haushalt">Haushaltsplan &amp; Stellenplan</option>
                   <option value="wahlprogramm">Wahlprogramm / Koalitionsvertrag</option>
                   <option value="geschaeftsordnung">Hauptsatzung &amp; Geschäftsordnung</option>
@@ -1449,7 +1446,7 @@
                 <span>Mehrere Seiten &amp; Dateien möglich</span>
               </label>
               <div class="inline-form" style="margin-top:8px;">
-                <input id="libUrlInput" type="url" aria-label="Internetadresse zu den Unterlagen hinzufügen" placeholder="Oder Link (https://…) …" />
+                <input id="libUrlInput" type="url" aria-label="Internetadresse zu den Unterlagen hinzufügen" placeholder="Link (https://…)" />
                 <button type="button" id="btnLibAddUrl" class="btn-secondary btn-small">Laden</button>
               </div>
               <div id="libStatusMsg" class="status-msg hidden" role="alert" aria-live="assertive"></div>
@@ -1509,17 +1506,17 @@
           <div class="lib-stage-top">
             <h2 style="margin:0;">Unterlagen &amp; Haushalt</h2>
           </div>
-          <input id="libSearch" type="search" aria-label="Volltextsuche über alle Unterlagen" placeholder="Volltext durchsuchen (z. B. Radweg, Grundschule, Produktkonto, DS 0118 …)" />
+          <input id="libSearch" type="search" aria-label="Volltextsuche über alle Unterlagen" placeholder="Unterlagen durchsuchen (z. B. Radweg, Haushalt, DS 0118) …" />
         </div>
 
         <!-- DOKUMENT-VORSCHAU DIREKT OBEN IM BLICKFELD AUF BRIEFPAPIER -->
-        <div id="libPreviewBox" class="elevated-card hidden" style="margin-bottom:16px;">
-          <div class="section-title-row" style="margin-bottom:10px;">
+        <div id="libPreviewBox" class="preview-stage-block hidden" style="margin-bottom:22px;">
+          <div class="section-title-row" style="margin-bottom:12px;">
             <h3 id="libPreviewTitle" style="margin:0;">Vorschau</h3>
             <button type="button" id="btnLibClosePreview" class="btn-secondary btn-small">Vorschau schließen ×</button>
           </div>
           <div class="doc-paper-sheet">
-            <div id="libPreviewBody" class="doc-viewer doc-viewer-paper" style="max-height:460px;overflow:auto;"></div>
+            <div id="libPreviewBody" class="doc-viewer doc-viewer-paper"></div>
           </div>
         </div>
 
@@ -1877,7 +1874,7 @@
               <div class="field">
                 <label for="llmProvider">Art der Texterstellung</label>
                 <select id="llmProvider">
-                  <option value="local">Standard (Zentrale Server-KI oder lokale Vorlagen)</option>
+                  <option value="local">Standard (Lokale Vorlagen / Server)</option>
                   <option value="mistral">Mistral AI (EU / Frankreich – eigenes Konto)</option>
                   <option value="gemini">Google Gemini (eigenes Konto)</option>
                   <option value="openai">OpenAI / ChatGPT (eigenes Konto)</option>
@@ -1887,7 +1884,7 @@
               </div>
               <div class="field">
                 <label for="llmModel">Sprachmodell (optional)</label>
-                <input id="llmModel" type="text" placeholder="Leer lassen für Standard" />
+                <input id="llmModel" type="text" placeholder="Standard" />
               </div>
             </div>
             <div class="form-grid-2" id="llmKeyRow">
@@ -1922,7 +1919,7 @@
   <div id="ratssaalOverlay" class="tutorial-overlay ratssaal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ratssaalTitle">
     <div class="tutorial-modal ratssaal-sheet">
       <div class="tutorial-modal-head ratssaal-sheet-head">
-        <span class="cite-pill">Im Ratssaal · Spickzettel</span>
+        <span class="modal-kicker">Im Ratssaal · Spickzettel</span>
         <div class="ratssaal-head-actions">
           <button type="button" id="btnEmailRatssaal" class="btn-link" title="Rundmail mit TOPs &amp; Fraktionsvotum an alle Fraktionsmitglieder im Kontaktbuch">Mailen</button>
           <button type="button" id="btnPrintRatssaal" class="btn-link">Drucken</button>
@@ -1930,11 +1927,11 @@
         </div>
       </div>
       <h2 id="ratssaalTitle" style="margin:6px 0 2px;">Sitzung</h2>
-      <div id="ratssaalMeta" class="helper-text" style="margin:0 0 10px;"></div>
+      <div id="ratssaalMeta" class="helper-text" style="margin:0 0 12px;"></div>
       <div id="ratssaalBody" class="ratssaal-scroll-body"></div>
       <div class="tutorial-modal-foot ratssaal-sheet-foot">
         <button type="button" id="btnRatssaalSaveResults" class="btn-primary compact-control" style="width:auto;margin:0;">Ergebnisse speichern &amp; schließen</button>
-        <button type="button" id="btnCloseRatssaalFoot" class="btn-secondary btn-small">Schließen</button>
+        <button type="button" id="btnCloseRatssaalFoot" class="btn-secondary btn-small hidden">Schließen</button>
       </div>
     </div>
   </div>
@@ -1943,7 +1940,7 @@
   <div id="legalOverlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
     <div class="tutorial-modal">
       <div class="tutorial-modal-head">
-        <span class="cite-pill">Rechtliche Hinweise</span>
+        <span class="modal-kicker">Rechtliche Hinweise</span>
         <button type="button" id="btnCloseLegal" class="btn-link" aria-label="Hinweis schließen">Schließen ×</button>
       </div>
       <h2 id="legalModalTitle" style="margin:8px 0 10px;">Impressum</h2>
@@ -1975,7 +1972,7 @@
   <div id="globalSearchOverlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="globalSearchTitle">
     <div class="tutorial-modal global-search-modal">
       <div class="tutorial-modal-head">
-        <span id="globalSearchTitle" class="cite-pill">Fraktionsweite Schnellsuche</span>
+        <span id="globalSearchTitle" class="modal-kicker">Fraktionsweite Schnellsuche</span>
         <button type="button" id="btnCloseGlobalSearch" class="btn-link" aria-label="Schnellsuche schließen">Schließen ×</button>
       </div>
       <div class="global-search-input-row">
@@ -1990,7 +1987,7 @@
     <div class="tutorial-modal">
       <div class="tutorial-modal-head">
         <div style="display:flex;align-items:center;gap:10px;">
-          <span id="tutStepBadge" class="cite-pill">Schritt 1 von 3</span>
+          <span id="tutStepBadge" class="modal-kicker">Schritt 1 von 3</span>
           <div id="tutDots" class="tutorial-dots" aria-hidden="true"></div>
         </div>
         <button type="button" id="btnCloseTutorial" class="btn-link" aria-label="Rundgang schließen">Überspringen ×</button>
@@ -2008,6 +2005,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261231b"></script>
+  <script src="/static/app.js?v=20270101a"></script>
 </body>
 </html>

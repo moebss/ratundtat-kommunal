@@ -9846,3 +9846,487 @@ body:has(#landingGate:not(.hidden)) .gh-demo-dock {
 #mode-settings .panel {
   padding: 28px 30px;
 }
+
+/* ==========================================================================
+   11. PROJEKTWEITER DESIGN-FEINSCHLIFF (BEHEBUNG ALLER 27 TIEFENPRÜFUNGS-FUNDE)
+   Startseite, Vorlagenprüfung, Bürgeranfrage, Sitzungen & TOP-Editor, Modals,
+   Vorschau-Blätter, offene Schubladen, A+-Großschrift & 900px-Split-Screen.
+   ========================================================================== */
+
+/* 11.1 Startseite (#landingGate): Keine verwaisten Trennpunkte, Unterstrich-Tabs im Auth-Drawer, ruhiger Mobil-Kopf */
+.landing-direct-jumps {
+  gap: 8px 18px;
+}
+
+.landing-direct-jumps .lp-dot-sep {
+  display: none !important;
+}
+
+#gateAuthDrawer .source-tabs,
+#mode-antrag .source-tabs,
+#mode-radar .source-tabs {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0;
+  gap: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 16px !important;
+}
+
+#gateAuthDrawer .source-tabs .stab,
+#mode-antrag .source-tabs .stab,
+#mode-radar .source-tabs .stab {
+  flex: 0 0 auto;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 2px 9px;
+  margin-bottom: -1px;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+#gateAuthDrawer .source-tabs .stab:hover,
+#mode-antrag .source-tabs .stab:hover,
+#mode-radar .source-tabs .stab:hover {
+  color: var(--ink);
+}
+
+#gateAuthDrawer .source-tabs .stab.active,
+#mode-antrag .source-tabs .stab.active,
+#mode-radar .source-tabs .stab.active {
+  background: transparent;
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .landing-masthead {
+    margin-bottom: 20px;
+    padding: 14px 0 10px;
+    gap: 6px 14px;
+  }
+  .landing-legal-nav {
+    gap: 12px;
+  }
+}
+
+/* 11.2 Sanfte Upload-Flächen statt harter gestrichelter Rahmen */
+.dropzone,
+.dropzone.dropzone-compact {
+  border: 1px solid #d6deeb;
+  border-style: solid;
+  background: #f8fafd;
+  border-radius: 10px;
+  padding: 16px 18px;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.dropzone:hover,
+.dropzone.dropzone-compact:hover {
+  background: var(--accent-soft);
+  border-color: #b5c7e0;
+}
+
+/* 11.3 Vorlagenprüfung, Bürgeranfrage & geöffnete Schubladen: Kein Kasten-in-Kasten */
+#vorlageHeaderCard,
+#citizenHeaderCard {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 0 14px;
+  margin-bottom: 20px !important;
+}
+
+#vorlageKpiStrip.vorlage-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin-bottom: 26px !important;
+}
+
+#vorlageKpiStrip .vorlage-kpi-tile {
+  background: transparent !important;
+  border: none !important;
+  border-right: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 16px 20px;
+}
+
+#vorlageKpiStrip .vorlage-kpi-tile:last-child {
+  border-right: none !important;
+}
+
+@media (max-width: 680px) {
+  #vorlageKpiStrip.vorlage-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+  #vorlageKpiStrip .vorlage-kpi-tile {
+    border-right: none !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  #vorlageKpiStrip .vorlage-kpi-tile:last-child {
+    border-bottom: none !important;
+  }
+}
+
+#vorlageQuestions.feature-checklist {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+  padding: 6px 24px 6px 42px;
+  list-style: decimal;
+}
+
+#vorlageQuestions.feature-checklist li {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #f0f2f6;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 13px 0;
+  margin: 0;
+}
+
+#vorlageQuestions.feature-checklist li:last-child {
+  border-bottom: none;
+}
+
+/* Innerhalb aufgeklappter Schubladen & Sektionen: ruhige Trennlinien statt Kasten-in-Kasten */
+details[open] .audit-source-card,
+details[open] .jurisdiction-card,
+#homeMoreTools .audit-source-card,
+#vorlageRisks .audit-source-card,
+#citizenArchiveSources .audit-source-card {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #eef0f5;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 13px 2px;
+  margin: 0;
+}
+
+details[open] .audit-source-card:last-child,
+#homeMoreTools .audit-source-card:last-child,
+#vorlageRisks .audit-source-card:last-child,
+#citizenArchiveSources .audit-source-card:last-child {
+  border-bottom: none;
+}
+
+#vorlageRisks,
+#citizenArchiveSources {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+  padding: 4px 22px;
+}
+
+.idea-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: none;
+  padding: 18px 20px;
+}
+
+.idea-open {
+  background: var(--surface-subtle);
+  border: none;
+  border-left: 2px solid var(--accent);
+  border-radius: 4px;
+  color: var(--ink-secondary);
+  padding: 8px 12px;
+}
+
+/* 11.4 Sitzungen (#mode-kalender): 1 Primär-Button oben, 1-zeiliger Monatskopf, kein 4-fach-Kasten-in-Kasten */
+#calAddSessionDetails:not([open]) > summary::before {
+  content: none !important;
+  display: none !important;
+}
+
+.cal-split-top .calm-drawers.calm-drawers-inline > #calAddSessionDetails:not([open]) {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 5px 15px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+  order: 3;
+}
+
+.cal-split-top .calm-drawers.calm-drawers-inline > #calAddSessionDetails:not([open]):hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.cal-split-top .calm-drawers.calm-drawers-inline > #calAddSessionDetails:not([open]) > summary,
+.cal-split-top .calm-drawers.calm-drawers-inline > #calAddSessionDetails:not([open]) > summary strong {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.cal-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+#calMonthLabel {
+  min-width: 126px !important;
+  font-size: 1.06rem;
+}
+
+/* Rechte Sitzungsspalte ohne äußeren Doppel-Kasten — jede Sitzung ist genau 1 ruhige weiße Karte */
+.cal-col-agenda.elevated-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.cal-session-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.cal-session-summary {
+  padding: 18px 22px;
+}
+
+.cal-session-body {
+  padding: 0 22px 20px;
+}
+
+.cal-attendance-line {
+  margin: 8px 0 10px;
+  color: var(--ink-secondary);
+}
+
+.cal-session-date-pill {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: none;
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-weight: 600;
+}
+
+.votum-pill {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-weight: 500;
+  padding: 3px 9px;
+}
+
+.cal-session-body > details.prof-group {
+  background: transparent;
+  border: none;
+  border-top: 1px solid #eef0f5;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 0 4px;
+}
+
+.cal-top-accordion {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #eef0f5;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+}
+
+.cal-top-accordion:last-child {
+  border-bottom: none;
+}
+
+.cal-top-summary {
+  padding: 11px 2px;
+}
+
+.cal-top-editor {
+  padding: 10px 4px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cal-top-editor .cal-agenda-grid-main {
+  display: grid !important;
+  grid-template-columns: 84px minmax(0, 1fr) 165px 34px !important;
+  gap: 10px !important;
+  align-items: center;
+}
+
+.cal-top-editor .cal-agenda-subgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px auto auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.cal-top-editor .cal-agenda-subgrid [data-ag-field="notes"] {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .cal-split-top .calm-drawers.calm-drawers-inline {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .cal-split-top .calm-drawers.calm-drawers-inline > #calAddSessionDetails:not([open]) {
+    order: -1;
+  }
+  .cal-top-editor .cal-agenda-grid-main,
+  .cal-top-editor .cal-agenda-subgrid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* 11.5 Modals (Spickzettel, Suche, Hilfe, Rechtliches): 1 Scrollbalken & rahmenlose Eyebrow-Titel */
+.modal-kicker {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
+}
+
+.tutorial-modal {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sheet);
+}
+
+.tutorial-modal.ratssaal-sheet {
+  max-height: 88dvh;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.tutorial-modal.ratssaal-sheet .ratssaal-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* 11.6 Anträge, Unterlagen-Vorschau, Profil & Einstellungen */
+.tr-motion-card.is-overdue {
+  border-color: var(--border);
+  border-left: 3px solid #d49b35;
+}
+
+.preview-stage-block {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.lib-inline-jump {
+  display: inline !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  font-weight: 600;
+}
+
+@media (min-width: 1121px) {
+  #mode-settings.workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+#saasStatusBox.jurisdiction-card {
+  background: var(--surface-subtle);
+  border: none;
+  border-radius: 8px;
+  box-shadow: none;
+  padding: 12px 14px;
+}
+
+/* 11.7 A+-Großschrift (20 px) & 900px-Split-Screen-Härtung */
+@media (min-width: 761px) and (max-width: 1119px) {
+  .topbar-inner.navbar-main {
+    padding: 10px 20px;
+    row-gap: 8px;
+  }
+  .topbar .navbar-links .group-btn {
+    min-height: 38px;
+    padding: 6px 11px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .cnt-search-cta-group {
+    margin-left: 0;
+    flex: 1 1 240px;
+  }
+}
+
+body.font-large .cnt-search-cta-group {
+  flex: 1 1 220px;
+}
+
+/* 11.8 Monatskalender ohne abgeschnittene 1-Buchstaben-Pillen ("F...", "1...") & genau 1 Primär-CTA pro Seite */
+.cal-cell .cal-pill {
+  display: block;
+  width: 100%;
+  height: 7px;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin-top: 4px;
+  border-radius: 999px;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  color: transparent !important;
+  border: none !important;
+  overflow: hidden;
+}
+
+.cal-cell .cal-pill-session {
+  background: var(--accent) !important;
+}
+
+.cal-cell .cal-pill-deadline {
+  background: #d49b35 !important;
+}
+
+.cal-session-top-actions [data-cal-ratssaal].btn-primary {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.cal-session-top-actions [data-cal-ratssaal].btn-primary:hover:not(:disabled) {
+  background: #dfe9f6;
+  border-color: transparent;
+  color: var(--accent-hover);
+}

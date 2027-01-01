@@ -513,25 +513,26 @@ function renderResult(result) {
           meta.non_public_markers.join(", ")
         )}) – Cloud-KI gesperrt, nur lokale Verarbeitung.</div>`
       : "";
-  const archiveInfo =
-    meta.archive_hits_added > 0
-      ? `<span class="j-tag" style="background:#e4f4ee;border-color:#9fd6c4;color:#0c5e47;">+${meta.archive_hits_added} Archiv-Vorbeschluss/Quelle automatisch eingebunden</span>`
-      : "";
+  const jur = result.jurisdiction || {};
+  const cityStateStr = [meta.city, meta.state_name || meta.state_code].filter(Boolean).join(" · ");
+  const jMetaBits = [
+    meta.law_short || jur.law ? `Rechtsrahmen: ${escapeHtml(meta.law_short || jur.law)}` : "",
+    meta.council_type ? `Gremium: ${escapeHtml(meta.council_type)}` : "",
+    comp.committee || jur.level ? `Zuständig: ${escapeHtml(comp.committee || jur.level)}` : "",
+    comp.status ? escapeHtml(comp.status) : "",
+    meta.archive_hits_added > 0 ? `+${meta.archive_hits_added} Unterlagen-Quelle eingebunden` : "",
+  ].filter(Boolean);
+
+  const legalRightsBits = [
+    comp.legal_basis_motion ? `<strong>Antragsrecht:</strong> ${escapeHtml(comp.legal_basis_motion)}` : "",
+    comp.legal_basis_inquiry ? `<strong>Fragerecht:</strong> ${escapeHtml(comp.legal_basis_inquiry)}` : "",
+  ].filter(Boolean);
 
   el("jurisdictionCard").innerHTML = `
-    <h3>Kommunalrechtliche Einordnung &amp; Zuständigkeit (${escapeHtml(meta.city)} · ${escapeHtml(meta.state_name)})</h3>
-    <div class="jurisdiction-meta">
-      <span class="j-tag">Rechtsrahmen (${escapeHtml(meta.legal_scope || "Kommune")}): ${escapeHtml(meta.law_short)}</span>
-      <span class="j-tag">Gremium: ${escapeHtml(meta.council_type)}</span>
-      <span class="j-tag">Fachausschuss: ${escapeHtml(comp.committee || "")}</span>
-      <span class="j-tag">Status: ${escapeHtml(comp.status || "")}</span>
-      ${archiveInfo}
-    </div>
-    <p style="margin:0 0 6px;">${escapeHtml(comp.explanation || "")}</p>
-    <div class="inline-muted-meta">
-      <strong>Antragsrecht:</strong> ${escapeHtml(comp.legal_basis_motion || "")} ·
-      <strong>Fragerecht:</strong> ${escapeHtml(comp.legal_basis_inquiry || "")}
-    </div>
+    <h3>Kommunalrechtliche Einordnung${cityStateStr ? ` (${escapeHtml(cityStateStr)})` : ""}</h3>
+    ${jMetaBits.length ? `<div class="inline-muted-meta" style="margin:4px 0 8px;">${jMetaBits.join(" · ")}</div>` : ""}
+    ${comp.explanation || jur.summary ? `<p style="margin:0 0 6px;">${escapeHtml(comp.explanation || jur.summary)}</p>` : ""}
+    ${legalRightsBits.length ? `<div class="inline-muted-meta">${legalRightsBits.join(" · ")}</div>` : ""}
     ${nonPublicWarn}
   `;
 
@@ -541,22 +542,24 @@ function renderResult(result) {
   // Ideas Grid (each idea can be saved individually to Tracker/Calendar or Library)
   const ideasArr = result.ideas || [];
   el("ideasGrid").innerHTML = ideasArr
-    .map(
-      (idea, idx) => `
+    .map((idea, idx) => {
+      const openTxt = (idea.open_facts || idea.open_point || "").trim();
+      const horizonTxt = (idea.effort_horizon || idea.horizon || "").trim();
+      return `
       <article class="idea-card">
         <div class="idea-top">
-          <span class="idea-instrument">${escapeHtml(idea.instrument)}</span>
-          <span class="idea-horizon">${escapeHtml(idea.effort_horizon)}</span>
+          <span class="idea-instrument">${escapeHtml(idea.instrument || "Option")}</span>
+          ${horizonTxt ? `<span class="idea-horizon">${escapeHtml(horizonTxt)}</span>` : ""}
         </div>
         <h3>${escapeHtml(idea.title)}</h3>
         <p>${renderRichTextWithBadges(idea.summary)}</p>
-        <div class="idea-open"><strong>Vor Ort zu klären:</strong> ${escapeHtml(idea.open_facts)}</div>
+        ${openTxt ? `<div class="idea-open"><strong>Vor Ort zu klären:</strong> ${escapeHtml(openTxt)}</div>` : ""}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;">
           <button type="button" class="btn-secondary btn-small" data-save-idea-tracker="${idx}">In „Unsere Anträge“ merken</button>
           <button type="button" class="btn-link" data-save-idea-lib="${idx}">In Unterlagen ablegen</button>
         </div>
-      </article>`
-    )
+      </article>`;
+    })
     .join("");
 
   el("ideasGrid").querySelectorAll("[data-save-idea-tracker]").forEach((btn) => {
@@ -610,18 +613,31 @@ function renderResult(result) {
   renderActiveDocument();
 
   // Open Verifications Box
-  const checks = audit.open_verifications || [];
-  el("openChecksBox").innerHTML = `
-    <h4>Offene Prüfpunkte vor Einreichung im Ratsbüro (${checks.length})</h4>
-    <ul>
-      ${checks.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}
-    </ul>
-  `;
+  let checks = [...(audit.open_verifications || result.open_checks || [])];
+  if (!checks.length && result.documents) {
+    const allDocText = Object.values(result.documents).join("\n");
+    const openMatches = Array.from(allDocText.matchAll(/\[OFFEN(?::\s*([^\]]+))?\]/g)).map((m) =>
+      m[1] ? `Offene Angabe im Entwurf klären: ${m[1].trim()}` : "Offene [OFFEN]-Markierung im Entwurf vor Einreichung ausfüllen."
+    );
+    checks = Array.from(new Set(openMatches));
+  }
+  el("openChecksBox").innerHTML = checks.length
+    ? `<h4>Offene Prüfpunkte vor Einreichung im Ratsbüro (${checks.length})</h4>
+       <ul>${checks.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`
+    : `<div class="helper-text" style="margin:0;">Keine offenen Platzhalter erkannt — Zahlen und Antragsfrist vor Einreichung kurz gegenprüfen.</div>`;
 
   // Full Sources Audit List
   const typeBadge = {
     pdf: "PDF-Vorlage",
     archive_pdf: "Eigene Unterlage (PDF)",
+    manifesto_pdf: "Wahlprogramm",
+    satzung_pdf: "Satzung / Geschäftsordnung",
+    konzept_pdf: "Fachkonzept",
+    vorlage_pdf: "Sitzungsvorlage",
+    beschluss_pdf: "Ratsbeschluss",
+    base_source: "Landesrecht / Förderung",
+    media_source: "Lokalpresse",
+    bund_dip: "Bundestags-Drucksache",
     oparl_archive: "Ratsportal",
     ris_html: "Ratsportal / Webseite",
     demo_archive: "Beispiel-Unterlage",
@@ -629,7 +645,7 @@ function renderResult(result) {
     oparl: "Ratsportal",
     manual: "Eigene Notiz",
     law: "Gemeinde-/Kreisordnung",
-    profile: "Fraktionsprofil (Eigenangabe)",
+    profile: "Fraktionsprofil",
     funding_law: "Fachgesetz / Förderprogramm",
   };
 
@@ -2854,16 +2870,16 @@ async function init() {
       el("libPreviewTitle").textContent = `${doc.title} (${doc.page_count} Seiten)`;
       const rel = doc.related || [];
       const relHtml = rel.length
-        ? `<div class="jurisdiction-card" style="margin-bottom:14px;">
-            <h3>Verknüpfte Dokumente in Ihren Unterlagen (${rel.length})</h3>
-            <ul class="helper-text" style="margin:4px 0 0;padding-left:18px;color:var(--ink);">
+        ? `<div class="lib-related-links" style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+            <div class="ui-subhead" style="margin:0 0 8px;">Verknüpfte Dokumente in Ihren Unterlagen (${rel.length})</div>
+            <ul class="helper-text" style="margin:0;padding-left:18px;color:var(--ink);">
               ${rel
                 .map(
-                  (x) => `<li style="margin-bottom:6px;"><span class="cite-pill">${escapeHtml(libTypeLabel[x.source_type] || x.source_type)}</span> ${x.is_budget ? '<span class="open-pill">Haushalt</span> ' : ""}${
+                  (x) => `<li style="margin-bottom:6px;"><span class="cite-pill">${escapeHtml(libTypeLabel[x.source_type] || "Unterlage")}</span> ${
                     x.first_id
-                      ? `<button type="button" class="btn-link" data-lib-jump="${x.first_id}" style="font-weight:600;text-align:left;">${escapeHtml(x.title)}</button>`
+                      ? `<button type="button" class="btn-link lib-inline-jump" data-lib-jump="${x.first_id}">${escapeHtml(x.title)}</button>`
                       : `<strong>${escapeHtml(x.title)}</strong>`
-                  }: ${escapeHtml(x.excerpt)}</li>`
+                  } — ${escapeHtml(x.excerpt)}</li>`
                 )
                 .join("")}
             </ul>
@@ -3529,7 +3545,7 @@ async function init() {
             : `<span class="inline-muted-meta">Antrag oben über „Anträge zuordnen“ auswählen oder auf die Sitzung ziehen.</span>`;
 
           const attendanceSummary = s.attendance_notes
-            ? `<div class="helper-text" style="margin:4px 0 6px;padding:6px 10px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:5px;color:var(--ink);"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
+            ? `<div class="helper-text cal-attendance-line"><strong>Teilnahme / Vertretung:</strong> ${escapeHtml(s.attendance_notes)}</div>`
             : "";
           const agendaSummaryBadge = agendaItems.length
             ? ` · ${agendaItems.length} TOP${agendaItems.length === 1 ? "" : "s"}`
@@ -5397,14 +5413,18 @@ async function init() {
         : isLocalOnly
         ? `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> Nur lokal ausgewertet — keine Daten an externe Cloud-KI gesendet.</div>`
         : `<div class="helper-text" style="margin:8px 0 0;"><strong>Datenverarbeitung:</strong> ${escapeHtml(engStr)}</div>`;
+      const cleanAccounts = (m.accounts_found || [])
+        .map((a) => String(a || "").replace(/^produktkonto\s*:?\s*/i, "").trim())
+        .filter(Boolean);
+      const vorlageMetaBits = [
+        `${m.page_count || 1} ${(m.page_count || 1) === 1 ? "Seite" : "Seiten"} geprüft`,
+        escapeHtml(m.law_short || "GO"),
+        `${(d.risk_flags || []).length} ${(d.risk_flags || []).length === 1 ? "Prüfpunkt" : "Prüfpunkte"}`,
+        cleanAccounts.length ? `Konto: ${escapeHtml(cleanAccounts.join(", "))}` : "",
+      ].filter(Boolean);
       el("vorlageHeaderCard").innerHTML = `
         <h3>${escapeHtml(m.title)} (${escapeHtml(m.city)})</h3>
-        <div class="jurisdiction-meta">
-          <span class="j-tag">${m.page_count || 1} ${(m.page_count || 1) === 1 ? "Seite" : "Seiten"} geprüft</span>
-          <span class="j-tag">${escapeHtml(m.law_short || "GO")}</span>
-          <span class="j-tag">${(d.risk_flags || []).length} ${(d.risk_flags || []).length === 1 ? "Prüfpunkt" : "Prüfpunkte"}</span>
-          ${(m.accounts_found || []).length ? `<span class="j-tag">Produktkonto: ${escapeHtml((m.accounts_found || []).join(", "))}</span>` : ""}
-        </div>${originBanner}`;
+        <div class="inline-muted-meta" style="margin-top:4px;">${vorlageMetaBits.join(" · ")}</div>${originBanner}`;
 
       if (el("vorlageKpiStrip")) {
         const allAmounts = (d.financial_findings || []).flatMap((f) => f.amounts || []);
@@ -5581,10 +5601,8 @@ async function init() {
         : "";
       el("citizenHeaderCard").innerHTML = `
         <h3>Bürgeranfrage (${escapeHtml(m.city)}) · ${escapeHtml(m.domain_title)}</h3>
-        <div class="jurisdiction-meta">
-          <span class="j-tag">DSGVO geschwärzt: ${m.pii_redacted_count || 0} Angabe(n)</span>
-          <span class="j-tag">Fachausschuss: ${escapeHtml(m.committee)}</span>
-          <span class="j-tag">Archiv-Treffer: ${(d.archive_sources || []).length}</span>
+        <div class="inline-muted-meta" style="margin-top:4px;">
+          DSGVO geschwärzt: ${m.pii_redacted_count || 0} Angabe(n) · Fachausschuss: ${escapeHtml(m.committee)} · Unterlagen-Treffer: ${(d.archive_sources || []).length}
         </div>${internalHintHtml}`;
       if (el("citizenRedactedDetails") && el("citizenRedactedBody")) {
         const cnt = m.pii_redacted_count ?? d.total_redacted ?? 0;
@@ -5804,9 +5822,9 @@ async function init() {
         <rect x="264" y="120" width="10" height="10" rx="2" fill="#2c6e49"/>
         <rect x="280" y="122" width="76" height="6" rx="3" fill="#d5e8dc"/>
       </svg>`,
-      body: `<p>Auf der Startseite <strong>Heute</strong> sehen Sie sofort, was diese Woche wichtig ist: nächste Sitzungen, laufende Antragsfristen und offene Aufgaben Ihrer Fraktion.</p>
+      body: `<p>Auf der Startseite <strong>Heute</strong> sehen Sie auf einen Blick Ihre anstehenden Sitzungen, das Themen-Radar mit lokalen Impulsen sowie offene Vorgänge und Aufgaben.</p>
              <ul>
-               <li><strong>Direkt starten:</strong> Geben Sie oben ein Thema vor Ort ein (z. B. <em>Tempo 30 vor der Grundschule</em>) und erstellen Sie mit einem Klick einen Antragsentwurf.</li>
+               <li><strong>Direkt starten:</strong> Über <strong>Neuer Antrag</strong> oben rechts oder mit einem Klick aus dem <strong>Themen-Radar</strong> erstellen Sie sofort einen quellengebundenen Entwurf.</li>
                <li><strong>Schrift anpassen:</strong> Mit <strong>A+</strong> oben rechts vergrößern Sie die Schrift jederzeit noch weiter.</li>
              </ul>`,
       jumpLabel: "",
@@ -6456,23 +6474,11 @@ async function init() {
       } else {
         const quickChips = ["Beschlossen", "Abgelehnt", "Vertagt"];
         const hiddenNo = Number(s.non_public_hidden_count) || 0;
-        const demoRoleNow = typeof window.__getRatUndTatDemoRole === "function" ? window.__getRatUndTatDemoRole() : "";
-        const demoRoleBar =
-          typeof window.__setRatUndTatDemoRole === "function"
-            ? `<div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.88rem;">
-                <span style="color:var(--ink-secondary);"><strong>Demo-Rollenvorschau (§ 30 GO):</strong></span>
-                <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="rs-chip${demoRoleNow !== "sachkundig" ? " is-active" : ""}" data-rs-demo-role="vorsitz">Fraktionsvorsitz</button>
-                  <button type="button" class="rs-chip${demoRoleNow === "sachkundig" ? " is-active" : ""}" data-rs-demo-role="sachkundig">Sachkundige Bürgerin (§ 30 GO)</button>
-                </span>
-              </div>`
-            : "";
         const hiddenBanner =
           hiddenNo > 0
             ? `<div style="margin-bottom:12px;padding:10px 14px;border-radius:10px;background:#fef7e6;border:1px solid #e6c675;color:#6c4a08;font-size:0.92rem;line-height:1.45;"><strong>§ 30 GO aktiv (Rollenvorschau):</strong> ${hiddenNo} nichtöffentliche${hiddenNo === 1 ? "r Punkt" : " Punkte"} für sachkundige Bürgerinnen und Bürger automatisch ausgeblendet.</div>`
             : "";
         el("ratssaalBody").innerHTML =
-          demoRoleBar +
           hiddenBanner +
           items
           .map((ag, idx) => {

@@ -1399,14 +1399,25 @@
         },
       ];
 
+      const blObj = BUNDESLAENDER.find((b) => b.code === stateCode) || BUNDESLAENDER[0];
       return jsonResp({
         meta: {
           city,
           state_code: stateCode,
+          state_name: blObj ? blObj.name : stateCode,
+          law_short: lawInfo.short,
+          legal_scope: "Kommune",
           council_type: council,
           faction_name: faction,
           topic,
           engine_used: `Quellengebundener Entwurf (${lawInfo.short})`,
+        },
+        competency_check: {
+          committee,
+          status: "Eigener Wirkungskreis der Kommune",
+          explanation: `Kommunale Selbstverwaltungsaufgabe in ${city} geprüft (${lawInfo.cite}).`,
+          legal_basis_motion: lawInfo.cite,
+          legal_basis_inquiry: `Fragerecht der Fraktionen nach ${lawInfo.short} & Geschäftsordnung`,
         },
         jurisdiction: {
           level: `Kommune · ${committee}`,
@@ -1418,15 +1429,19 @@
           {
             title: `Stufenweiser Prüfauftrag: ${topic}`,
             instrument: "Prüfantrag",
+            effort_horizon: "Nächste Ausschusssitzung",
             horizon: "Nächste Ausschusssitzung",
             summary: `Verwaltung legt bis zur nächsten Sitzung des ${committee} Standort-/Umsetzungsvarianten, Förderquote und Kostenschätzung vor.`,
+            open_facts: "Konkrete Baukosten durch Fachamt beziffern lassen",
             open_point: "Konkrete Baukosten durch Fachamt beziffern [OFFEN]",
           },
           {
             title: `Sachstands- und Haushaltsanfrage: ${topic}`,
             instrument: "Anfrage",
+            effort_horizon: "Kurzfristig (auch nach Antragsfrist)",
             horizon: "Kurzfristig (auch nach Antragsfrist)",
             summary: "Klärt laufende Verwaltungsplanungen, verfügbare Haushaltsreste und abrufbare Förderprogramme ohne formellen Finanzierungsbeschluss.",
+            open_facts: "Freie Haushaltsreste im laufenden Haushaltsjahr abfragen",
           },
         ],
         documents: {
@@ -1492,6 +1507,12 @@
             `${city}. Mit einem Antrag für den ${committee} stößt die ${faction} konkrete Verbesserungen beim Thema „${topic}“ an. Ziel ist eine zügige fachliche Prüfung samt Kostenschätzung und die gezielte Nutzung von Fördermitteln, um den städtischen Haushalt zu schonen [Q1] [Q2].`,
         },
         sources,
+        audit: {
+          open_verifications: [
+            "Konkrete Maßnahmen- und Folgekosten vor endgültigem Baubeschluss durch Fachverwaltung beziffern lassen [OFFEN].",
+            `Aktuelle Antragsfrist im Ratsbüro ${city} (${dlDays} Tage vor Sitzung laut Geschäftsordnung) beachten.`,
+          ],
+        },
         open_checks: [
           "Konkrete Maßnahmen- und Folgekosten vor endgültigem Baubeschluss durch Fachverwaltung beziffern lassen [OFFEN].",
           `Aktuelle Antragsfrist im Ratsbüro ${city} (${dlDays} Tage vor Sitzung laut Geschäftsordnung) beachten.`,
@@ -1533,7 +1554,12 @@
       const txtNorm = txt.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
       const amounts = (txt.match(/\b\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:€|EUR|Euro)\b/gi) || []).slice(0, 6);
       const dates = (txt.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/g) || []).slice(0, 4);
-      const accounts = (txt.match(/\b\d{2,4}\.\d{2,6}(?:\.\d{2})?\b/g) || []).slice(0, 4);
+      const accounts = Array.from(
+        new Set([
+          ...(txt.match(/\b\d{3,4}\.\d{4,6}\b/g) || []),
+          ...Array.from(txt.matchAll(/(?:Produktkonto|Sachkonto)\s*(\d{3,4}(?:\.\d{3,6})?)/gi)).map((m) => m[1]),
+        ])
+      ).slice(0, 4);
       const riskFlags = [
         isNo
           ? { title: "Nichtöffentliche Vorlage (§ 30 GO)", severity: "hoch", detail: "Vertrauliche Beratung erkannt — Weitergabe an externe Cloud-KI ist technisch gesperrt." }
