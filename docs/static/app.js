@@ -3200,6 +3200,58 @@ async function init() {
   let calViewYear = calNow.getFullYear();
   let calViewMonth = calNow.getMonth(); // 0..11
   let calCachedSessions = [];
+  let openCalSessionId = null;
+  let calAgendaCollapsed = false;
+  let calInitialMonthSynced = false;
+
+  function syncCalSplitMode() {
+    const twoCol = el("calTwoCol");
+    const showBtn = el("btnShowCalAgenda");
+    const colBtn = el("btnCollapseCalAgenda");
+    const anyOpen = !!(el("calSessionList") && el("calSessionList").querySelector(".cal-session-accordion[open]"));
+    if (anyOpen && calAgendaCollapsed) {
+      calAgendaCollapsed = false;
+    }
+    if (twoCol) {
+      twoCol.classList.toggle("is-agenda-hidden", calAgendaCollapsed);
+      twoCol.classList.toggle("has-open-session", anyOpen && !calAgendaCollapsed);
+    }
+    if (showBtn) {
+      const cnt = calCachedSessions.length;
+      showBtn.textContent = cnt ? `Sitzungen einblenden (${cnt})` : "Sitzungen einblenden";
+      showBtn.classList.toggle("hidden", !calAgendaCollapsed);
+    }
+    if (colBtn) {
+      colBtn.textContent = anyOpen ? "Details einklappen" : "Liste ausblenden";
+      colBtn.title = anyOpen
+        ? "Geöffnete Sitzungsdetails zuklappen und Monatskalender vergrößern"
+        : "Sitzungsliste rechts ausblenden und Kalender über die gesamte Breite öffnen";
+    }
+  }
+
+  if (el("btnCollapseCalAgenda")) {
+    el("btnCollapseCalAgenda").addEventListener("click", () => {
+      const openCards = el("calSessionList")
+        ? Array.from(el("calSessionList").querySelectorAll(".cal-session-accordion[open]"))
+        : [];
+      if (openCards.length) {
+        openCalSessionId = null;
+        openCards.forEach((c) => {
+          c.open = false;
+        });
+      } else {
+        calAgendaCollapsed = true;
+      }
+      syncCalSplitMode();
+    });
+  }
+
+  if (el("btnShowCalAgenda")) {
+    el("btnShowCalAgenda").addEventListener("click", () => {
+      calAgendaCollapsed = false;
+      syncCalSplitMode();
+    });
+  }
 
   const MONTH_NAMES_DE = [
     "Januar", "Februar", "März", "April", "Mai", "Juni",
@@ -3309,17 +3361,27 @@ async function init() {
       }
     });
 
-    // Clicking a session pill scrolls to & highlights the session detail card
+    // Clicking a session pill opens the side panel, expands that session (shrinking the calendar), and highlights it
     grid.querySelectorAll("[data-cal-jump]").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
         const sid = btn.getAttribute("data-cal-jump");
+        calAgendaCollapsed = false;
+        openCalSessionId = Number(sid);
+        if (el("calSessionList")) {
+          el("calSessionList").querySelectorAll(".cal-session-accordion[open]").forEach((other) => {
+            if (other.id !== `cal-session-${sid}`) other.open = false;
+          });
+        }
         const card = document.getElementById(`cal-session-${sid}`);
         if (card) {
           if (card.tagName === "DETAILS") card.open = true;
-          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          syncCalSplitMode();
+          card.scrollIntoView({ behavior: "smooth", block: "nearest" });
           card.classList.add("drop-active");
           setTimeout(() => card.classList.remove("drop-active"), 1400);
+        } else {
+          syncCalSplitMode();
         }
       });
       // Also allow dropping directly on a specific session pill (if multiple sessions on one day)
@@ -3403,6 +3465,22 @@ async function init() {
       const motions = rMot.ok ? (await rMot.json()).items || [] : [];
 
       el("calSessionCountBadge").textContent = `${sessions.length} Sitzung${sessions.length === 1 ? "" : "en"}`;
+      if (!calInitialMonthSynced && sessions.length) {
+        calInitialMonthSynced = true;
+        const curPrefix = `${calViewYear}-${String(calViewMonth + 1).padStart(2, "0")}`;
+        const hasInCurrent = sessions.some(
+          (s) => String(s.session_date || "").startsWith(curPrefix) || String(s.deadline_date || "").startsWith(curPrefix)
+        );
+        if (!hasInCurrent) {
+          const nextUp = [...sessions]
+            .filter((s) => s.session_date && (s.days_until_session === null || s.days_until_session >= 0))
+            .sort((a, b) => String(a.session_date).localeCompare(String(b.session_date)))[0];
+          if (nextUp && /^\d{4}-\d{2}-\d{2}$/.test(nextUp.session_date)) {
+            calViewYear = Number(nextUp.session_date.slice(0, 4));
+            calViewMonth = Number(nextUp.session_date.slice(5, 7)) - 1;
+          }
+        }
+      }
       renderCalendarMonthGrid(sessions);
 
       const unassigned = motions.filter((m) => !m.session_id && m.status !== "Umgesetzt" && m.status !== "Abgelehnt");
@@ -3569,7 +3647,8 @@ async function init() {
             .filter(Boolean)
             .join(" · ");
 
-          return `<details id="cal-session-${s.id}" class="cal-session-accordion cal-session-card" data-drop-session="${s.id}"${idx === 0 ? " open" : ""}>
+          const isCardOpen = openCalSessionId !== null && Number(openCalSessionId) === Number(s.id);
+          return `<details id="cal-session-${s.id}" class="cal-session-accordion cal-session-card" data-drop-session="${s.id}"${isCardOpen ? " open" : ""}>
             <summary class="cal-session-summary">
               <div class="cal-session-summary-main">
                 <span class="cal-session-date-pill">${escapeHtml(formatDateDe(s.session_date, true))} · ${escapeHtml(s.start_time || "18:00")} Uhr</span>
@@ -3587,8 +3666,9 @@ async function init() {
                   ${escapeHtml(s.city || "")}${s.location ? ` · Ort: ${escapeHtml(s.location)}` : ""}
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                  <button type="button" class="${idx === 0 ? "btn-primary" : "btn-secondary"} btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}" data-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
+                  <button type="button" class="btn-primary btn-small compact-control" style="width:auto;margin:0;" data-cal-ratssaal="${s.id}" data-ratssaal="${s.id}">Im Ratssaal (Spickzettel)</button>
                   <button type="button" class="btn-secondary btn-small btn-docx" data-cal-docx="${s.id}">Sitzungsmappe (.docx)</button>
+                  <button type="button" class="home-quiet-link cal-fold-inline-btn" data-cal-fold-session="${s.id}">Einklappen</button>
                 </div>
               </div>
               ${attendanceSummary}
@@ -3599,7 +3679,7 @@ async function init() {
                   : ""
               }
               <div class="cal-attached-list">${attachedHtml}</div>
-              <details class="prof-group" style="margin-top:10px;margin-bottom:4px;"${idx === 0 && agendaItems.length ? " open" : ""}>
+              <details class="prof-group" style="margin-top:10px;margin-bottom:4px;"${agendaItems.length ? " open" : ""}>
                 <summary>Tagesordnung (TOPs), Fraktionslinie &amp; Vertretung${agendaSummaryBadge}${s.attendance_notes ? " · Vertretung geregelt ✓" : ""}</summary>
                 <div style="margin-top:8px;">
                   <div class="field" style="margin-bottom:10px;">
@@ -3946,10 +4026,42 @@ async function init() {
       el("calSessionList").querySelectorAll("[data-del-session]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           if (!confirm("Sitzung aus dem Kalender löschen?")) return;
-          await fetch(`/api/calendar/sessions/${btn.getAttribute("data-del-session")}`, { method: "DELETE" });
+          const delId = Number(btn.getAttribute("data-del-session"));
+          if (openCalSessionId === delId) openCalSessionId = null;
+          await fetch(`/api/calendar/sessions/${delId}`, { method: "DELETE" });
           await refreshCalendarView();
         });
       });
+
+      el("calSessionList").querySelectorAll(".cal-session-accordion").forEach((card) => {
+        card.addEventListener("toggle", () => {
+          const sid = Number(card.getAttribute("data-drop-session"));
+          if (card.open) {
+            openCalSessionId = sid;
+            el("calSessionList").querySelectorAll(".cal-session-accordion[open]").forEach((other) => {
+              if (other !== card) other.open = false;
+            });
+          } else if (openCalSessionId === sid) {
+            const stillOpen = el("calSessionList").querySelector(".cal-session-accordion[open]");
+            openCalSessionId = stillOpen ? Number(stillOpen.getAttribute("data-drop-session")) : null;
+          }
+          syncCalSplitMode();
+        });
+      });
+
+      el("calSessionList").querySelectorAll("[data-cal-fold-session]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = btn.getAttribute("data-cal-fold-session");
+          const card = document.getElementById(`cal-session-${sid}`);
+          if (card && card.tagName === "DETAILS") {
+            card.open = false;
+          }
+          openCalSessionId = null;
+          syncCalSplitMode();
+        });
+      });
+
+      syncCalSplitMode();
     } catch (_) {
       calStatus("Sitzungskalender konnte nicht geladen werden.", true);
     }

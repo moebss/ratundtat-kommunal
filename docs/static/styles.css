@@ -10330,3 +10330,163 @@ body.font-large .cnt-search-cta-group {
   border-color: transparent;
   color: var(--accent-hover);
 }
+
+/* ==========================================================================
+   12. DYNAMISCHER SITZUNGSKALENDER (GROSSER KALENDER <-> EINKLAPPBARER SEITENTEXT)
+   - Standard (Seitentext eingeklappt): Großer Monatskalender (~710 px) mit direkt
+     lesbaren Termin- & Frist-Kapseln + schlanke eingeklappte Sitzungsliste rechts.
+   - Seitenliste ausgeblendet: Monatskalender über die volle Breite (1108 px).
+   - Sitzung aufgeklappt: Kalender wird automatisch zum kompakten Mini-Kalender
+     links (325 px mit feinen Farbbalken), Seitentext rechts bekommt ~750 px Platz.
+   ========================================================================== */
+
+.cal-grid-head-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cal-show-agenda-btn {
+  width: auto !important;
+  margin: 0 !important;
+  background: var(--accent-soft) !important;
+  border-color: transparent !important;
+  color: var(--accent) !important;
+  font-weight: 500 !important;
+}
+
+.cal-show-agenda-btn:hover:not(:disabled) {
+  background: #dfe9f6 !important;
+}
+
+.cal-agenda-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: nowrap;
+  margin-bottom: 12px;
+  padding: 0 2px;
+}
+
+.cal-agenda-head #btnCollapseCalAgenda {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cal-agenda-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 2px 0;
+  border-top: 1px solid var(--border);
+}
+
+.cal-fold-inline-btn {
+  margin-left: 4px;
+}
+
+@media (min-width: 1041px) {
+  #mode-kalender.workspace-wide {
+    max-width: 1240px;
+  }
+
+  #calTwoCol.cal-two-col {
+    grid-template-columns: minmax(0, 1fr) 348px;
+    gap: 28px;
+    transition: grid-template-columns 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Zustand 2: Seitenliste komplett eingeklappt -> Kalender über volle Breite */
+  #calTwoCol.cal-two-col.is-agenda-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #calTwoCol.cal-two-col.is-agenda-hidden .cal-col-agenda {
+    display: none;
+  }
+
+  /* Zustand 3: Sitzungsdetails rechts aufgeklappt -> Kalender wird klein (320 px), Seitentext breit */
+  #calTwoCol.cal-two-col.has-open-session,
+  #calTwoCol.cal-two-col:has(.cal-session-accordion[open]) {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+
+  /* Großer Kalender (Standard & Vollbreite): Große Tagesfelder mit lesbaren Termin-Kapseln */
+  #calTwoCol.cal-two-col:not(.has-open-session):not(:has(.cal-session-accordion[open])) .cal-cell {
+    min-height: 106px;
+    padding: 7px 7px;
+    gap: 4px;
+  }
+
+  #calTwoCol.cal-two-col.is-agenda-hidden .cal-cell {
+    min-height: 114px;
+    padding: 9px 10px;
+  }
+
+  #calTwoCol.cal-two-col:not(.has-open-session):not(:has(.cal-session-accordion[open])) .cal-cell .cal-pill {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    width: 100%;
+    height: auto;
+    padding: 3px 5px !important;
+    margin-top: 2px;
+    border-radius: 5px;
+    font-size: 0.88rem !important;
+    line-height: 1.24 !important;
+    font-weight: 500;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #calTwoCol.cal-two-col:not(.has-open-session):not(:has(.cal-session-accordion[open])) .cal-cell .cal-pill-session {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+    border-left: 3px solid var(--accent) !important;
+  }
+
+  #calTwoCol.cal-two-col:not(.has-open-session):not(:has(.cal-session-accordion[open])) .cal-cell .cal-pill-session:hover {
+    background: #dfe9f6 !important;
+  }
+
+  #calTwoCol.cal-two-col:not(.has-open-session):not(:has(.cal-session-accordion[open])) .cal-cell .cal-pill-deadline {
+    background: #fdf5e4 !important;
+    color: #784b08 !important;
+    border-left: 3px solid #d49b35 !important;
+  }
+
+  /* Kompakte eingeklappte Sitzungskarten rechts neben dem großen Kalender (ohne vertikale flex-basis:240px!) */
+  #calTwoCol.cal-two-col:not(.has-open-session):not(:has(.cal-session-accordion[open])) .cal-session-summary {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 15px 17px;
+  }
+
+  #calTwoCol.cal-two-col:not(.has-open-session):not(:has(.cal-session-accordion[open])) .cal-session-summary-main {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  #calTwoCol.cal-two-col:not(.has-open-session):not(:has(.cal-session-accordion[open])) .cal-session-summary-right {
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: nowrap;
+    width: 100%;
+    padding-top: 2px;
+  }
+
+  /* Kleiner Mini-Kalender (wenn rechts Sitzungsdetails aufgeklappt sind): Kompakte Zellen + Farbbalken */
+  #calTwoCol.cal-two-col.has-open-session .cal-cell,
+  #calTwoCol.cal-two-col:has(.cal-session-accordion[open]) .cal-cell {
+    min-height: 54px;
+    padding: 6px;
+  }
+}
